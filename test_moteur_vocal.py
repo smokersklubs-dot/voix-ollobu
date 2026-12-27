@@ -43,4 +43,13 @@ assert _registre.authentifier(_id_a, _jeton_b) is None
 _registre.revoquer(_id_b)
 assert _registre.authentifier(_id_b, _jeton_b) is None
 
+from langues import profil_langue, normaliser_langue, langues_pretes
+assert profil_langue("fr-FR")["pret"] is True
+assert profil_langue("zh")["locale"] == "zh-CN"
+assert normaliser_langue("xx") == "fr"
+assert "fr" in langues_pretes() and "zh" in langues_pretes()
+from qualite import rapport_qualite, verifier_phrases
+assert "fr" in verifier_phrases()["phrases_presentes"]
+assert "Rapport qualité" in rapport_qualite()
+
 print("Tous les tests du moteur vocal passent.")
