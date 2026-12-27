@@ -1,0 +1,71 @@
+{
+  "chromium": "141.0.7390.37",
+  "trace": [
+    {
+      "type": "ready",
+      "ms": 534,
+      "turn": 0,
+      "speaking": null,
+      "renderConfirmed": null,
+      "direct": true
+    },
+    {
+      "type": "vad",
+      "ms": 913,
+      "turn": 1,
+      "speaking": true,
+      "renderConfirmed": null,
+      "direct": null
+    },
+    {
+      "type": "vad",
+      "ms": 4195,
+      "turn": 1,
+      "speaking": false,
+      "renderConfirmed": null,
+      "direct": null
+    },
+    {
+      "type": "barge_in",
+      "ms": 5704,
+      "turn": 2,
+      "speaking": null,
+      "renderConfirmed": null,
+      "direct": null
+    },
+    {
+      "type": "vad",
+      "ms": 6533,
+      "turn": 3,
+      "speaking": true,
+      "renderConfirmed": null,
+      "direct": null
+    },
+    {
+      "type": "vad",
+      "ms": 9817,
+      "turn": 3,
+      "speaking": false,
+      "renderConfirmed": null,
+      "direct": null
+    },
+    {
+      "type": "signal",
+      "ms": 17154,
+      "turn": 3,
+      "speaking": null,
+      "renderConfirmed": null,
+      "direct": null
+    },
+    {
+      "type": "drained",
+      "ms": 19314,
+      "turn": 3,
+      "speaking": null,
+      "renderConfirmed": true,
+      "direct": null
+    }
+  ],
+  "firstTurnCancelled": true,
+  "signalAfterVadMs": 7337
+}

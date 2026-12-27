@@ -1,0 +1,17 @@
+**
+!requirements*.txt
+!engine/
+!engine/*.py
+!demo/
+!demo/*.js
+!demo/*.css
+!demo/*.html
+!sdk/
+!sdk/*.mjs
+!scripts/
+!scripts/backup.py
+!scripts/models.py
+!scripts/__init__.py
+!constraints-linux.txt
+!demo/*.mjs
+!scripts/device.py

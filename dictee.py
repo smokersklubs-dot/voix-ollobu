@@ -30,6 +30,11 @@ def nettoyer_transcription(texte):
 
 def transcrire_audio(chemin_audio):
     """Audio -> texte, via Whisper local ou Voicebox."""
+    if os.getenv("VOICE_V4") == "1":
+        # Même décodeur que l’appel, sans conversation ni écriture de note.
+        from appel_vocal import transcrire_whisper
+        texte, statut = transcrire_whisper(chemin_audio)
+        return (nettoyer_transcription(texte) if texte is not None else None), statut
     url = os.environ.get("VOICE_STT_URL", "")
     if not url:
         from voicebox import adresse

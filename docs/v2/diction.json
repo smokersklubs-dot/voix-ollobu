@@ -1,0 +1,90 @@
+[
+  {
+    "file": "1-raw.wav",
+    "voice": "ff_siwis",
+    "text": "Pour le rendez-vous à 14h05, ça te va ?",
+    "spoken": "Pour le rendez-vous à 14h05, ça te va ?",
+    "durationMs": 2901.3,
+    "trailingQuietMs": 85.5,
+    "peakDbfs": -2.15,
+    "samplesAtLimit": 0,
+    "sha256": "d50538a304edc97e604146c02a5b4ac126bcdce9865d30669be5a8c2f1749adb"
+  },
+  {
+    "file": "1-neutral.wav",
+    "voice": "ff_siwis",
+    "text": "Pour le rendez-vous à 14h05, ça te va ?",
+    "spoken": "Pour le rendez-vous à quatorze heures cinq, ça te va?",
+    "durationMs": 2640.6,
+    "trailingQuietMs": 125.0,
+    "peakDbfs": -3.6,
+    "samplesAtLimit": 0,
+    "sha256": "41cb9a93180a275d26098046b300ba67fccb86f9726e993cd89c2e18dcefc127"
+  },
+  {
+    "file": "2-raw.wav",
+    "voice": "ff_siwis",
+    "text": "Ça fait 12,50 €. Je te montre le détail ?",
+    "spoken": "Ça fait 12,50 €. Je te montre le détail ?",
+    "durationMs": 3093.3,
+    "trailingQuietMs": 103.4,
+    "peakDbfs": -3.96,
+    "samplesAtLimit": 0,
+    "sha256": "c3e3c1031eaf3ab4728b485e7eaa00a6d962d43d6738d3977759f7ebb0bd89e8"
+  },
+  {
+    "file": "2-neutral.wav",
+    "voice": "ff_siwis",
+    "text": "Ça fait 12,50 €. Je te montre le détail ?",
+    "spoken": "Ça fait douze euros cinquante. Je te montre le détail?",
+    "durationMs": 3137.5,
+    "trailingQuietMs": 125.0,
+    "peakDbfs": -4.25,
+    "samplesAtLimit": 0,
+    "sha256": "3757dca551c65065cea6e916256b6d7b1a84f61b09309bd678b359648413f414"
+  },
+  {
+    "file": "3-neutral.wav",
+    "voice": "ff_siwis",
+    "text": "D’accord, on prend le temps. Tu veux commencer par quoi ?",
+    "spoken": "D’accord, on prend le temps. Tu veux commencer par quoi?",
+    "durationMs": 2936.5,
+    "trailingQuietMs": 125.0,
+    "peakDbfs": -3.51,
+    "samplesAtLimit": 0,
+    "sha256": "00871d17ecae2457abd54048141b99c147294304e72b30563388867633d2bdfc"
+  },
+  {
+    "file": "3-warm.wav",
+    "voice": "ff_siwis",
+    "text": "D’accord, on prend le temps. Tu veux commencer par quoi ?",
+    "spoken": "D’accord, on prend le temps. Tu veux commencer par quoi?",
+    "durationMs": 3015.2,
+    "trailingQuietMs": 165.0,
+    "peakDbfs": -2.75,
+    "samplesAtLimit": 0,
+    "sha256": "9458ad9b7c41e0cf65db8492868b6c5f2fce15394c3fc2d827a5661a738dc11f"
+  },
+  {
+    "file": "3-calm.wav",
+    "voice": "ff_siwis",
+    "text": "D’accord, on prend le temps. Tu veux commencer par quoi ?",
+    "spoken": "D’accord, on prend le temps. Tu veux commencer par quoi?",
+    "durationMs": 3300.2,
+    "trailingQuietMs": 210.0,
+    "peakDbfs": -2.88,
+    "samplesAtLimit": 0,
+    "sha256": "63e04254a858198bc127fe0984c96562996972c40ad358f6ec2ac581e28541fe"
+  },
+  {
+    "file": "3-lively.wav",
+    "voice": "ff_siwis",
+    "text": "D’accord, on prend le temps. Tu veux commencer par quoi ?",
+    "spoken": "D’accord, on prend le temps. Tu veux commencer par quoi?",
+    "durationMs": 2709.3,
+    "trailingQuietMs": 103.1,
+    "peakDbfs": -3.19,
+    "samplesAtLimit": 0,
+    "sha256": "ab2d7f91ac07f11fcf50b2fa135c72b58c0a8a946535c510ece0181f44c29d7d"
+  }
+]

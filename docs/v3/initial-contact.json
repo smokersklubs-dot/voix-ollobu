@@ -1,0 +1,78 @@
+{
+  "trace": [
+    {
+      "event": "lookupReady",
+      "turn": 1,
+      "ms": 131
+    },
+    {
+      "event": "lastInput",
+      "ms": 1067
+    },
+    {
+      "event": "vad",
+      "ms": 1778,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "final",
+      "ms": 1778,
+      "turn": 1,
+      "text": "Est-ce que tu montes ton ?"
+    },
+    {
+      "event": "rendered",
+      "ms": 2727,
+      "turn": 1,
+      "text": "Oui, je monte."
+    },
+    {
+      "event": "signal",
+      "ms": 2727,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "drained",
+      "ms": 3882,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "deferredNotice",
+      "ms": 3975,
+      "text": "4 timbres français configurés"
+    }
+  ],
+  "metrics": [
+    {
+      "turn": 1,
+      "pauseMs": 680,
+      "sttOverlapMs": 501.1,
+      "sttWorkMs": 501.1,
+      "sttMs": 0.2,
+      "firstTokenMs": 316,
+      "firstReplyMs": 517.2,
+      "firstAudioMs": 942.6
+    },
+    {
+      "turn": 1,
+      "pauseMs": 680,
+      "sttOverlapMs": 501.1,
+      "sttWorkMs": 501.1,
+      "sttMs": 0.2,
+      "firstTokenMs": 316,
+      "firstReplyMs": 517.2,
+      "firstAudioMs": 942.6,
+      "renderAckMs": 949.9
+    }
+  ],
+  "input": [
+    "Est-ce que tu m’entends ?"
+  ],
+  "caller": "ff_siwis",
+  "agent": "ff_siwis",
+  "chromium": "141.0.7390.37",
+  "sha256": "33bcfbb2100632a4069a8cf3613fec00c1ff017494ada2e9a578ecc6c2060323"
+}

@@ -1,0 +1,317 @@
+{
+  "date": "2026-12-27",
+  "python": {
+    "version": "3.12.16",
+    "passed": 99,
+    "seconds": 24.075,
+    "selected": [
+      "test_receipt_requires_fresh_unmuted_pcm_per_capture_epoch (tests.test_service.Network.test_receipt_requires_fresh_unmuted_pcm_per_capture_epoch)",
+      "test_reject_invalid_or_stale_capture_epoch (tests.test_service.Network.test_reject_invalid_or_stale_capture_epoch)"
+    ]
+  },
+  "node": {
+    "version": "24.24.0",
+    "passed": 74,
+    "skipped": 0,
+    "milliseconds": 7949.277974,
+    "selected": [
+      "écoute seulement après trame et accusé, coupure, changement des deux périphériques",
+      "Ollobu natif avec accusé : un reçu retardé ne confirme jamais le micro repris ou remplacé",
+      "Ollobu natif avec accusé : reconnexion en sourdine, ancien socket et reprise",
+      "v1 avec accusé par cycle : un reçu retardé ne confirme jamais le micro repris ou remplacé",
+      "v1 avec accusé par cycle : reconnexion en sourdine, ancien socket et reprise",
+      "ancien v1 sans cycle : garder la barrière manuelle et les reçus historiques"
+    ]
+  },
+  "studio": [
+    {
+      "test": "browser_studio",
+      "doubles": [
+        "STT",
+        "LLM"
+      ],
+      "checks": {
+        "lang": "en",
+        "voices": [
+          "flite-slt",
+          "flite-rms"
+        ],
+        "style": "warm",
+        "chromium": "158.0.8127.0",
+        "denied": true,
+        "previewStopped": true,
+        "multipartCut": true,
+        "voiceSwitch": true,
+        "dictation": true
+      }
+    },
+    {
+      "test": "browser_studio_v3",
+      "doubles": [
+        "STT",
+        "LLM"
+      ],
+      "checks": {
+        "catalogCount": 47,
+        "releasedAfterPlayback": true,
+        "animation": {
+          "acoustic": 0,
+          "phoneme": 0,
+          "energy": 155,
+          "none": 76,
+          "open": 155
+        },
+        "export": "voix-ollobu-device/1",
+        "profileRestored": true
+      }
+    }
+  ],
+  "recordings": [
+    {
+      "threads": 2,
+      "groupedTranscript": false,
+      "videoSelected": false,
+      "events": [
+        {
+          "ms": 705,
+          "type": "vad",
+          "turn": 1,
+          "speaking": true
+        },
+        {
+          "type": "lastInput",
+          "ms": 2451,
+          "turn": 1
+        },
+        {
+          "ms": 3033,
+          "type": "vad",
+          "turn": 1,
+          "speaking": false
+        },
+        {
+          "ms": 3952,
+          "type": "final",
+          "turn": 1
+        },
+        {
+          "ms": 9434,
+          "type": "signal",
+          "turn": 1
+        },
+        {
+          "ms": 10297,
+          "type": "barge_in",
+          "turn": 2
+        },
+        {
+          "ms": 10306,
+          "type": "vad",
+          "turn": 2,
+          "speaking": true
+        },
+        {
+          "type": "lastInput",
+          "ms": 12111,
+          "turn": 2
+        },
+        {
+          "ms": 12653,
+          "type": "vad",
+          "turn": 2,
+          "speaking": false
+        },
+        {
+          "ms": 13457,
+          "type": "final",
+          "turn": 2
+        },
+        {
+          "ms": 18138,
+          "type": "signal",
+          "turn": 2
+        },
+        {
+          "ms": 19963,
+          "type": "drained",
+          "turn": 2,
+          "renderConfirmed": true
+        }
+      ],
+      "replyDeltasMs": [
+        6401,
+        5485
+      ],
+      "pageMs": 21364,
+      "recordedMs": 21060.0,
+      "callerOffsetsMs": [
+        37.17,
+        -107.4
+      ]
+    },
+    {
+      "threads": 3,
+      "groupedTranscript": false,
+      "videoSelected": true,
+      "events": [
+        {
+          "ms": 706,
+          "type": "vad",
+          "turn": 1,
+          "speaking": true
+        },
+        {
+          "type": "lastInput",
+          "ms": 2494,
+          "turn": 1
+        },
+        {
+          "ms": 3015,
+          "type": "vad",
+          "turn": 1,
+          "speaking": false
+        },
+        {
+          "ms": 3492,
+          "type": "final",
+          "turn": 1
+        },
+        {
+          "ms": 5494,
+          "type": "signal",
+          "turn": 1
+        },
+        {
+          "ms": 6431,
+          "type": "barge_in",
+          "turn": 2
+        },
+        {
+          "ms": 6434,
+          "type": "vad",
+          "turn": 2,
+          "speaking": true
+        },
+        {
+          "type": "lastInput",
+          "ms": 8218,
+          "turn": 2
+        },
+        {
+          "ms": 8745,
+          "type": "vad",
+          "turn": 2,
+          "speaking": false
+        },
+        {
+          "ms": 9200,
+          "type": "final",
+          "turn": 2
+        },
+        {
+          "ms": 11114,
+          "type": "signal",
+          "turn": 2
+        },
+        {
+          "ms": 12946,
+          "type": "drained",
+          "turn": 2,
+          "renderConfirmed": true
+        }
+      ],
+      "replyDeltasMs": [
+        2479,
+        2369
+      ],
+      "pageMs": 14349,
+      "recordedMs": 14220.0,
+      "callerOffsetsMs": [
+        37.25,
+        22.7
+      ]
+    },
+    {
+      "threads": 3,
+      "groupedTranscript": true,
+      "videoSelected": false,
+      "events": [
+        {
+          "ms": 697,
+          "type": "vad",
+          "turn": 1,
+          "speaking": true
+        },
+        {
+          "type": "lastInput",
+          "ms": 3608,
+          "turn": 1
+        },
+        {
+          "ms": 4221,
+          "type": "vad",
+          "turn": 1,
+          "speaking": false
+        },
+        {
+          "ms": 5694,
+          "type": "final",
+          "turn": 1
+        },
+        {
+          "ms": 15556,
+          "type": "signal",
+          "turn": 1
+        },
+        {
+          "ms": 16418,
+          "type": "barge_in",
+          "turn": 2
+        },
+        {
+          "ms": 16422,
+          "type": "vad",
+          "turn": 2,
+          "speaking": true
+        },
+        {
+          "type": "lastInput",
+          "ms": 18286,
+          "turn": 2
+        },
+        {
+          "ms": 18797,
+          "type": "vad",
+          "turn": 2,
+          "speaking": false
+        },
+        {
+          "ms": 19590,
+          "type": "final",
+          "turn": 2
+        },
+        {
+          "ms": 41518,
+          "type": "signal",
+          "turn": 2
+        },
+        {
+          "ms": 43409,
+          "type": "drained",
+          "turn": 2,
+          "renderConfirmed": true
+        }
+      ],
+      "replyDeltasMs": [
+        11335,
+        22721
+      ],
+      "pageMs": 44811,
+      "recordedMs": 37800.0,
+      "callerOffsetsMs": [
+        -63.4,
+        -1460.47
+      ]
+    }
+  ]
+}

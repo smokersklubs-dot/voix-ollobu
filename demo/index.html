@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studio voix · Ollobu</title>
+  <link rel="stylesheet" href="/demo/studio.css">
+  <script type="module" src="/demo/studio.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="12" fill="#192928"/>
+        <path d="M8 17v3m5-9v14m5-18v22m5-16v10m5-6v2" stroke="#adf6c8" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>
+      Ollobu <span>Studio voix</span>
+    </div>
+    <span id="health" role="status">Connexion à l’API…</span>
+  </header>
+
+  <main>
+    <section class="primary">
+      <nav aria-label="Mode du studio">
+        <button data-mode="call" aria-pressed="true">Conversation</button>
+        <button data-mode="dictation" aria-pressed="false">Dictée</button>
+        <button data-mode="preview" aria-pressed="false">Écoute A/B</button>
+      </nav>
+      <section id="monitor" aria-label="Session audio">
+        <div class="topline">
+          <span id="signal">Sans signal</span><span id="clock">00:00</span>
+        </div>
+        <div id="stage">
+          <canvas id="portrait" width="220" height="220" aria-label="Compagnon abstrait dont la bouche réagit au son rendu"></canvas>
+          <h1 id="state" role="status">Micro fermé</h1>
+          <p id="evidence">Bouche au repos</p>
+          <div id="scope" aria-label="Niveaux logiciels des deux pistes audio">
+            <div class="channel" id="micChannel">
+              <span>Micro</span>
+              <canvas id="micWave" aria-hidden="true"></canvas>
+              <span id="micLevel" title="Niveau RMS des trames captées, en dBFS">—</span>
+            </div>
+            <div class="channel" id="outChannel">
+              <span>Rendu</span>
+              <canvas id="outWave" aria-hidden="true"></canvas>
+              <span id="outLevel" title="Niveau RMS des trames rendues par Web Audio, en dBFS">—</span>
+            </div>
+          </div>
+        </div>
+        <p id="hint">Une fois connecté, parle naturellement pour démarrer un tour.</p>
+        <p id="cut" role="status" hidden></p>
+        <div class="actions">
+          <button id="start" class="main" disabled>Démarrer l’appel</button>
+          <button id="auditionB" class="main" hidden disabled>Écouter B</button>
+          <button id="interrupt" hidden>Interrompre</button>
+          <button id="mute" hidden aria-pressed="false">Couper le micro</button>
+        </div>
+      </section>
+      <p id="notice" role="alert" hidden></p>
+      <div id="limit" class="subtle" hidden></div>
+
+      <details class="card" id="callTrace" open>
+        <summary>Les 7 étapes du tour <span role="status">En attente d’un appel</span></summary>
+        <ol aria-label="Étapes observées pendant le dernier tour"></ol>
+        <div class="trace-signals">
+          <div>Premier signal<b data-signal>—</b></div>
+          <div>Avec la pause<b data-total>—</b></div>
+        </div>
+        <p class="note">Les délais partent de la fin de parole détectée, ou de sa réception côté navigateur. « Avec la pause » part de la dernière trame active du micro.</p>
+        <p class="note">Le premier signal non nul ne prouve ni le premier mot utile ni le son au haut-parleur. Un tiret indique une mesure absente.</p>
+      </details>
+
+      <section class="card" id="persona">
+        <div id="behavior">
+          <div>
+          <label for="style" id="styleLabel">Style de conversation</label>
+          <select id="style" aria-describedby="styleDetail styleScope">
+            <option value="neutral">Neutre</option>
+            <option value="calm">Calme</option>
+            <option value="warm">Chaleureux</option>
+            <option value="lively">Dynamique</option>
+          </select>
+          </div>
+          <div>
+            <label for="profile">Expression visuelle</label>
+            <select id="profile">
+              <option value="auto">Selon le style</option>
+            </select>
+          </div>
+        </div>
+        <p id="styleDetail"></p>
+        <p class="note" id="styleScope" role="status"></p>
+      </section>
+      <section class="card" id="audition" hidden>
+        <label for="phrase">Texte commun aux deux voix</label>
+        <textarea id="phrase" rows="2" maxlength="360" spellcheck="false"></textarea>
+        <label for="voiceB">Voix B</label>
+        <select id="voiceB"></select>
+        <p class="note" id="licenseB"></p>
+        <button id="frenchPair" hidden>Comparer Amélie et Théo</button>
+        <p class="note" id="testEngines"></p>
+        <p class="note">Chaque écoute utilise le même texte et les réglages actuels, sans ouvrir le micro. Modifier le test efface les mesures comparatives.</p>
+      </section>
+      <section class="card" id="transcript">
+        <div class="row"><h2 id="logTitle">Échanges</h2><button class="link" id="clear">Effacer</button></div>
+        <div id="history" role="log" aria-label="Échanges de cette page"></div>
+        <p id="empty" class="note">Les répliques de cet appel apparaîtront ici.</p>
+        <textarea id="draft" rows="4" placeholder="Tu peux modifier le texte ici." aria-label="Brouillon modifiable" hidden></textarea>
+        <p id="partial"></p>
+        <p id="draftNote" class="note" hidden>Chaque phrase reconnue s’ajoute à ton brouillon. Rien n’est envoyé au moteur de conversation.</p>
+      </section>
+      <section class="card" id="diagnostic">
+        <h2>Diagnostic du micro</h2>
+        <label class="checkbox">
+          <input type="checkbox" id="analyze">
+          <span>Comparer les niveaux pendant que je parle</span>
+        </label>
+        <p id="diagResult" role="status" hidden></p>
+        <p class="note">Le navigateur analyse uniquement les niveaux sonores et affiche le résultat à la prochaine pause. Ce test local ne lance aucune tâche dans Ollobu.</p>
+      </section>
+      <section class="card" id="timing">
+        <h2>Mesures du dernier tour</h2>
+        <p class="note" id="origin"></p>
+        <table>
+          <thead><tr><th>Étape</th><th id="aHead">Délai</th><th id="bHead" hidden>B</th></tr></thead>
+          <tbody>
+            <tr data-field="sttMs"><th>Transcription finale</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="firstTokenMs"><th>Premier fragment de texte</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="firstReplyMs"><th>Premier texte à dire</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="firstAudioMs"><th>Premier bloc audio</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="replyToAudioMs"><th>Dont délai entre le texte et l’audio</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="renderAckMs"><th>Accusé de rendu reçu</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="localMs"><th>Rendu Web Audio côté client</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="signalMs"><th>Premier signal non nul</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="inputToSignalMs"><th>Du dernier son du micro au signal de sortie</th><td>—</td><td hidden>—</td></tr>
+          </tbody>
+        </table>
+        <p class="note" id="signalNote">La dernière ligne inclut le délai de détection du silence. Elle part de la dernière trame du tour dont le niveau RMS atteint 0,015.</p>
+        <p class="note">Le rendu logiciel et son accusé ne mesurent pas la sortie physique du haut-parleur. Un tiret indique une valeur indisponible.</p>
+        <div id="deviceReport">
+          <details id="review">
+            <summary>Ajouter mes observations sur cet appareil</summary>
+            <p class="note">Note uniquement les essais réellement effectués. Tes réponses restent locales et figurent dans l’export de cette session.</p>
+            <div id="checks"></div>
+          </details>
+          <button id="export" disabled>Exporter les mesures</button>
+          <p id="exportStatus" class="note" role="status">Rapport JSON local sans audio ni texte de conversation.</p>
+        </div>
+      </section>
+    </section>
+
+    <aside>
+      <section class="card access">
+        <div class="row"><h2>Accès au studio</h2><button class="link" id="load">Charger mes réglages</button></div>
+        <label for="key">Clé d’accès</label>
+        <input id="key" type="password" placeholder="Clé du serveur local" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <label for="botId">Compagnon</label>
+        <input id="botId" value="demo" pattern="[a-zA-Z0-9_\-]{1,80}" maxlength="80" autocomplete="off" required>
+        <div id="directBox" hidden>
+          <label class="checkbox"><input type="checkbox" id="direct"><span>Audio direct · LFM expérimental</span></label>
+          <p class="note">Anglais uniquement. Voix fixe. Questions de 10 s maximum. Chaque réponse est calculée en entier, sans transcription ni mémoire.</p>
+        </div>
+        <label class="checkbox"><input type="checkbox" id="consent"><span>J’autorise le traitement de ma voix ou du texte de test par ce service et ses moteurs locaux.</span></label>
+        <p class="note">La clé reste dans cette page. Les réglages d’appel et de dictée sont liés à ton compte et au compagnon.</p>
+      </section>
+      <section class="card">
+        <h2>Réglages audio</h2>
+        <label for="lang">Langue</label>
+        <select id="lang">
+          <option value="fr">Français</option><option value="en">Anglais</option>
+          <option value="zh">Chinois mandarin</option><option value="auto">Détection automatique</option>
+        </select>
+        <div id="ttsControls">
+          <label for="voice" id="voiceLabel">Voix</label>
+          <select id="voice"></select>
+          <p class="note" id="license"></p>
+          <details id="catalog">
+            <summary>Catalogue <span id="voiceCount"></span></summary>
+            <label for="query">Rechercher par nom, moteur ou langue</label>
+            <input id="query" type="search" autocomplete="off" spellcheck="false" maxlength="64">
+            <p class="note" id="matches" role="status"></p>
+            <ul id="results"></ul>
+          </details>
+          <div class="row"><label for="speed">Débit</label><output for="speed" id="speedLabel">1,00 ×</output></div>
+          <input type="range" min="0.7" max="1.4" step="0.05" id="speed" value="1">
+        </div>
+        <div id="inputs"><label for="input">Microphone</label><select id="input"><option value="">Micro du système</option></select></div>
+        <div id="outputs"><label for="output">Sortie audio</label><select id="output"><option value="">Sortie du système</option></select></div>
+        <p class="note" id="deviceNote">Certains appareils ne sont visibles qu’après autorisation du micro.</p>
+      </section>
+      <section class="card">
+        <h2>Moteurs</h2>
+        <dl><dt>Reconnaissance</dt><dd id="recognizer">—</dd><dt>Conversation</dt><dd id="model">—</dd><dt>Synthèse</dt><dd id="synth">—</dd></dl>
+        <button class="link danger" id="forget">Effacer mes données vocales</button>
+        <div id="confirm" hidden>
+          <p class="note">La suppression concerne tous les compagnons de ce compte. Elle efface aussi les échanges et le brouillon de cette page.</p>
+          <div class="row"><button id="cancelDelete">Annuler</button><button class="danger" id="delete">Confirmer</button></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+  <noscript>Active JavaScript pour utiliser le studio.</noscript>
+</body>
+</html>
