@@ -79,4 +79,13 @@ _note = dictee_en_note("commande du pont",
                        dossier=tempfile.mkdtemp(), apprentissage=_app2)
 assert "Dupont" in open(_note, encoding="utf-8").read()
 
+from vocabulaire import (consigne_oreilles, prononciations_voix,
+                         preparer_texte_voix, decrire_vocabulaire)
+assert "dorure" in consigne_oreilles("fr")
+assert "烫金" in consigne_oreilles("zh")
+assert "motclient" in consigne_oreilles("fr", ["motclient"])
+assert prononciations_voix("fr")["Dupont"] == "du-pon"
+assert "o-lo-bu" in preparer_texte_voix("Bienvenue chez Ollobu")
+assert "fr" in decrire_vocabulaire() and "zh" in decrire_vocabulaire()
+
 print("Tous les tests du moteur vocal passent.")

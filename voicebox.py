@@ -36,13 +36,19 @@ def etat_voicebox():
     )
 
 
-def parler_voicebox(texte, voix=None):
-    """Texte -> audio via Voicebox local, API compatible OpenAI."""
+def parler_voicebox(texte, voix=None, langue="fr"):
+    """Texte -> audio via Voicebox local, API compatible OpenAI.
+
+    Les prononciations du vocabulaire packaging guident la voix,
+    niveau 2 de l'apprentissage.
+    """
+    from vocabulaire import preparer_texte_voix, prononciations_voix
     corps = json.dumps({
         "model": "voicebox",
         "voice": voix or os.environ.get("VOICEBOX_VOIX", "default"),
-        "input": texte,
+        "input": preparer_texte_voix(texte, langue),
         "response_format": "mp3",
+        "pronunciations": prononciations_voix(langue),
     }).encode()
     requete = urllib.request.Request(
         adresse() + "/v1/audio/speech", data=corps,

@@ -45,6 +45,8 @@ La formule : **oreilles + cerveau + voix + faible latence = conversation**.
   langues, contrôles qualité, contrat d'intégration application Ollobu
 - `apprentissage.py` et `APPRENTISSAGE.md` : auto-amélioration pointue,
   observations, corrections, propositions validées par Bernard
+- `vocabulaire.py` : vocabulaire packaging France-Chine branché aux
+  oreilles Whisper et aux prononciations de la voix, niveau 2
 - `test_moteur_vocal.py` : tests automatiques
 
 ## Essayer

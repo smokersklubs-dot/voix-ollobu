@@ -28,8 +28,13 @@ def nettoyer_transcription(texte):
     return texte
 
 
-def transcrire_audio(chemin_audio):
-    """Audio -> texte, via Whisper local ou Voicebox."""
+def transcrire_audio(chemin_audio, langue="fr", vocabulaire_client=None):
+    """Audio -> texte, via Whisper local ou Voicebox.
+
+    Le vocabulaire packaging part en consigne aux oreilles avant la
+    transcription, niveau 2 de l'apprentissage.
+    """
+    from vocabulaire import consigne_oreilles
     url = os.environ.get("VOICE_STT_URL", "")
     if not url:
         from voicebox import adresse
@@ -38,7 +43,9 @@ def transcrire_audio(chemin_audio):
         audio = f.read()
     requete = urllib.request.Request(
         url.rstrip("/") + "/inference", data=audio,
-        headers={"Content-Type": "audio/wav"}, method="POST")
+        headers={"Content-Type": "audio/wav",
+                 "X-Vocabulaire": consigne_oreilles(langue, vocabulaire_client)},
+        method="POST")
     try:
         with urllib.request.urlopen(requete, timeout=120) as reponse:
             donnees = json.loads(reponse.read().decode())
