@@ -1,0 +1,393 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { VoiceClient } from '../sdk/voice.mjs';
+import { agentResults } from '../sdk/agent-results.mjs';
+
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const mockAudio = () => ({ duration:.2, length:9600, numberOfChannels:1,
+  getChannelData:() => new Float32Array(9600).fill(.25) });
+
+function setup(t, overrides = {}) {
+  const events = [], sent = [], sockets = [], tracks = [], requests = [], work = [];
+  function replace(key, value) {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis, key, {configurable:true,value});
+    t.after(() => descriptor ? Object.defineProperty(globalThis,key,descriptor) : delete globalThis[key]);
+  }
+  replace('isSecureContext',true);
+  replace('location',{origin:'https://demo.test'});
+  replace('navigator',{mediaDevices:{async getUserMedia() {
+    const track = {readyState:'live',stop(){this.readyState='ended';}};
+    tracks.push(track);
+    return {getTracks:()=>[track], getAudioTracks:()=>[track]};
+  }}});
+  replace('fetch', async (url, opts) => {
+    requests.push({url, opts});
+    return {ok:true,status:200, json:async ()=>({ticket:'once-' + requests.length,account:'authorized-account'})};
+  });
+  replace('AudioContext', class {
+    state = 'running';
+    audioWorklet = {addModule:async () => {}};
+    async resume() {}
+    async close(){this.state='closed';}
+    async decodeAudioData(){return mockAudio();}
+    createMediaStreamSource(){return {connect(){},disconnect(){}};}
+    async setSinkId(id) {this.sinkId=id;}
+  });
+  replace('AudioWorkletNode', class {
+    port = {postMessage:m=>work.push(m), close(){}};
+    connect(){}
+    disconnect(){}
+  });
+  replace('WebSocket', class {
+    constructor(url) {
+      this.url=String(url);
+      this.readyState=1;
+      sockets.push(this);
+      queueMicrotask(() => this.onopen());
+    }
+    send(data){sent.push(typeof data==='string'?JSON.parse(data):data);}
+    message(data){this.onmessage({data:data instanceof ArrayBuffer ? data : JSON.stringify(data)});}
+    close(code){this.readyState=3; this.onclose({code});}
+  });
+  const client = new VoiceClient({botId:'bot',key:'private',consent:true,lang:'fr',onEvent:e=>events.push(e),...overrides});
+  t.after(() => client.close());
+  function microphone() {
+    const capture = work.filter(m=>m.op==='record').at(-1).capture;
+    client.node.port.onmessage({data:{type:'pcm',capture,pcm:new ArrayBuffer(640),level:.2}});
+  }
+  async function connect() {
+    const pending = client.start();
+    await tick();
+    sockets[0].message({type:'ready',manualAck:!overrides.native});
+    await pending;
+    return sockets[0];
+  }
+  function block(id) {
+    const ws = sockets.at(-1);
+    ws.message({type:'audio',id,mime:'audio/wav',text:'bonjour',turn:5,ms:200,
+      phonemes:[{startMs:0,phoneme:'b'}],visemes:{version:1,durationMs:200,cues:[{startMs:0,endMs:50,shape:'closed'}]}});
+    ws.message(new ArrayBuffer(320));
+  }
+  function render(playback,id) {
+    client.node.port.onmessage({data:{type:'render',id,playback,start:true,end:true,level:.4,
+      positionMs:0,contextTime:10,endTime:10.2}});
+  }
+  return {client, events, sent, sockets, tracks, requests, work, connect, microphone, block, render};
+}
+
+test('permission refusée et consentement manquant, aucune ouverture réseau', async t => {
+  const {client,events,sockets,requests} = setup(t);
+  navigator.mediaDevices.getUserMedia = async () => {throw new DOMException('Denied','NotAllowedError');};
+  await assert.rejects(client.start(),{code:'permission'});
+  assert.equal(events.at(-1).state,'closed');
+  const denied = new VoiceClient({botId:'bot',key:'private'});
+  await assert.rejects(denied.start(),{code:'consent'});
+  assert.equal(requests.length,0);
+  assert.equal(sockets.length,0);
+});
+
+test('fin pendant la demande d’autorisation, libération du micro tardif', async t => {
+  const {client,tracks,sockets} = setup(t);
+  const old = navigator.mediaDevices.getUserMedia;
+  const wait = Promise.withResolvers();
+  navigator.mediaDevices.getUserMedia = () => wait.promise;
+  const pending = client.start();
+  await tick();
+  client.close();
+  wait.resolve(await old());
+  await assert.rejects(pending,{code:'cancelled'});
+  assert.equal(tracks[0].readyState,'ended');
+  assert.equal(sockets.length,0);
+});
+
+test('écoute seulement après trame et accusé, coupure, changement des deux périphériques', async t => {
+  const {client,events,sent,tracks,requests,connect,microphone} = setup(t);
+  const ws = await connect();
+  assert.equal(ws.url,'wss://demo.test/v1/voice/bot');
+  assert.equal(requests[0].opts.headers.Authorization,'Bearer private');
+  assert.equal(sent[0].ticket,'once-1');
+  ws.message({type:'listening'});
+  microphone();
+  assert.ok(!events.some(e=>e.type==='listening'));
+  ws.message({type:'capture_ready'});
+  ws.message({type:'listening'});
+  assert.equal(events.filter(e=>e.type==='listening').length,1);
+  await client.setInput('new-mic');
+  assert.equal(tracks[0].readyState,'ended');
+  assert.equal(tracks[1].enabled,true);
+  assert.equal(sent.at(-1).on,false);
+  ws.message({type:'barge_in',ack:sent.at(-2).ack});
+  microphone();
+  ws.message({type:'listening'});
+  assert.equal(events.filter(e=>e.type==='listening').length,2);
+  await client.setOutput('headset');
+  assert.equal(client.ctx.sinkId,'headset');
+  client.mute(true);
+  assert.equal(tracks[1].enabled,false);
+  client.close();
+  assert.equal(tracks[1].readyState,'ended');
+});
+
+test('aperçu sans micro, acquittements après le rendu, phonème et visème au bon instant', async t => {
+  const {client,events,sent,tracks,work,connect,block,render} = setup(t,{mode:'preview'});
+  await connect();
+  client.configure({lang:'en',voice:'flite-slt',speed:1});
+  client.preview('Hello!');
+  assert.equal(tracks.length,0);
+  block(5);
+  await tick();
+  assert.equal(sent.at(-1).type,'preview');
+  assert.ok(events.every(e=>!e.text));
+  render(work.at(-1).playback,5);
+  assert.deepEqual(sent.slice(-2),[{type:'rendered',id:5},{type:'played',id:5}]);
+  assert.equal(events.find(e=>e.type==='level').viseme,'closed');
+  assert.equal(events.find(e=>e.type==='phoneme').phoneme,'b');
+  assert.ok(events.find(e=>e.type==='rendered').latencyMs >= 0);
+  assert.equal(events.at(-1).type,'silence');
+});
+
+test('interruption en plein décodage, barge-in spontané et vieux événements refusés', async t => {
+  const {client,events,sent,work,connect,block,render} = setup(t);
+  const ws = await connect();
+  const wait = Promise.withResolvers();
+  client.ctx.decodeAudioData=()=>wait.promise;
+  block(9);
+  await tick();
+  client.interrupt();
+  const ack = sent.at(-1).ack;
+  ws.message({type:'barge_in'});
+  ws.message({type:'final',turn:5,text:'tardif'});
+  block(10);
+  ws.message({type:'barge_in',ack});
+  ws.message({type:'vad',turn:6,speaking:true});
+  ws.message({type:'partial',turn:5,text:'périmé'});
+  wait.resolve(mockAudio());
+  await tick();
+  render(0,9);
+  assert.ok(!work.some(m=>m.op==='queue'));
+  assert.ok(!sent.some(m=>m.type==='played'));
+  assert.ok(!events.some(e=>e.text));
+  block(11);
+  await tick();
+  assert.ok(!work.some(m=>m.op==='queue'));
+});
+
+test('dictée séparée, brouillon seulement',async t => {
+  const {client,connect,events,sent} = setup(t,{mode:'dictation'});
+  const ws = await connect();
+  ws.message({type:'draft',text:'brouillon'});
+  ws.message({type:'final',text:'refusé'});
+  ws.message({type:'reply',text:'refusé'});
+  assert.deepEqual(events.filter(e=>e.text).map(e=>e.text),['brouillon']);
+  assert.throws(()=>client.preview('test'),{code:'mode'});
+  assert.equal(sent.length,1);
+});
+
+test('reconnexion sans rejeu et rotation du ticket, fermeture définitive sur révocation',async t => {
+  const {client,connect,events,sent,sockets,microphone,requests} = setup(t);
+  const ws = await connect();
+  microphone();
+  ws.close(1006);
+  assert.equal(client.phase,'reconnecting');
+  ws.message({type:'draft',text:'tardif'});
+  await new Promise(resolve=>setTimeout(resolve,560));
+  assert.equal(requests.length,2);
+  assert.equal(sent.at(-1).ticket,'once-2');
+  sockets[1].message({type:'ready'});
+  assert.equal(sent.filter(m=>m instanceof ArrayBuffer).length,1);
+  assert.ok(!events.some(e=>e.text));
+  sockets[1].close(4403);
+  assert.equal(client.phase,'closed');
+  assert.equal(events.at(-2).type,'silence');
+});
+
+test('Ollobu natif avec cookie, aucun ticket et seul played sur le fil', async t => {
+  const {sent,connect,requests,block,work,render} = setup(t,{native:true});
+  const ws = await connect();
+  assert.equal(ws.url,'wss://demo.test/api/voice/bot');
+  assert.equal(requests.length,0);
+  assert.deepEqual(sent[0],{type:'hello',sampleRate:16000,lang:'fr'});
+  block(1);
+  await tick();
+  render(work.at(-1).playback,1);
+  assert.deepEqual(sent.slice(1),[{type:'played',id:1}]);
+});
+
+test('serveur natif ancien, VAD confirmée et distinction des événements produits localement', async t => {
+  const {events,connect,microphone} = setup(t,{native:true});
+  const ws = await connect();
+  ws.message({type:'vad',speaking:true});
+  ws.message({type:'rendered',id:10});
+  ws.message({type:'played',id:10});
+  assert.ok(!events.some(e=>['listening','rendered','played'].includes(e.type)));
+  microphone();
+  ws.message({type:'vad',speaking:true,atMs:241});
+  assert.equal(events.at(-2).type,'listening');
+  assert.equal(events.at(-2).evidence,'vad');
+  assert.equal(events.at(-1).serverAtMs,241);
+});
+
+test('la déconnexion du micro coupe le canal et interdit les trames tardives', async t => {
+  const {client,connect,tracks,events,microphone,sent} = setup(t);
+  const ws=await connect();
+  tracks[0].onended();
+  assert.equal(client.phase,'closed');
+  assert.ok(events.some(e=>e.code==='device'));
+  ws.message({type:'final',text:'périmé'});
+  microphone();
+  assert.equal(sent.at(-1).type,'bye');
+  assert.ok(!events.some(e=>e.text));
+});
+
+test('protection écho v1 locale et purge du microphone à la fermeture',async t=>{
+  const {client,connect,work,sent,events}=setup(t);
+  await connect();
+  const record=work.at(-1);
+  assert.equal(record.echoGuard,true);
+  assert.ok(!('echoGuard' in sent[0]));
+  client.node.port.onmessage({data:{type:'pcm',capture:record.capture,pcm:new ArrayBuffer(640),level:.001,echoDelayMs:51}});
+  assert.equal(events.at(-1).echoDelayMs,51);
+  client.close();
+  assert.equal(work.at(-1).capture,0);
+});
+
+for (const opts of [{mode:'dictation'},{native:true},{echoGuard:false}]) {
+  test('flux inchangé pour '+JSON.stringify(opts),async t=>{
+    const {connect,work}=setup(t,opts);
+    await connect();
+    assert.equal(work.at(-1).echoGuard,false);
+  });
+}
+
+test('profil v1 transmis, compte issu du ticket uniquement et absent de la configuration',async t=>{
+  const {client,sent,events,sockets}=setup(t,{profile:'gentle'});
+  const handshake=client.start();
+  await tick();
+  sockets[0].message({type:'ready',account:'untrusted'});
+  assert.equal((await handshake).account,'authorized-account');
+  assert.equal(events.at(-1).account,'authorized-account');
+  assert.equal(sent[0].profile,'gentle');
+  client.configure({profile:'bright',account:'untrusted'});
+  assert.equal(sent.at(-1).profile,'bright');
+  assert.ok(sent.every(m=>!('account' in m)));
+});
+
+test('un ticket fourni par l’hôte ne confère aucune identité issue du WebSocket',async t=>{
+  const {client,events,sockets}=setup(t,{getTicket:async()=> 'host-ticket'});
+  const handshake=client.start();
+  await tick();
+  sockets[0].message({type:'ready',account:'untrusted'});
+  await handshake;
+  assert.equal(events.at(-1).account,undefined);
+});
+
+test('la demande de ticket v1 et le hello décrivent le même mode',async t=>{
+  for (const mode of ['call','preview','dictation']) {
+    await t.test(mode,async t=>{
+      const {connect,requests,sent}=setup(t,{mode});
+      await connect();
+      assert.deepEqual(JSON.parse(requests[0].opts.body),{botId:'bot',consent:true,mode});
+      assert.equal(sent[0].mode,mode);
+      assert.ok(!('direct' in sent[0]));
+    });
+  }
+});
+
+test('la demande de ticket déléguée inclut le mode direct',async t=>{
+  let received;
+  const {connect,requests,sent}=setup(t,{direct:true,lang:'en',
+    getTicket:async body=>{received=body;return 'once';}});
+  await connect();
+  assert.deepEqual(received,{botId:'bot',mode:'call',direct:true,consent:true});
+  assert.equal(requests.length,0);
+  assert.equal(sent[0].direct,true);
+});
+
+test('un ready d’un autre mode ne déclenche pas la capture',async t=>{
+  const {client,sockets,events,work}=setup(t,{mode:'dictation'});
+  const handshake=client.start();
+  await tick();
+  sockets[0].message({type:'ready',mode:'call'});
+  await assert.rejects(handshake);
+  assert.ok(!events.some(e=>e.type==='ready'));
+  assert.ok(!work.some(e=>e.op==='record' && e.capture));
+});
+
+test('le rendu natif atteste seulement la file reçue et tient compte du prochain en-tête',async t=>{
+  const {client,sockets,events,work,block,render}=setup(t,{native:true});
+  const handshake=client.start();
+  await tick();
+  const ws=sockets[0];
+  ws.message({type:'ready',callId:'abc',account:'foreign',botId:'foreign',native:false});
+  assert.deepEqual(await handshake,{type:'ready',callId:'abc',account:undefined,botId:'bot',native:true,mode:'call'});
+  ws.message({type:'outputPending',id:55});
+  ws.message({type:'played',id:55,queueEmpty:true});
+  block(1);
+  await tick();
+  ws.message({type:'audio',id:2,mime:'audio/wav'});
+  render(work.at(-1).playback,1);
+  assert.equal(events.find(e=>e.type==='played').queueEmpty,false);
+  assert.deepEqual(events.filter(e=>e.type==='outputPending').map(e=>e.id),[1,2]);
+  const decode=Promise.withResolvers();
+  client.ctx.decodeAudioData=()=>decode.promise;
+  ws.message(new ArrayBuffer(320));
+  await tick();
+  assert.equal(events.filter(e=>e.type==='played').length,1);
+  decode.resolve(mockAudio());
+  await tick();
+  render(work.at(-1).playback,2);
+  assert.equal(events.filter(e=>e.type==='played').at(-1).queueEmpty,true);
+  assert.ok(!events.some(e=>e.type==='drained'));
+});
+
+test('liaison native complète, interruption pendant le décodage et reprise sans notification tardive',async t=>{
+  const account='host', botId='bot', callId='live';
+  const display=[], ordinary=[];
+  const sink=agentResults({account,botId,quietMs:0,onResult:e=>ordinary.push(e),
+    onNativeVisual:e=>display.push(e)});
+  t.after(()=>sink.close());
+  const {client,sockets,microphone,work,block,render}=setup(t,{native:true,onEvent:sink.observe});
+  const handshake=client.start();
+  await tick();
+  const ws=sockets[0];
+  ws.message({type:'ready',callId});
+  await handshake;
+  const scope={account,botId,callId};
+  assert.equal(sink.attach({...scope,id:'early'},'privé'),false);
+  microphone();
+  ws.message({type:'vad',speaking:true});
+  assert.ok(sink.attach({...scope,id:'first'},'annulé'));
+  ws.message({type:'vad',speaking:false});
+  ws.message({type:'final',text:'bonjour'});
+  const delayed=Promise.withResolvers();
+  client.ctx.decodeAudioData=()=>delayed.promise;
+  block(1);
+  await tick();
+  ws.message({type:'barge_in'});
+  delayed.resolve(mockAudio());
+  await tick();
+  render(0,1);
+  assert.equal(display.length,0);
+  ws.message({type:'vad',speaking:true});
+  assert.ok(sink.attach({...scope,id:'second'},'à afficher'));
+  ws.message({type:'vad',speaking:false});
+  ws.message({type:'final',text:'nouvelle demande'});
+  block(2);
+  await tick();
+  assert.equal(display.length,0);
+  render(work.at(-1).playback,2);
+  assert.deepEqual(display,[{...scope,id:'second',text:'à afficher',evidence:'localQueueEmpty'}]);
+  assert.deepEqual(ordinary,[]);
+});
+
+test('refus confirmé par le navigateur malgré une erreur de capture générique', async t => {
+  const {client,requests} = setup(t);
+  navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Unavailable','NotSupportedError'); };
+  navigator.permissions = { query: async ({name}) => {
+    assert.equal(name,'microphone');
+    return {state:'denied'};
+  }};
+  await assert.rejects(client.start(), {code:'permission'});
+  assert.equal(requests.length,0);
+});

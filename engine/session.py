@@ -1,0 +1,561 @@
+"""One isolated lab connection. Ollobu uses the inference endpoints directly."""
+
+import asyncio
+import contextlib
+import re
+import secrets
+import time
+from collections import OrderedDict
+from .audio import Endpoint, pcm_info
+from .providers import sentences
+from .dialogue import Delivery, unfinished
+from .host import FinalTurn, VoiceHost
+from . import controls
+from .tts import synthesize, voices, STYLES
+
+
+def catalog():
+    return {v["id"]: v for v in voices() if v["available"]}
+
+
+def settings(message, prev):
+    lang = message.get("lang", prev.get("lang", "fr"))
+    lang = lang.lower().split("-")[0] if isinstance(lang, str) else None
+    voice = message.get("voice", prev.get("voice", ""))
+    style = message.get("style", prev.get("style", "neutral"))
+    speed = message.get("speed", prev.get("speed", 1.0))
+    profile = message.get("profile", prev.get("profile", "auto"))
+    options = catalog()
+    if (
+        lang not in ("auto", "fr", "en", "zh")
+        or profile not in ("auto", "calm", "bright", "focused", "gentle")
+        or not isinstance(voice, str)
+        or not isinstance(style, str)
+        or style not in STYLES
+        or type(speed) not in (float, int)
+        or not 0.7 <= speed <= 1.4
+        or (voice and voice not in options)
+    ):
+        raise ValueError("config")
+    if not voice:
+        candidates = [k for k, v in options.items() if v["lang"] == lang] or list(
+            options
+        )
+        voice = next(
+            (k for k in candidates if options[k]["provider"] == "kokoro"),
+            next(iter(candidates), ""),
+        )
+    options = dict(lang=lang, voice=voice, speed=speed, style=style)
+    if "profile" in message or "profile" in prev:
+        options["profile"] = profile
+    return options
+
+
+class Session:
+    def __init__(
+        self,
+        socket,
+        state,
+        account,
+        bot,
+        mode,
+        opts,
+        *,
+        direct=False,
+        host: VoiceHost | None = None,
+    ):
+        self.direct = direct
+        self.host = host
+        self.call_id = secrets.token_urlsafe(15)
+        self.socket, self.state, self.providers = socket, state, state.providers
+        self.account, self.bot, self.mode, self.opts = account, bot, mode, opts
+        self.turn = self.seq = 0
+        # Only the local, non-billable recognizer is eligible for early work.
+        self.early = (
+            mode == "call"
+            and not direct
+            and getattr(state, "early", False)
+            and self.providers.stt == "whisper.cpp"
+        )
+        self.vad = Endpoint(early=self.early)
+        self.prepared = None
+        self.delivery = None
+        self.muted = self.confirmed = self.closed = False
+        self.serial = asyncio.Lock()
+        self.pending = {}
+        self.credit = asyncio.Event()
+        self.tasks = set()
+        self.cache = OrderedDict()
+        self.history = []
+        self.times = {}
+        self.origin = None
+
+    def spawn(self, coro):
+        task = asyncio.create_task(coro)
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+        return task
+
+    def stamp(self, key):
+        if self.origin is not None:
+            self.times.setdefault(
+                key, round((time.monotonic() - self.origin) * 1000, 1)
+            )
+
+    async def emit(self, kind, binary=None, **data):
+        epoch = self.turn
+        async with self.serial:
+            if self.closed or epoch != self.turn:
+                return
+            if (
+                self.host is not None
+                and self.host.allows(self.account, self.bot) is not True
+            ):
+                self.closed = True
+                await self.socket.close(code=4403)
+                return
+            async with asyncio.timeout(4):
+                await self.socket.send_json(
+                    dict(
+                        type=kind,
+                        turn=epoch,
+                        atMs=round(time.monotonic() * 1000),
+                        **data,
+                    )
+                )
+                if binary is not None:
+                    await self.socket.send_bytes(binary)
+
+    async def ready(self):
+        await self.emit(
+            "ready",
+            callId=self.call_id,
+            captureAck=True,
+            manualAck=True,
+            direct=self.direct,
+            stt="off" if self.direct else self.providers.stt,
+            tts="lfm-audio"
+            if self.direct
+            else catalog().get(self.opts["voice"], {}).get("provider"),
+            llm="lfm-audio"
+            if self.direct
+            else "host"
+            if self.host
+            else self.providers.llm,
+            voice="lfm-en" if self.direct else self.opts["voice"],
+            profile=self.opts.get("profile", "auto"),
+            mode=self.mode,
+        )
+
+    def busy(self):
+        return any(not t.done() and not t.cancelling() for t in self.tasks)
+
+    def commit_heard(self):
+        if self.delivery is not None:
+            self.delivery.remember(self.history)
+            self.delivery = None
+
+    def invalidate(self):
+        self.commit_heard()
+        self.prepared = None
+        self.turn += 1
+        self.pending.clear()
+        self.credit.set()
+        for job in list(self.tasks):
+            if not job.cancelling():
+                job.cancel()
+        self.times = {}
+        self.origin = None
+
+    async def stop(self, ack=None, preserve=False):
+        self.invalidate()
+        if not preserve:
+            self.vad = Endpoint(early=self.early)
+            self.confirmed = False
+        self.state.counts[self.account]["interruptions"] += 1
+        await self.emit("barge_in", ack=ack if type(ack) is int else None)
+
+    async def close(self):
+        self.closed = True
+        self.invalidate()
+        self.cache.clear()
+        self.history.clear()
+        self.vad = Endpoint()
+        if self.tasks:
+            await asyncio.gather(*self.tasks, return_exceptions=True)
+
+    async def receive(self, msg):
+        kind = msg.get("type")
+        if kind == "mute" and type(msg.get("on")) is bool:
+            self.muted = msg["on"]
+            if self.muted:
+                await self.stop(msg.get("ack"))
+        elif kind == "interrupt":
+            await self.stop(msg.get("ack"))
+        elif kind in ("played", "rendered") and type(msg.get("id")) is int:
+            idx = msg["id"]
+            if idx not in self.pending:
+                return
+            if kind == "rendered":
+                if self.delivery:
+                    self.delivery.begin(idx)
+                if "renderAckMs" not in self.times:
+                    self.stamp("renderAckMs")
+                    await self.emit("metrics", **self.times)
+            elif idx == next(iter(self.pending)):
+                if self.delivery:
+                    self.delivery.finish(idx)
+                del self.pending[idx]
+                self.credit.set()
+        elif kind == "configure" and not self.direct:
+            self.opts = settings(msg, self.opts)
+            if self.mode != "preview":
+                self.state.save(self.account, self.bot, self.opts)
+            await self.emit("configured", **self.opts)
+        elif kind == "preview" and self.mode == "preview" and not self.muted:
+            text = msg.get("text")
+            if not isinstance(text, str) or not 1 <= len(text.strip()) <= 360:
+                raise ValueError("text")
+            if self.busy() or self.pending:
+                await self.stop()
+            else:
+                self.invalidate()
+            self.origin = time.monotonic()
+            self.spawn(self.run(self.turn, None, text.strip()))
+        else:
+            raise ValueError("event")
+
+    async def audio(self, pcm):
+        if self.muted or self.mode == "preview":
+            return
+        if not pcm or len(pcm) % 2 or len(pcm) > 6400:
+            raise ValueError("pcm")
+        if not self.confirmed:
+            self.confirmed = True
+            await self.emit("capture_ready")
+            await self.emit("listening")
+        for what, data in self.vad.feed(pcm):
+            if what == "start":
+                if self.pending or self.busy():
+                    await self.stop(preserve=True)
+                else:
+                    self.invalidate()
+                self.capture_opts = dict(self.opts)
+                await self.emit("vad", speaking=True, sampleMs=self.vad.count * 20)
+            elif what == "partial":
+                if (
+                    not self.busy()
+                    and not self.direct
+                    and self.state.partials
+                    and self.state.permit(self.account, "preview")
+                ):
+                    self.spawn(
+                        self.preview(
+                            self.turn, data, self.capture_opts["lang"], self.vad.voiced
+                        )
+                    )
+            elif what == "prepare":
+                if self.state.permit(self.account, "estimate"):
+                    self.prepared = self.spawn(
+                        self.prepare(self.turn, data, self.capture_opts["lang"])
+                    )
+            elif what == "resume":
+                if self.prepared is not None:
+                    self.prepared.cancel()
+                    self.prepared = None
+            else:
+                job = self.prepared if data else None
+                self.prepared = None
+                for t in list(self.tasks):
+                    if t is not job and not t.cancelling():
+                        t.cancel()
+                self.origin = time.monotonic()
+                self.times["pauseMs"] = self.vad.last_pause
+                await self.emit(
+                    "vad",
+                    speaking=False,
+                    sampleMs=self.vad.count * 20,
+                    pauseMs=self.vad.last_pause,
+                )
+                if data:
+                    self.spawn(self.run(self.turn, data, None, job))
+                else:
+                    await self.emit("notice", key="call.noSpeech")
+
+    async def prepare(self, epoch, data, lang):
+        # This step has no permission to answer, append history or send a draft.
+        # A continuation invalidates its result even if the decoder ignores cancel.
+        start = time.monotonic()
+        try:
+            text, language = await self.providers.transcribe(data, lang)
+        except Exception:
+            return None
+        if not text or self.turn != epoch:
+            return None
+        if asyncio.current_task() is self.prepared and self.vad.speaking:
+            self.vad.extra = 18 if unfinished(text, language) else 0
+        return text, language, start, time.monotonic()
+
+    async def preview(self, epoch, data, lang, voiced):
+        try:
+            text, detected = await self.providers.transcribe(data, lang, True)
+            if epoch == self.turn and self.vad.speaking and text:
+                if self.early and unfinished(text, detected):
+                    # Only use a recent trailing fragment, never the beginning of a long utterance.
+                    self.vad.hint_voiced = voiced + 4
+                await self.emit("partial", text=text)
+        except Exception:
+            return
+
+    async def wait_credit(self, empty=False):
+        while len(self.pending) >= (1 if empty else 8):
+            self.credit.clear()
+            await asyncio.wait_for(self.credit.wait(), timeout=6)
+
+    async def block(self, epoch, w, voice, text):
+        if epoch != self.turn:
+            raise asyncio.CancelledError
+        raw, rate = pcm_info(w)
+        await self.wait_credit()
+        if epoch != self.turn:
+            raise asyncio.CancelledError
+        self.seq += 1
+        self.pending[self.seq] = True
+        self.stamp("firstAudioMs")
+        await self.emit(
+            "audio",
+            binary=bytes(w),
+            id=self.seq,
+            mime="audio/wav",
+            text=text,
+            ms=round(len(raw) * 500 / rate, 2),
+            voice=voice,
+            phonemes=getattr(w, "phonemes", []),
+        )
+
+    async def speak(self, epoch, text, lang, opts):
+        all_voices = catalog()
+        pref = opts["voice"]
+        candidates = [k for k, v in all_voices.items() if v["lang"] == lang]
+        candidates.sort(
+            key=lambda k: (
+                k != pref,
+                all_voices[k]["provider"] != "kokoro",
+                all_voices[k]["gender"] != all_voices.get(pref, {}).get("gender"),
+            )
+        )
+        if not candidates:
+            raise RuntimeError("no matching voice")
+        sent = False
+        attempts = {}
+        for voice in candidates:
+            provider = all_voices[voice]["provider"]
+            if attempts.get(provider, 0) >= 2:
+                continue
+            attempts[provider] = attempts.get(provider, 0) + 1
+            if voice != pref:
+                await self.emit(
+                    "notice",
+                    key="call.fallback",
+                    provider=all_voices[voice]["provider"],
+                    voice=voice,
+                )
+            key = (voice, opts["style"], opts["speed"], text)
+            chunks = []
+            size = 0
+
+            async def send(w):
+                nonlocal sent
+                await self.block(epoch, w, voice, "" if sent else text)
+                sent = True
+
+            if key in self.cache:
+                for w in self.cache[key]:
+                    await send(w)
+                return
+            try:
+                async with contextlib.aclosing(
+                    synthesize(text, voice, opts["speed"], opts["style"])
+                ) as stream:
+                    async for w in stream:
+                        await send(w)
+                        size += len(w)
+                        if size <= 180000:
+                            chunks.append(w)
+                if not sent:
+                    raise RuntimeError("empty")
+                if size <= 180000:
+                    self.cache[key] = chunks
+                    if len(self.cache) > 4:
+                        self.cache.popitem(last=False)
+                return
+            except Exception:
+                if sent or epoch != self.turn:
+                    raise
+        raise RuntimeError("all local voices failed")
+
+    async def run(self, epoch, pcm, preview, job=None):
+        stage = "call.sttFailed"
+        opts = self.capture_opts if pcm else self.opts
+        try:
+            async with asyncio.timeout(90):
+                if not self.state.permit(self.account, "turn"):
+                    if job is not None:
+                        job.cancel()
+                    await self.emit("notice", key="call.rateLimited")
+                    return
+                if pcm and self.direct:
+                    stage = "call.directFailed"
+                    if len(pcm) > 384000:
+                        await self.emit("notice", key="call.directLong")
+                        return
+                    sent = False
+                    async with contextlib.aclosing(
+                        self.providers.audio_answer(pcm)
+                    ) as gen:
+                        async for block in gen:
+                            await self.block(epoch, block, "lfm-en", "")
+                            sent = True
+                    if not sent:
+                        raise RuntimeError("empty direct response")
+                elif pcm:
+                    ready = await job if job is not None else None
+                    if epoch != self.turn:
+                        return
+                    if ready:
+                        text, lang, start, finish = ready
+                        self.times["sttOverlapMs"] = round(
+                            1000 * max(0, min(self.origin, finish) - start), 1
+                        )
+                        self.times["sttWorkMs"] = round(1000 * (finish - start), 1)
+                    else:
+                        text, lang = await self.providers.transcribe(pcm, opts["lang"])
+                    if epoch != self.turn:
+                        return
+                    self.stamp("sttMs")
+                    if not text:
+                        await self.emit("notice", key="call.noSpeech")
+                        return
+                    if self.mode == "dictation":
+                        await self.emit("draft", text=text, lang=lang)
+                        await self.emit("metrics", **self.times)
+                        return
+                    await self.emit("final", text=text, lang=lang)
+                    stage = "call.llmFailed"
+                    parts = []
+                    intent = controls.match(text, lang)
+                    if intent:
+                        await self.emit("control", name=intent)
+                        if intent == "stop":
+                            await self.emit("metrics", **self.times)
+                            await self.emit("silence")
+                            await self.emit("listening")
+                            return
+                    else:
+                        self.delivery = Delivery(text)
+
+                    async def tokens():
+                        if intent:
+                            self.stamp("controlMs")
+                            yield controls.resolve(intent, lang, self.history)
+                            return
+                        if self.host is not None:
+                            if self.host.allows(self.account, self.bot) is not True:
+                                raise PermissionError()
+                            request = FinalTurn(
+                                self.account, self.bot, self.call_id, epoch, lang, text
+                            )
+                            async with asyncio.timeout(8) as deadline:
+                                answer = await self.host.read(request)
+                            if epoch != self.turn or self.closed:
+                                raise asyncio.CancelledError
+                            if deadline.expired():
+                                raise TimeoutError
+                            if self.host.allows(self.account, self.bot) is not True:
+                                raise PermissionError()
+                            if (
+                                not isinstance(answer, str)
+                                or not answer.strip()
+                                or len(answer) > 500
+                            ):
+                                raise ValueError("invalid host response")
+                            self.stamp("hostMs")
+                            yield answer.strip()
+                            return
+                        async with contextlib.aclosing(
+                            self.providers.answer(
+                                text,
+                                lang,
+                                list(self.history),
+                                **(
+                                    {
+                                        "style": {
+                                            "bright": "lively",
+                                            "focused": "neutral",
+                                            "calm": "calm",
+                                            "gentle": "warm",
+                                        }.get(opts.get("profile"), opts["style"])
+                                    }
+                                    if getattr(self.providers, "supports_style", False)
+                                    else {}
+                                ),
+                            )
+                        ) as gen:
+                            async for token in gen:
+                                if epoch != self.turn:
+                                    raise asyncio.CancelledError
+                                if token.strip() and not re.fullmatch(
+                                    r"</?think>", token.strip()
+                                ):
+                                    self.stamp("firstTokenMs")
+                                yield token
+
+                    async with contextlib.aclosing(tokens()) as gen:
+                        if self.host is not None and not intent:
+                            stage = "call.hostFailed"
+                        async for part in sentences(gen):
+                            if epoch != self.turn:
+                                return
+                            self.stamp("firstReplyMs")
+                            parts.append(part)
+                            await self.emit(
+                                "reply", text=part, lang=lang, style=opts["style"]
+                            )
+                            stage = "call.ttsFailed"
+                            await self.speak(epoch, part, lang, opts)
+                            if epoch != self.turn:
+                                return
+                            if self.delivery:
+                                self.delivery.seal(part, self.seq)
+                            stage = (
+                                "call.hostFailed"
+                                if self.host is not None
+                                else "call.llmFailed"
+                            )
+                    if not parts:
+                        raise ValueError("empty")
+                else:
+                    stage = "call.ttsFailed"
+                    await self.speak(
+                        epoch, preview, catalog()[opts["voice"]]["lang"], opts
+                    )
+                if epoch != self.turn:
+                    return
+                await self.emit("metrics", **self.times)
+                await self.wait_credit(empty=True)
+                if pcm:
+                    self.commit_heard()
+                self.state.counts[self.account]["drained"] += 1
+                await self.emit("drained", renderConfirmed="renderAckMs" in self.times)
+        except Exception as exc:
+            if epoch == self.turn and not self.closed:
+                self.commit_heard()
+                self.state.counts[self.account]["failures"] += 1
+                with contextlib.suppress(Exception):
+                    await self.emit(
+                        "notice",
+                        key="call.timeout" if isinstance(exc, TimeoutError) else stage,
+                    )
+                    if self.pending:
+                        self.pending.clear()
+                        await self.emit("barge_in")

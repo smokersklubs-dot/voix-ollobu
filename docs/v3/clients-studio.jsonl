@@ -1,0 +1,2 @@
+{"test": "browser_studio", "doubles": ["STT", "LLM"], "checks": {"lang": "en", "voices": ["flite-slt", "flite-rms"], "style": "warm", "chromium": "158.0.8127.0", "denied": true, "previewStopped": true, "voiceSwitch": true, "dictation": true}}
+{"test": "browser_studio_v3", "doubles": ["STT", "LLM"], "checks": {"catalogCount": 47, "releasedAfterPlayback": true, "animation": {"acoustic": 0, "phoneme": 0, "energy": 155, "none": 76, "open": 155}, "export": "voix-ollobu-device/1", "profileRestored": true}}

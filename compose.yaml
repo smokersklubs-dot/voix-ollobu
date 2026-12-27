@@ -1,0 +1,66 @@
+name: voix-ollobu
+services:
+  models:
+    build:
+      context: .
+      target: models
+    environment:
+      MODELS_BIND: 0.0.0.0
+      MODEL_THREADS: ${MODEL_THREADS:-3}
+      WHISPER_AUDIO_CTX: ${WHISPER_AUDIO_CTX:-512}
+      VOICE_QWEN: "1"
+      WHISPER_FR_SMALL: "1"
+      WHISPER_ADAPT: ${WHISPER_ADAPT:-1}
+      VOICE_WARM_CONTROLS: "1"
+      MODEL_WARMUP: "1"
+    command: ["sh", "-ec", "python -m scripts.models --check && exec python -m engine.inference"]
+    read_only: true
+    tmpfs: ["/tmp:size=128m"]
+    volumes: ["./models:/app/models:ro"]
+    networks: [voice]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8766/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+  studio:
+    build:
+      context: .
+      target: studio
+    depends_on:
+      models:
+        condition: service_healthy
+    environment:
+      VOICE_BIND: 0.0.0.0
+      VOICE_REQUIRE_SCOPE: "1"
+      VOICE_KEYS_JSON: ${VOICE_KEYS_JSON:?Initialiser le compte avec python -m scripts.init}
+      VOICE_STT_URL: http://models:8766
+      VOICE_KOKORO_URL: http://models:8766
+      VOICE_KOKORO_LANGS: fr,en,zh
+      VOICE_KOKORO_MIX: "1"
+      VOICE_FR_NACRE: "1"
+      VOICE_BREATH: ${VOICE_BREATH:-0}
+      VOICE_EARLY_STT: ${VOICE_EARLY_STT:-1}
+      VOICE_LLM_URL: http://models:8766
+      VOICE_PARTIALS: ${VOICE_PARTIALS:-1}
+    ports: ["127.0.0.1:8765:8765"]
+    networks: [front,voice]
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    volumes: ["prefs:/app/data"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8765/healthz',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+networks:
+  front: {}
+  voice:
+    internal: true
+volumes:
+  prefs: {}

@@ -1,0 +1,1 @@
+CUDA ONNX absent, choisir explicitement cpu ou installer la variante GPU
