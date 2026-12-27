@@ -35,6 +35,8 @@ La formule : **oreilles + cerveau + voix + faible latence = conversation**.
   dans le même esprit que la pile vocale de `grok-sklubs`
 - `GUIDE_MOTEUR_VOCAL.md` : le guide complet, les 7 pièces, les trois
   chemins de voix, le clonage de sa propre voix, la feuille de route
+- `voicebox.py` et `INTEGRATION_VOICEBOX.md` : brancher Voicebox,
+  studio vocal open source local, comme voix et oreilles du moteur
 - `test_moteur_vocal.py` : tests automatiques
 
 ## Essayer

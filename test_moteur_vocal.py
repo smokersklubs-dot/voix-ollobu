@@ -19,4 +19,8 @@ assert "interrompue" in appel.interrompre()
 assert "terminé" in appel.terminer()
 assert "Appel terminé" in simulation()
 
+from voicebox import adresse, etat_voicebox
+assert adresse().startswith("http")
+assert "Voicebox" in etat_voicebox()
+
 print("Tous les tests du moteur vocal passent.")
