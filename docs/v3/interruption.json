@@ -1,0 +1,130 @@
+{
+  "trace": [
+    {
+      "event": "lookupReady",
+      "turn": 1,
+      "ms": 152
+    },
+    {
+      "event": "lastInput",
+      "ms": 1857
+    },
+    {
+      "event": "vad",
+      "ms": 2438,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "final",
+      "ms": 2904,
+      "turn": 1,
+      "text": "Quels sont les plus grandes villes de France ?"
+    },
+    {
+      "event": "rendered",
+      "ms": 4428,
+      "turn": 1,
+      "text": "Les plus grandes villes de France sont Paris,"
+    },
+    {
+      "event": "signal",
+      "ms": 4428,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "barge_in",
+      "ms": 5307,
+      "turn": 2,
+      "text": null
+    },
+    {
+      "event": "lookupReady",
+      "turn": 2,
+      "ms": 5310
+    },
+    {
+      "event": "lastInput",
+      "ms": 7107
+    },
+    {
+      "event": "vad",
+      "ms": 7599,
+      "turn": 2,
+      "text": null
+    },
+    {
+      "event": "final",
+      "ms": 7987,
+      "turn": 2,
+      "text": "Attends quelle est la capitale de la France."
+    },
+    {
+      "event": "rendered",
+      "ms": 9287,
+      "turn": 2,
+      "text": "La capitale de la France est Paris."
+    },
+    {
+      "event": "signal",
+      "ms": 9287,
+      "turn": 2,
+      "text": null
+    },
+    {
+      "event": "drained",
+      "ms": 11118,
+      "turn": 2,
+      "text": null
+    },
+    {
+      "event": "deferredNotice",
+      "ms": 11208,
+      "text": "4 timbres français configurés"
+    }
+  ],
+  "metrics": [
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 340,
+      "sttWorkMs": 805.2,
+      "sttMs": 465.2,
+      "firstTokenMs": 726.3,
+      "firstReplyMs": 1025.1,
+      "firstAudioMs": 1985.8,
+      "renderAckMs": 1990.4
+    },
+    {
+      "turn": 2,
+      "pauseMs": 500,
+      "sttOverlapMs": 330.4,
+      "sttWorkMs": 718.9,
+      "sttMs": 388.5,
+      "firstTokenMs": 674.1,
+      "firstReplyMs": 914.3,
+      "firstAudioMs": 1678.7,
+      "renderAckMs": 1689.7
+    },
+    {
+      "turn": 2,
+      "pauseMs": 500,
+      "sttOverlapMs": 330.4,
+      "sttWorkMs": 718.9,
+      "sttMs": 388.5,
+      "firstTokenMs": 674.1,
+      "firstReplyMs": 914.3,
+      "firstAudioMs": 1678.7,
+      "renderAckMs": 1689.7
+    }
+  ],
+  "input": [
+    "Quelles sont les plus grandes villes de France ?",
+    "Attends, quelle est la capitale de la France ?"
+  ],
+  "caller": "fr-nacre",
+  "agent": "ff_siwis",
+  "chromium": "141.0.7390.37",
+  "sha256": "77bd0f40979345c0a94fa17efc8fd6ba308363fd62e5d3526c1110a2cf3cfbd4"
+}

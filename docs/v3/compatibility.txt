@@ -1,0 +1,23 @@
+✔ correctif capture sur copie temporaire de cinq fichiers Ollobu, révision historique (913.539914ms)
+ℹ git apply, TS/TSX 6.0.3, two server modes, two clients, two status labels
+✔ correctif capture sur copie temporaire de cinq fichiers Ollobu, chantier local (619.391771ms)
+ℹ git apply, TS/TSX 6.0.3, two server modes, two clients, two status labels
+✔ boucles du manifeste Ollobu, sans visuel ni substitution, historical (97.585297ms)
+ℹ Identités vérifiées dans le manifeste, sans charger d’illustration 177
+✔ boucles du manifeste Ollobu, sans visuel ni substitution, animation (11.647393ms)
+ℹ Identités vérifiées dans le manifeste, sans charger d’illustration 177
+✔ canaux natifs, piste, énergie, priorités et remplacement de l’appel (73.842414ms)
+ℹ 451 positions, 9 formes simulées, priorités et isolation de deux appels successifs
+✔ Ollobu mobile ServerCall → Voix-Ollobu Session → WAV, barge-in, deuxième tour (6174.471466ms)
+ℹ {"commit":"49309ac441f136f1df6e8ee113b522d4697bbbe7","working":true,"blob":"83a837ecc1fe983ba07090c8619da60e57b7ba0c","stt":"local","earlyListening":false,"wavBlocks":16,"played":15,"hardware":false}
+✔ Ollobu whisperFields, kokoroVoices, kokoroTts, kokoroTtsStream → inférence locale (4872.31491ms)
+ℹ {"variant":"ff_nacre","lang":"fr","wavMs":2176}
+ℹ {"commit":"49309ac441f136f1df6e8ee113b522d4697bbbe7","working":true,"blocks":9,"wavMs":1451,"text":"Bonjour, comment allez-vous ?"}
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11260.753712

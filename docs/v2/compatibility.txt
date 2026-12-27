@@ -1,0 +1,17 @@
+✔ correctif capture sur copie temporaire de cinq fichiers Ollobu (891.444067ms)
+ℹ git apply, TS/TSX 6.0.3, two server modes, two clients, two status labels
+(node:94) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Ollobu mobile ServerCall → Voix-Ollobu Session → WAV, barge-in, deuxième tour (5094.044424ms)
+ℹ {"commit":"49309ac441f136f1df6e8ee113b522d4697bbbe7","working":false,"blob":"9c03d3f716db00e589ef2645c9c9b7a480951257","stt":"local","earlyListening":true,"wavBlocks":16,"played":15,"hardware":false}
+✔ Ollobu whisperFields, kokoroVoices, kokoroTts, kokoroTtsStream → inférence locale (4767.358282ms)
+ℹ {"variant":"ff_nacre","lang":"fr","wavMs":2176}
+ℹ {"commit":"49309ac441f136f1df6e8ee113b522d4697bbbe7","working":false,"blocks":9,"wavMs":1451,"text":"Bonjour, comment allez-vous ?"}
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9974.137346
