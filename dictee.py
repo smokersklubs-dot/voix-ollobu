@@ -50,12 +50,24 @@ def transcrire_audio(chemin_audio):
         )
 
 
-def dictee_en_note(texte, dossier="documents"):
-    """Transformer une dictée en note datée, prête à relire."""
+def dictee_en_note(texte, dossier="documents", client="bernard",
+                   langue="fr", apprentissage=None):
+    """Transformer une dictée en note datée, prête à relire.
+
+    L'apprentissage observe la dictée et applique les corrections
+    déjà apprises et validées, par exemple Dupont pour du pont.
+    """
+    from apprentissage import Apprentissage
+    apprentissage = apprentissage or Apprentissage()
+    brut = nettoyer_transcription(texte)
+    propre = apprentissage.appliquer_corrections(brut)
+    apprentissage.observer(
+        client, langue, brut,
+        corrige=propre if propre != brut else None)
     os.makedirs(dossier, exist_ok=True)
     date = datetime.now().strftime("%Y%m%d-%H%M%S")
     chemin = os.path.join(dossier, f"dictee-{date}.md")
     with open(chemin, "w", encoding="utf-8") as f:
         f.write(f"# Dictée du {datetime.now().strftime('%d/%m/%Y %H:%M')}\n\n")
-        f.write(nettoyer_transcription(texte) + "\n")
+        f.write(propre + "\n")
     return chemin

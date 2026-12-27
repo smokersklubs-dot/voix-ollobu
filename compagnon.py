@@ -14,21 +14,36 @@ Avec ton outil complet, on branche son agent, puis le vrai modèle IA.
 """
 from appel_vocal import AppelVocal, cerveau_demo
 from dictee import nettoyer_transcription
+from apprentissage import Apprentissage
 
 
 class AppelCompagnon:
     """Un appel vocal complet avec le compagnon de Bernard."""
 
-    def __init__(self, cerveau=None, profil="bernard"):
+    def __init__(self, cerveau=None, profil="bernard", client="bernard",
+                 langue="fr", apprentissage=None):
         self.appel = AppelVocal(profil=profil, cerveau=cerveau or cerveau_demo)
+        self.client = client
+        self.langue = langue
+        self.apprentissage = apprentissage or Apprentissage()
 
     def demarrer(self):
         return self.appel.demarrer()
 
-    def dire(self, texte_ou_transcription):
-        """Bernard a parlé, le texte est transcrit, le compagnon répond."""
-        propre = nettoyer_transcription(texte_ou_transcription)
+    def dire(self, texte_ou_transcription, corrige=None, satisfait=None):
+        """Bernard a parlé, le texte est transcrit, le compagnon répond.
+
+        L'apprentissage observe chaque tour : entendu, correction,
+        satisfaction, latence. Les corrections déjà apprises et
+        validées sont appliquées avant de répondre.
+        """
+        brut = nettoyer_transcription(texte_ou_transcription)
+        propre = self.apprentissage.appliquer_corrections(brut)
         tour = self.appel.tour(propre)
+        self.apprentissage.observer(
+            self.client, self.langue, brut,
+            corrige=corrige or (propre if propre != brut else None),
+            satisfait=satisfait, latence=tour["latence_secondes"])
         return {
             "entendu": tour["entendu"],
             "reponse": tour["reponse"],

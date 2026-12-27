@@ -66,4 +66,17 @@ assert _props and all(p["statut"] == "à valider" for p in _props)
 assert _app.valider_proposition(0)["statut"] == "validée"
 assert _app.rapport()["observations"] == 2
 
+from dictee import dictee_en_note
+_app2 = Apprentissage(_os.path.join(tempfile.mkdtemp(), "app2.json"))
+_app2.observer("bernard", "fr", "Commande du pont.",
+               corrige="Commande Dupont.")
+_appel2 = AppelCompagnon(apprentissage=_app2)
+_appel2.demarrer()
+_tour2 = _appel2.dire("commande du pont")
+assert "Dupont" in _tour2["entendu"]
+assert _app2.rapport()["observations"] >= 2
+_note = dictee_en_note("commande du pont",
+                       dossier=tempfile.mkdtemp(), apprentissage=_app2)
+assert "Dupont" in open(_note, encoding="utf-8").read()
+
 print("Tous les tests du moteur vocal passent.")
