@@ -1,0 +1,24 @@
+# Moteur vocal local de Bernard : oreilles Whisper + voix Piper.
+# Même esprit que la pile vocale de grok-sklubs, en version simple.
+# Lancement : docker compose -f docker-compose.vocal.yml up -d
+# Puis définir hors du code :
+#   VOICE_STT_URL=http://localhost:8080
+#   VOICE_TTS_URL=http://localhost:5000
+# Le modèle Whisper ggml-small.bin reste hors du dépôt, chez Bernard.
+
+services:
+  whisper:
+    image: ghcr.io/ggml-org/whisper.cpp:main
+    command: ["--host", "0.0.0.0", "--port", "8080", "-m", "/models/ggml-small.bin", "-l", "auto"]
+    ports:
+      - "8080:8080"
+    volumes:
+      - "${WHISPER_MODELE:?Chemin du fichier ggml-small.bin requis}:/models/ggml-small.bin:ro"
+    restart: "on-failure:3"
+
+  piper:
+    image: rhasspy/wyoming-piper:latest
+    command: ["--voice", "fr_FR-siwis-medium", "--uri", "tcp://0.0.0.0:5000"]
+    ports:
+      - "5000:5000"
+    restart: "on-failure:3"

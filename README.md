@@ -1,1 +1,76 @@
-# voix-ollobu
+# Voix Ollobu — le moteur vocal de Bernard
+
+Le moteur vocal personnel de Bernard, pour son outil généraliste et son
+travail en packaging personnalisé entre la France et la Chine.
+
+```
+Bernard parle
+    |
+Micro et détection de parole
+    |
+Oreilles : Whisper (français et chinois)
+    |
+Cerveau : modèle IA
+    |
+Découpage en phrases : parler dès la première phrase
+    |
+Voix : Piper, Kokoro ou service neuronal
+    |
+Bernard entend, et peut interrompre en parlant
+```
+
+La formule : **oreilles + cerveau + voix + faible latence = conversation**.
+
+## Ce qui est dedans
+
+- `moteur_vocal.py` : chef d'orchestre vocal testé — découpage en
+  phrases, profils de voix France et Chine, cache audio, détection de
+  parole, interruption, journal de latence
+- `serveur_vocal.py` : petite API HTTP pour brancher l'outil de Bernard
+  sur le moteur, avec jeton secret hors du code
+- `docker-compose.vocal.yml` : oreilles Whisper et voix Piper en local,
+  dans le même esprit que la pile vocale de `grok-sklubs`
+- `GUIDE_MOTEUR_VOCAL.md` : le guide complet, les 7 pièces, les trois
+  chemins de voix, le clonage de sa propre voix, la feuille de route
+- `test_moteur_vocal.py` : tests automatiques
+
+## Essayer
+
+```bash
+python3 test_moteur_vocal.py
+python3 -c "from moteur_vocal import MoteurVocal; print(MoteurVocal().etat())"
+```
+
+Serveur vocal, jeton hors du code :
+
+```bash
+VOIX_JETON=un-long-secret python3 serveur_vocal.py
+```
+
+Oreilles et voix locales :
+
+```bash
+docker compose -f docker-compose.vocal.yml up -d
+```
+
+Puis définir hors du code :
+
+```bash
+VOICE_STT_URL=http://localhost:8080
+VOICE_TTS_URL=http://localhost:5000
+```
+
+Ou le service neuronal très naturel, clé hors du code et hors du chat :
+
+```bash
+VOIX_API_CLE=...
+VOIX_NOM=...
+```
+
+## Règles
+
+- Aucune clé, aucun secret dans le code, la mémoire ou les journaux
+- Ne jamais faire dire de secrets à la voix
+- Cloner uniquement sa propre voix, ou une voix avec accord clair
+- Les enregistrements appartiennent à Bernard, effaçables sur demande
+- Indiquer clairement quand le micro écoute

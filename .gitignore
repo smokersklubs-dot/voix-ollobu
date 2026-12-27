@@ -1,0 +1,7 @@
+__pycache__/
+documents/audio/
+voix_profils.json
+.env
+*.mp3
+*.wav
+*.bin
