@@ -28,6 +28,9 @@ La formule : **oreilles + cerveau + voix + faible latence = conversation**.
   parole, interruption, journal de latence
 - `serveur_vocal.py` : petite API HTTP pour brancher l'outil de Bernard
   sur le moteur, avec jeton secret hors du code
+- `appel_vocal.py` : boucle d'appel complète — écouter, comprendre,
+  répondre, parler, être interrompu — avec simulation sans micro,
+  clients Whisper et voix locale, historique et latences
 - `docker-compose.vocal.yml` : oreilles Whisper et voix Piper en local,
   dans le même esprit que la pile vocale de `grok-sklubs`
 - `GUIDE_MOTEUR_VOCAL.md` : le guide complet, les 7 pièces, les trois
@@ -38,6 +41,7 @@ La formule : **oreilles + cerveau + voix + faible latence = conversation**.
 
 ```bash
 python3 test_moteur_vocal.py
+python3 appel_vocal.py
 python3 -c "from moteur_vocal import MoteurVocal; print(MoteurVocal().etat())"
 ```
 

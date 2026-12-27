@@ -9,4 +9,14 @@ assert "Plan vocal" in MoteurVocal().decrire_plan("Bonjour Bernard. On y va.")
 assert "interrompue" in MoteurVocal().interrompre()
 assert "Moteur vocal" in MoteurVocal().etat()
 
+from appel_vocal import AppelVocal, simulation
+appel = AppelVocal()
+assert "démarré" in appel.demarrer()
+tour = appel.tour("Bonjour")
+assert "Bonjour Bernard" in tour["reponse"] and tour["phrases"]
+assert appel.etat == "ecoute"
+assert "interrompue" in appel.interrompre()
+assert "terminé" in appel.terminer()
+assert "Appel terminé" in simulation()
+
 print("Tous les tests du moteur vocal passent.")
