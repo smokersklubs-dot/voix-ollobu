@@ -37,6 +37,8 @@ La formule : **oreilles + cerveau + voix + faible latence = conversation**.
   chemins de voix, le clonage de sa propre voix, la feuille de route
 - `voicebox.py` et `INTEGRATION_VOICEBOX.md` : brancher Voicebox,
   studio vocal open source local, comme voix et oreilles du moteur
+- `dictee.py` : vocal vers texte, dictée, transcription nettoyée, notes
+- `compagnon.py` : appel vocal avec le compagnon, ton bot généraliste
 - `test_moteur_vocal.py` : tests automatiques
 
 ## Essayer

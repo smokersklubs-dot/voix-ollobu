@@ -23,4 +23,13 @@ from voicebox import adresse, etat_voicebox
 assert adresse().startswith("http")
 assert "Voicebox" in etat_voicebox()
 
+from dictee import nettoyer_transcription
+assert nettoyer_transcription("  bonjour   bernard ") == "Bonjour bernard."
+from compagnon import AppelCompagnon, simulation_compagnon
+appel_c = AppelCompagnon()
+appel_c.demarrer()
+tour_c = appel_c.dire("bonjour compagnon")
+assert tour_c["phrases_a_dire"] and "Bonjour" in tour_c["reponse"]
+assert "Compagnon" in simulation_compagnon()
+
 print("Tous les tests du moteur vocal passent.")

@@ -7,6 +7,8 @@ Routes, toutes protégées par l'en-tête X-Voix-Jeton :
     GET  /etat    état du moteur, oreilles et voix
     POST /plan    {"texte": "..."} -> plan de parole phrase par phrase
     POST /profils profils de voix France et Chine
+    POST /appel   {"texte": "..."} -> tour d'appel avec le compagnon
+    POST /dictee  {"texte": "..."} -> transcription nettoyée en note
 
 Pour un usage réel sur internet, mettre ce serveur derrière HTTPS.
 """
@@ -52,6 +54,18 @@ class Gestionnaire(BaseHTTPRequestHandler):
             return self._repondre(200, {"plan": moteur.decrire_plan(donnees.get("texte", ""))})
         if self.path == "/profils":
             return self._repondre(200, {"profils": decrire_profils()})
+        if self.path == "/appel":
+            from compagnon import AppelCompagnon
+            appel = AppelCompagnon()
+            appel.demarrer()
+            return self._repondre(200, appel.dire(donnees.get("texte", "")))
+        if self.path == "/dictee":
+            from dictee import dictee_en_note, nettoyer_transcription
+            texte = donnees.get("texte", "")
+            return self._repondre(200, {
+                "texte": nettoyer_transcription(texte),
+                "note": dictee_en_note(texte),
+            })
         return self._repondre(404, {"erreur": "adresse inconnue"})
 
     def log_message(self, *args):
