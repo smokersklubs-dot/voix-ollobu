@@ -43,6 +43,8 @@ La formule : **oreilles + cerveau + voix + faible latence = conversation**.
   serveur, pour tous les clients, espaces isolés, jetons révocables
 - `langues.py`, `qualite.py`, `INTEGRATION_OLLOBU.md` : toutes les
   langues, contrôles qualité, contrat d'intégration application Ollobu
+- `apprentissage.py` et `APPRENTISSAGE.md` : auto-amélioration pointue,
+  observations, corrections, propositions validées par Bernard
 - `test_moteur_vocal.py` : tests automatiques
 
 ## Essayer

@@ -52,4 +52,18 @@ from qualite import rapport_qualite, verifier_phrases
 assert "fr" in verifier_phrases()["phrases_presentes"]
 assert "Rapport qualité" in rapport_qualite()
 
+from apprentissage import Apprentissage
+_chemin_app = _os.path.join(tempfile.mkdtemp(), "apprentissage.json")
+_app = Apprentissage(_chemin_app)
+_app.observer("client-a", "fr", "commande du pont", corrige="commande Dupont",
+              satisfait=True, latence=0.6)
+_app.observer("client-a", "fr", "commande du pont", corrige="commande Dupont",
+              satisfait=False, latence=1.4)
+assert _app.appliquer_corrections("commande du pont") == "commande Dupont"
+assert "dorure" in _app.ajouter_vocabulaire("dorure")
+_props = _app.proposer_ameliorations()
+assert _props and all(p["statut"] == "à valider" for p in _props)
+assert _app.valider_proposition(0)["statut"] == "validée"
+assert _app.rapport()["observations"] == 2
+
 print("Tous les tests du moteur vocal passent.")
