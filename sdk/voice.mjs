@@ -164,13 +164,13 @@ export class VoiceClient {
     let source;
     try { source = this.ctx.createMediaStreamSource(stream); source.connect(this.node); }
     catch { stop(stream); throw audioError(); }
-    const switching = !!this.source && this.phase === 'ready' && !this.native && !this.muted;
+    const switching = !!this.source && this.phase === 'ready' && !this.muted;
     this.source?.disconnect();
     stop(this.stream);
     this.source = source;
     this.stream = stream;
     this.inputId = id;
-    // Drop the previous microphone's partial utterance and require a new receipt.
+    // Re-arm the server receipt and discard input queued by the previous source.
     if (switching) { this.mute(true); this.mute(false); }
     else this._capture();
   }
@@ -235,7 +235,11 @@ export class VoiceClient {
             this.phase = 'ready';
             this.manualAck = m.manualAck === true;
             this.attempts = 0;
-            if (this.muted) this._send({type:'mute',on:true});
+            // The Ollobu patch advertises captureAck. Older v1 also used this
+            // flag for untagged receipts, so v1 explicitly advertises epoch 0.
+            this.epochAck = this.native ? m.captureAck === true : m.captureEpoch === 0;
+            this.captureEpoch = 0;
+            if (this.muted) this._sendCapture({type:'mute',on:true});
             this._capture();
             // Bind the account to the authenticated ticket, never to a message on the socket.
             // Legacy Ollobu only supports calls and omits mode. Keep the SDK's
@@ -278,6 +282,13 @@ export class VoiceClient {
   _send(m) {
     if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m));
   }
+  _sendCapture(m) {
+    // Wire epochs are per socket. The worklet generation also advances locally
+    // while capture is disabled, so it cannot serve as a wire sequence number.
+    if (this.epochAck && (!this.native || m.type === 'mute'))
+      m = {...m, captureEpoch:++this.captureEpoch};
+    this._send(m);
+  }
   _capture() {
     this.frames = 0;
     this.listening = false;
@@ -295,6 +306,13 @@ export class VoiceClient {
   }
   _message(m) {
     if (!serviceEvents.has(m.type)) return;
+    const receipt = m.type === 'listening' || m.type === 'capture_ready';
+    if (receipt) {
+      // Check stale receipts before allowing their turn number to affect playback.
+      if (!this.frames || this.listening || this.muted || this.acks.size) return;
+      if (this.native && !this.epochAck) return;
+      if (this.epochAck && (m.type !== 'capture_ready' || m.captureEpoch !== this.captureEpoch)) return;
+    }
     if (Number.isSafeInteger(m.turn)) {
       if (m.turn < this.lastTurn) return;
       this.lastTurn = m.turn;
@@ -305,6 +323,9 @@ export class VoiceClient {
         const id = this.manualAck ? m.ack : this.acks.values().next().value;
         if (this.acks.delete(id) && !this.acks.size) {
           clearTimeout(this.ackTimer);
+          // Ollobu re-arms capture on mute, not on interrupt itself.
+          if (this.native && this.epochAck && !this.muted)
+            this._sendCapture({type:'mute', on:false});
           this._capture();
         }
       }
@@ -321,15 +342,14 @@ export class VoiceClient {
       if (this.native) this._event({type:'outputPending', id:m.id});
       return;
     }
-    if (m.type === 'listening' || m.type === 'capture_ready') {
-      if (!this.frames || this.listening) return;
+    if (receipt) {
       this.listening = true;
       this._event({ ...m, type:'listening' });
       return;
     }
     // Older Ollobu releases lack capture_ready. A VAD start after transmitted
     // frames is the first positive evidence that their server received input.
-    if (this.native && m.type === 'vad' && m.speaking === true && !this.listening && this.frames) {
+    if (this.native && !this.epochAck && m.type === 'vad' && m.speaking === true && !this.listening && this.frames) {
       this.listening = true;
       this._event({type:'listening', evidence:'vad'});
     }
@@ -421,7 +441,7 @@ export class VoiceClient {
     this.origin = null;
     this._flush();
     this._capture();
-    this._send({...message, ...(this.manualAck ? {ack} : {})});
+    this._sendCapture({...message, ...(this.manualAck ? {ack} : {})});
     clearTimeout(this.ackTimer);
     this.ackTimer = setTimeout(() => this._fail(fault('ack','Interruption non confirmée.')), 5000);
     this._event({type:'interrupted',reason:message.type,ack:this.manualAck ? ack : null});
@@ -436,7 +456,7 @@ export class VoiceClient {
     for (const track of this.stream?.getAudioTracks() || []) track.enabled = !on;
     if (on && this.phase === 'ready' && !this.native) this._cut({type:'mute',on:true});
     else {
-      this._send({type:'mute',on:!!on});
+      if (this.phase === 'ready') this._sendCapture({type:'mute',on:!!on});
       this._capture();
     }
     this._event({type:'muted', on:!!on});

@@ -47,13 +47,28 @@ Les nouvelles demandes `POST /v1/tickets` et celles confiées à `getTicket` inc
 | `mode:'preview'`, puis `client.preview(texte)` | Préécoute sans demande de micro. Attendre `drained` et la preuve de rendu avant de valider la lecture. |
 | `mode:'dictation'` | Réception de `partial` puis `draft`. Écrire dans un champ éditable. Le SDK n’envoie aucun brouillon au chat. |
 | `client.interrupt()` | Purge du rendu, des décodages et des trames en attente. L’accusé `barge_in` autorise le tour suivant. |
-| `client.mute(true)` ou `false` | Coupe ou rétablit la piste. En v1 une nouvelle confirmation de capture suit la reprise. |
+| `client.mute(true)` ou `false` | Coupe ou rétablit la piste. Attendre une nouvelle confirmation de capture à la reprise. |
 | `client.configure({lang,voice,speed,style,profile})` | Paramètres v1 pour la suite de l’échange. Les options omises restent inchangées. |
-| `inputId`, `await client.setInput(id)` | Périphérique obtenu via `navigator.mediaDevices.enumerateDevices()`. Un changement de micro v1 interrompt le tour pour éviter de concaténer deux sources. |
+| `inputId`, `await client.setInput(id)` | Périphérique obtenu via `navigator.mediaDevices.enumerateDevices()`. Un remplacement actif coupe puis réarme la capture sur la même connexion. En v1, le tour est interrompu. |
 | `outputId`, `await client.setOutput(id)` | Routage via `AudioContext.setSinkId` si disponible. Sinon, utiliser le sélecteur système. |
 | `client.close()` | Ferme le socket, coupe les pistes, libère le contexte et annule les reprises. Créer un nouveau client pour chaque nouvel appel. |
 
 Sur une coupure temporaire après `ready`, la reconnexion utilise un ticket neuf à chaque tentative après 0,5, 1, 2, 4 puis 8 secondes. L’appel repart dans une nouvelle session. Les anciens propos et trames restent exclus du rejeu. Une déconnexion volontaire, une révocation ou une erreur d’autorisation arrêtent le client. La préécoute désactive la reconnexion par défaut. Une suspension du contexte audio par le système demande un nouveau geste. Une autorisation de micro refusée interdit le démarrage de l’appel et de la dictée.
+
+### Confirmation du microphone
+
+Afficher la vérification à `ready` et à chaque reprise. Éteindre le voyant d’écoute sur `muted`, `interrupted`, reconnexion ou fermeture. Le rallumer uniquement sur l’événement local `listening`. Une trame silencieuse valide peut confirmer le transport. Elle ne démontre ni parole intelligible ni bon placement du micro.
+
+| Serveur | Preuve acceptée par le SDK après émission d’une trame du cycle actif |
+|---|---|
+| [v1 avec cycles](api.md) | `ready.captureEpoch` vaut zéro. Seul `capture_ready` portant le numéro courant confirme le micro. Une commande `mute` ou `interrupt` fait avancer ce numéro. |
+| [Ollobu natif avec le correctif proposé](integration.md) | `ready.captureAck:true` annonce le reçu. Le SDK démarre au cycle zéro et transmet le cycle sur chaque `mute`. Après une interruption manuelle, il réarme le micro actif par `mute` avec `on:false` une fois l’interruption acquittée. |
+| v1 antérieur sans numéro de cycle | Le SDK attend la fin de l’interruption manuelle avant de reprendre l’envoi, puis accepte les anciens événements `capture_ready` ou `listening`. |
+| Ollobu natif sans `captureAck` | Le premier début de parole `vad` après émission de PCM sert d’indice. Un utilisateur silencieux peut rester en attente. |
+
+Le numéro de cycle appartient à la connexion. Les messages d’un socket remplacé et les trames locales d’un micro remplacé sont écartés. Avec les cycles négociés, un reçu antérieur, incomplet ou dupliqué et un simple début de parole ne confirment pas la reprise. Les anciens protocoles sans numéro ne permettent pas de distinguer tous les événements retardés sur la même connexion.
+
+Les [tests du SDK](../tests/sdk-client.mjs) injectent les accusés retardés sur des doubles de transport et de périphériques. Les [tests du service](../tests/test_service.py) contrôlent le WebSocket v1 en boucle locale. Ces essais ne modifient pas le serveur Ollobu et ne couvrent pas les périphériques physiques.
 
 ## Horloges, interruptions et compagnon
 

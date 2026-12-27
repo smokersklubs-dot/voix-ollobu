@@ -48,7 +48,10 @@ async def main():
         try:
             await web.SockSite(runner, sock).start()
             env = {k: v for k, v in os.environ.items() if not k.startswith("VOICE_")}
-            env.update(VOICE_TEST_URL=url, VOICE_TEST_KEY=key, VOICE_TEST_STYLE="warm")
+            env.update(
+                VOICE_TEST_URL=url, VOICE_TEST_KEY=key, VOICE_TEST_STYLE="warm",
+                VOICE_TEST_MULTIPART="1",
+            )
             for script in ("browser_studio", "browser_studio_v3"):
                 proc = await asyncio.create_subprocess_exec(
                     sys.executable,

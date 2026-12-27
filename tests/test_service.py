@@ -156,6 +156,7 @@ class Network(unittest.IsolatedAsyncioTestCase):
         ready = await ws.receive_json(timeout=1)
         self.assertEqual(ready["type"], "ready")
         self.assertTrue(ready["captureAck"])
+        self.assertEqual(ready["captureEpoch"], 0)
         return ws
 
     async def put(self, ws, audio):
@@ -402,6 +403,44 @@ class Network(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             (await self.collect(ws, "listening"))[0]["type"], "capture_ready"
         )
+
+    async def test_receipt_requires_fresh_unmuted_pcm_per_capture_epoch(self):
+        ws = await self.call()
+
+        async def confirm(epoch):
+            # A config round trip is an ordering barrier. No pending capture
+            # evidence may precede it, even after PCM sent while muted.
+            await ws.send_json(dict(type="configure", voice="one"))
+            self.assertEqual((await ws.receive_json(timeout=1))["type"], "configured")
+            await self.put(ws, QUIET * 2)
+            events = await self.collect(ws, "listening")
+            self.assertEqual(
+                [(e["type"], e["captureEpoch"]) for e in events],
+                [("capture_ready", epoch), ("listening", epoch)],
+            )
+            await self.put(ws, QUIET)
+
+        await confirm(0)
+        await ws.send_json(dict(type="mute", on=True, captureEpoch=1, ack=5))
+        self.assertEqual((await ws.receive_json(timeout=1))["ack"], 5)
+        await self.put(ws, AUDIO * 5)
+        await ws.send_json(dict(type="mute", on=False, captureEpoch=2))
+        await confirm(2)
+        await ws.send_json(dict(type="interrupt", captureEpoch=3, ack=6))
+        self.assertEqual((await ws.receive_json(timeout=1))["ack"], 6)
+        await confirm(3)
+        await ws.close()
+        ws = await self.call()
+        await confirm(0)
+
+    async def test_reject_invalid_or_stale_capture_epoch(self):
+        for epoch in (True, "2", 2**53, -1, 0, 1):
+            with self.subTest(epoch=epoch):
+                ws = await self.call()
+                await ws.send_json(dict(type="mute", on=True, captureEpoch=1))
+                self.assertEqual((await ws.receive_json(timeout=1))["type"], "barge_in")
+                await ws.send_json(dict(type="mute", on=False, captureEpoch=epoch))
+                self.assertEqual((await ws.receive(timeout=1)).data, 4400)
 
     async def test_sse_sentences(self):
         async def tokens():

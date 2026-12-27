@@ -56,10 +56,10 @@ function setup(t, overrides = {}) {
     const capture = work.filter(m=>m.op==='record').at(-1).capture;
     client.node.port.onmessage({data:{type:'pcm',capture,pcm:new ArrayBuffer(640),level:.2}});
   }
-  async function connect() {
+  async function connect(capabilities = {}) {
     const pending = client.start();
     await tick();
-    sockets[0].message({type:'ready',manualAck:!overrides.native});
+    sockets[0].message({type:'ready',manualAck:!overrides.native,...capabilities});
     await pending;
     return sockets[0];
   }
@@ -127,6 +127,112 @@ test('écoute seulement après trame et accusé, coupure, changement des deux p�
   assert.equal(tracks[1].enabled,false);
   client.close();
   assert.equal(tracks[1].readyState,'ended');
+});
+
+for (const native of [true,false]) {
+  const label = native ? 'Ollobu natif avec accusé' : 'v1 avec accusé par cycle';
+  const capabilities = native ? {captureAck:true} : {captureAck:true,captureEpoch:0};
+
+  test(label+' : un reçu retardé ne confirme jamais le micro repris ou remplacé',async t=>{
+    const {client,connect,sent,events,microphone,tracks,work}=setup(t,{native});
+    const ws=await connect(capabilities);
+    const proofs=()=>events.filter(e=>e.type==='listening').map(e=>e.captureEpoch);
+    const receipt=captureEpoch=>ws.message({type:'capture_ready',captureEpoch});
+    const oldCapture=work.at(-1).capture;
+    receipt(0);
+    microphone();
+    assert.deepEqual(proofs(),[]);
+    // The first outbound frame is still unacknowledged when the user mutes.
+    client.mute(true);
+    const mute=sent.at(-1);
+    assert.equal(mute.captureEpoch,1);
+    client.mute(false);
+    assert.deepEqual(sent.at(-1),{type:'mute',on:false,captureEpoch:2});
+    if (!native) ws.message({type:'barge_in',ack:mute.ack});
+    client.node.port.onmessage({data:{type:'pcm',capture:oldCapture,pcm:new ArrayBuffer(640)}});
+    receipt(2);
+    assert.equal(sent.filter(m=>m instanceof ArrayBuffer).length,1);
+    microphone();
+    for (const epoch of [0,1,3,'2',null,undefined]) receipt(epoch);
+    ws.message({type:'listening'});
+    ws.message({type:'vad',speaking:true});
+    ws.message({type:'capture_ready',captureEpoch:0,turn:99});
+    assert.deepEqual(proofs(),[]);
+    ws.message({type:'capture_ready',captureEpoch:2,turn:2});
+    receipt(2);
+    ws.message({type:'listening',captureEpoch:2});
+    assert.deepEqual(proofs(),[2]);
+
+    await client.setInput('other');
+    assert.equal(tracks[0].readyState,'ended');
+    assert.equal(client.listening,false);
+    assert.deepEqual(sent.slice(-2).map(m=>[m.type,m.on,m.captureEpoch]),
+      [['mute',true,3],['mute',false,4]]);
+    if (!native) ws.message({type:'barge_in',ack:sent.at(-2).ack});
+    receipt(4);
+    microphone();
+    receipt(2);
+    assert.deepEqual(proofs(),[2]);
+    receipt(4);
+    assert.deepEqual(proofs(),[2,4]);
+
+    client.interrupt();
+    const cut=sent.at(-1);
+    assert.equal(cut.type,'interrupt');
+    ws.message({type:'barge_in',ack:cut.ack});
+    if (native) assert.deepEqual(sent.at(-1),{type:'mute',on:false,captureEpoch:5});
+    else assert.equal(cut.captureEpoch,5);
+    microphone();
+    receipt(4);
+    assert.equal(client.listening,false);
+    receipt(5);
+    assert.deepEqual(proofs(),[2,4,5]);
+  });
+
+  test(label+' : reconnexion en sourdine, ancien socket et reprise',async t=>{
+    const {client,connect,sent,sockets,microphone,tracks}=setup(t,{native});
+    const old=await connect(capabilities);
+    microphone();
+    old.message({type:'capture_ready',captureEpoch:0});
+    assert.equal(client.listening,true);
+    client.mute(true);
+    old.close(1006);
+    await new Promise(resolve=>setTimeout(resolve,560));
+    const fresh=sockets[1];
+    fresh.message({type:'ready',manualAck:!native,...capabilities});
+    assert.deepEqual(sent.at(-1),{type:'mute',on:true,captureEpoch:1});
+    await client.setInput('replacement');
+    assert.equal(tracks[1].enabled,false);
+    microphone();
+    assert.equal(sent.filter(m=>m instanceof ArrayBuffer).length,1);
+    client.mute(false);
+    assert.deepEqual(sent.at(-1),{type:'mute',on:false,captureEpoch:2});
+    microphone();
+    old.message({type:'capture_ready',captureEpoch:2});
+    fresh.message({type:'capture_ready',captureEpoch:0});
+    assert.equal(client.listening,false);
+    fresh.message({type:'capture_ready',captureEpoch:2});
+    assert.equal(client.listening,true);
+  });
+}
+
+test('ancien v1 sans cycle : garder la barrière manuelle et les reçus historiques',async t=>{
+  const {client,connect,sent,microphone}=setup(t);
+  const ws=await connect({captureAck:true});
+  microphone();
+  ws.message({type:'capture_ready'});
+  assert.equal(client.listening,true);
+  client.mute(true);
+  const mute=sent.at(-1);
+  client.mute(false);
+  assert.equal(mute.captureEpoch,undefined);
+  assert.deepEqual(sent.at(-1),{type:'mute',on:false});
+  ws.message({type:'capture_ready'});
+  assert.equal(client.listening,false);
+  ws.message({type:'barge_in',ack:mute.ack});
+  microphone();
+  ws.message({type:'listening'});
+  assert.equal(client.listening,true);
 });
 
 test('aperçu sans micro, acquittements après le rendu, phonème et visème au bon instant', async t => {
@@ -215,17 +321,27 @@ test('Ollobu natif avec cookie, aucun ticket et seul played sur le fil', async t
 });
 
 test('serveur natif ancien, VAD confirmée et distinction des événements produits localement', async t => {
-  const {events,connect,microphone} = setup(t,{native:true});
+  const {events,connect,microphone,client,sent} = setup(t,{native:true});
   const ws = await connect();
   ws.message({type:'vad',speaking:true});
   ws.message({type:'rendered',id:10});
   ws.message({type:'played',id:10});
   assert.ok(!events.some(e=>['listening','rendered','played'].includes(e.type)));
   microphone();
+  ws.message({type:'capture_ready',captureEpoch:0});
+  ws.message({type:'listening'});
+  assert.equal(client.listening,false);
   ws.message({type:'vad',speaking:true,atMs:241});
   assert.equal(events.at(-2).type,'listening');
   assert.equal(events.at(-2).evidence,'vad');
   assert.equal(events.at(-1).serverAtMs,241);
+  await client.setInput('new-mic');
+  assert.deepEqual(sent.slice(-2),[{type:'mute',on:true},{type:'mute',on:false}]);
+  ws.message({type:'vad',speaking:true});
+  assert.equal(client.listening,false);
+  microphone();
+  ws.message({type:'vad',speaking:true});
+  assert.equal(client.listening,true);
 });
 
 test('la déconnexion du micro coupe le canal et interdit les trames tardives', async t => {

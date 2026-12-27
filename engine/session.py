@@ -81,6 +81,7 @@ class Session:
         self.prepared = None
         self.delivery = None
         self.muted = self.confirmed = self.closed = False
+        self.capture_epoch = 0
         self.serial = asyncio.Lock()
         self.pending = {}
         self.credit = asyncio.Event()
@@ -131,6 +132,7 @@ class Session:
             "ready",
             callId=self.call_id,
             captureAck=True,
+            captureEpoch=self.capture_epoch,
             manualAck=True,
             direct=self.direct,
             stt="off" if self.direct else self.providers.stt,
@@ -186,6 +188,14 @@ class Session:
 
     async def receive(self, msg):
         kind = msg.get("type")
+        # Older clients omit the epoch. An explicit one must advance on this
+        # socket and is acknowledged only after the next valid, unmuted PCM.
+        if kind in ("mute", "interrupt") and "captureEpoch" in msg:
+            epoch = msg["captureEpoch"]
+            if type(epoch) is not int or not self.capture_epoch < epoch < 2**53:
+                raise ValueError("captureEpoch")
+            self.capture_epoch = epoch
+            self.confirmed = False
         if kind == "mute" and type(msg.get("on")) is bool:
             self.muted = msg["on"]
             if self.muted:
@@ -232,8 +242,8 @@ class Session:
             raise ValueError("pcm")
         if not self.confirmed:
             self.confirmed = True
-            await self.emit("capture_ready")
-            await self.emit("listening")
+            await self.emit("capture_ready", captureEpoch=self.capture_epoch)
+            await self.emit("listening", captureEpoch=self.capture_epoch)
         for what, data in self.vad.feed(pcm):
             if what == "start":
                 if self.pending or self.busy():

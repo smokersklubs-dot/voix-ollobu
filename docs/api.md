@@ -35,7 +35,9 @@ Après le passage en WebSocket, envoyer dans les six secondes un seul message de
 
 Le mode est fixé pour la connexion. Les langues sont `fr`, `en`, `zh` et `auto`. Les variantes régionales sont ramenées au code principal. Le débit est compris entre 0,7 et 1,4. Les styles `neutral`, `warm`, `calm` et `lively` modulent le rythme et, selon le moteur, la hauteur, le niveau et les pauses. Ce réglage ne constitue pas un contrôle neuronal complet d’une émotion.
 
-Le serveur répond par `ready` avec `callId`, `mode`, `stt`, `tts`, `llm`, `voice`, `captureAck:true` et `manualAck:true`. En appel et dictée, envoyer ensuite des blocs binaires PCM16 signé little-endian mono 16 kHz, idéalement 640 octets toutes les 20 ms, sans entête WAV. Le serveur accepte les multiples de deux octets jusqu’à 6 400 octets par bloc. Il répond `capture_ready` et `listening` seulement après la première trame valide. Le SDK fusionne ces deux notifications. Une reprise du micro relance cette vérification.
+Le serveur répond par `ready` avec `callId`, `mode`, `stt`, `tts`, `llm`, `voice`, `captureAck:true`, `captureEpoch:0` et `manualAck:true`. En appel et dictée, envoyer ensuite des blocs binaires PCM16 signé little-endian mono 16 kHz, idéalement 640 octets toutes les 20 ms, sans entête WAV. Le serveur accepte les multiples de deux octets jusqu’à 6 400 octets par bloc. Il répond `capture_ready` puis `listening` avec le cycle courant après la première trame valide hors sourdine. Le [SDK](sdk.md#confirmation-du-microphone) produit une seule confirmation locale.
+
+Lorsque `ready.captureEpoch` vaut zéro, le client peut numéroter les commandes `mute` et `interrupt` avec le champ `captureEpoch`. Chaque numéro fourni doit être un entier strictement supérieur au précédent et inférieur à 2⁵³. Un numéro invalide ferme la connexion avec le code 4400. Par exemple, après une coupure du micro au cycle 1 puis une reprise au cycle 2, attendre `capture_ready` du cycle 2. Le champ `ack` de `barge_in` acquitte séparément l’interruption. Le cycle repart de zéro sur une nouvelle connexion. Les clients v1 antérieurs peuvent omettre ce champ.
 
 ### Échanges
 

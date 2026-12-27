@@ -137,8 +137,20 @@ def run():
                 "transcript": page.locator("#history p:not(.reply) .words").all_text_contents(),
                 "replyBeforeInterrupt": page.locator("#history p.reply .words").all_text_contents(),
             }
+        multipart = os.getenv("VOICE_TEST_MULTIPART") == "1"
+        if multipart:
+            # The local fixture issues two replies for the same turn.
+            expect(page.locator("#history p.reply .words")).to_have_text(
+                "Hello! It's a beautiful day to try a new voice."
+            )
         page.click("#interrupt")
         expect(page.locator("#cut")).to_have_text("Interruption confirmée")
+        if multipart:
+            expect(page.locator("#history p.reply")).to_have_count(1)
+            expect(page.locator("#history p.reply[data-cut] .cut-label")).to_have_text(
+                "Tour interrompu · lecture incomplète"
+            )
+            observations["multipartCut"] = True
         expect(page.locator("#outLevel")).to_have_text("—")
         page.click("#mute")
         expect(page.locator("#state")).to_have_text("Micro coupé")

@@ -387,7 +387,7 @@ function showCut(confirmed) {
   if (confirmed && currentReply?.isConnected) {
     const flag = document.createElement('span');
     flag.className = 'cut-label';
-    flag.textContent = 'Tour interrompu';
+    flag.textContent = 'Tour interrompu · lecture incomplète';
     currentReply.dataset.cut = 'true';
     currentReply.querySelector('strong').append(flag);
     currentReply = null;
@@ -395,12 +395,23 @@ function showCut(confirmed) {
   clearTimeout(cutTimer);
   cutTimer = setTimeout(() => { $('cut').hidden = true; }, 2500);
 }
-function append(text, reply, style) {
+function append(text, reply, style, turn, lang) {
+  // The text stream can be ahead of playback. Mark the whole interrupted
+  // response, including earlier fragments, without guessing the last word heard.
+  const log = $('history');
+  if (reply && Number.isSafeInteger(turn) && currentReply?.isConnected &&
+      currentReply === log.lastElementChild && currentReply.dataset.turn === String(turn)) {
+    const words = currentReply.querySelector('.words');
+    words.append((lang === 'zh' ? '' : ' ') + text);
+    log.scrollTop = log.scrollHeight;
+    return;
+  }
   const line = document.createElement('p'), role = document.createElement('strong');
   role.textContent = reply ? 'Ollobu' : 'Toi';
   if (reply) {
     line.className = 'reply';
     currentReply = line;
+    if (Number.isSafeInteger(turn)) line.dataset.turn = String(turn);
     if (styleName(style)) {
       const badge = document.createElement('span');
       badge.className = 'response-style';
@@ -412,7 +423,6 @@ function append(text, reply, style) {
   words.className = 'words';
   words.textContent = text;
   line.append(role,words);
-  const log = $('history');
   log.append(line);
   while (log.childElementCount > 40) log.firstChild.remove();
   log.scrollTop = log.scrollHeight;
@@ -511,7 +521,7 @@ function event(e) {
       $('partial').textContent = '';
       if (mode === 'call') { append(e.text,false); state('Réflexion…','Réponse en cours'); }
       break;
-    case 'reply': if (mode === 'call') append(e.text,true,e.style); break;
+    case 'reply': if (mode === 'call') append(e.text,true,e.style,e.turn,e.lang); break;
     case 'draft':
       if (mode === 'dictation') {
         const d = $('draft');
@@ -613,6 +623,7 @@ async function start(which) {
 }
 
 function clearTranscript() {
+  currentReply = null;
   $('history').replaceChildren();
   $('empty').hidden = mode !== 'call';
   $('draft').value = $('partial').textContent = '';
@@ -690,7 +701,7 @@ $('cancelDelete').onclick = () => { $('confirm').hidden = true; };
 $('delete').onclick = () => account(true);
 $('clear').onclick = () => {
   if (mode === 'dictation') $('draft').value = '';
-  else { $('history').replaceChildren(); $('empty').hidden = false; }
+  else { currentReply = null; $('history').replaceChildren(); $('empty').hidden = false; }
   $('partial').textContent = '';
 };
 $('consent').onchange = () => {
