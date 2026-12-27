@@ -1,0 +1,197 @@
+{
+  "text": "La commande Dupont est prête.",
+  "threads": 2,
+  "source": {
+    "pico": "a5632deac7d92f6178db814d933eba746a97f2dc",
+    "nano": "0843ae614780b04e4260c91b601e374c4b81250d",
+    "mini": "8e89ae2a718ee4bb893c67d67657e520e6112faf"
+  },
+  "voices": [
+    {
+      "voice": "ff_amelie",
+      "pack": "pico",
+      "cold": true,
+      "firstWavMs": 1073,
+      "totalMs": 1074,
+      "durationMs": 1633,
+      "peak": 0.288,
+      "approxF0Hz": 199,
+      "sha256": "0b09192450ccba3895ba07d12801ae0d10db55c291af3f1144422c1314153418",
+      "run": "series1"
+    },
+    {
+      "voice": "ff_lea",
+      "pack": "pico",
+      "cold": false,
+      "firstWavMs": 258,
+      "totalMs": 259,
+      "durationMs": 1560,
+      "peak": 0.371,
+      "approxF0Hz": 195,
+      "sha256": "bb4d2732181682b959b6d75d94b600cef490fc8ba14d3e32bd18e3155c6ba087",
+      "run": "series1"
+    },
+    {
+      "voice": "fm_theo",
+      "pack": "pico",
+      "cold": false,
+      "firstWavMs": 147,
+      "totalMs": 147,
+      "durationMs": 1718,
+      "peak": 0.423,
+      "approxF0Hz": 121,
+      "sha256": "74dce3284f67f8b96eaac1ea11e0505bf1897bbbf4378531ce1cf4b20e2b4fde",
+      "run": "series1"
+    },
+    {
+      "voice": "fm_baptiste",
+      "pack": "pico",
+      "cold": false,
+      "firstWavMs": 136,
+      "totalMs": 136,
+      "durationMs": 1396,
+      "peak": 0.96,
+      "approxF0Hz": 113,
+      "sha256": "9432e855a686fe072b9cb7e3be7404df145746cb73de63113b124a3464f930f3",
+      "run": "series1"
+    },
+    {
+      "voice": "ff_juliette",
+      "pack": "nano",
+      "cold": true,
+      "firstWavMs": 2171,
+      "totalMs": 2172,
+      "durationMs": 1604,
+      "peak": 0.301,
+      "approxF0Hz": 217,
+      "sha256": "97fd8296697348dbe49285898a32979898ce16495fd54f29b60fab5b2d22d0a1",
+      "run": "series2"
+    },
+    {
+      "voice": "fm_gabriel",
+      "pack": "nano",
+      "cold": false,
+      "firstWavMs": 731,
+      "totalMs": 731,
+      "durationMs": 1551,
+      "peak": 0.806,
+      "approxF0Hz": 161,
+      "sha256": "9962f74bacaf39e403f38d3f89fbaca54376da9cce21a96bdb8855802079360c",
+      "run": "series2"
+    },
+    {
+      "voice": "fm_nicolas",
+      "pack": "nano",
+      "cold": false,
+      "firstWavMs": 410,
+      "totalMs": 411,
+      "durationMs": 1551,
+      "peak": 0.334,
+      "approxF0Hz": 114,
+      "sha256": "63f0a7e9031fc377998721617949c466065196f6f252c22e107b49c32221bfa5",
+      "run": "series2"
+    },
+    {
+      "voice": "ff_camille",
+      "pack": "mini",
+      "cold": true,
+      "firstWavMs": 3103,
+      "totalMs": 3104,
+      "durationMs": 1851,
+      "peak": 0.337,
+      "approxF0Hz": 199,
+      "sha256": "2ca49540f67f2ad01f916f0e00192047fba2e83b09d07a6fe499677224d07432",
+      "run": "series1"
+    },
+    {
+      "voice": "ff_chloe",
+      "pack": "mini",
+      "cold": false,
+      "firstWavMs": 1874,
+      "totalMs": 1874,
+      "durationMs": 1740,
+      "peak": 0.283,
+      "approxF0Hz": 207,
+      "sha256": "5c2fa1d4ba090f192012e3019ed493b9df8d8522aca69a79d8b89c7b40325d13",
+      "run": "series1"
+    },
+    {
+      "voice": "ff_manon",
+      "pack": "mini",
+      "cold": false,
+      "firstWavMs": 1607,
+      "totalMs": 1608,
+      "durationMs": 1786,
+      "peak": 0.416,
+      "approxF0Hz": 209,
+      "sha256": "0fa32705076626e52b2c464469f618e6faefb932a55a62dfd040f9f4f141237a",
+      "run": "series1"
+    },
+    {
+      "voice": "fm_louis",
+      "pack": "mini",
+      "cold": false,
+      "firstWavMs": 1514,
+      "totalMs": 1515,
+      "durationMs": 1726,
+      "peak": 0.548,
+      "approxF0Hz": 131,
+      "sha256": "91ccbbce69165df2bbdc3ef00aec0ae7f61c0fbb07b9bb99848a28fbc7835b7c",
+      "run": "series1"
+    },
+    {
+      "voice": "fm_antoine",
+      "pack": "mini",
+      "cold": false,
+      "firstWavMs": 1478,
+      "totalMs": 1479,
+      "durationMs": 1715,
+      "peak": 0.464,
+      "approxF0Hz": 142,
+      "sha256": "70a737eb0552d3e6a2ea01a412108168b545e11819b56c564673be648ab23e58",
+      "run": "series1"
+    },
+    {
+      "voice": "fm_julien",
+      "pack": "mini",
+      "cold": false,
+      "firstWavMs": 1322,
+      "totalMs": 1322,
+      "durationMs": 1636,
+      "peak": 0.96,
+      "approxF0Hz": 117,
+      "sha256": "1965254869d727273358013f32e3aedd2d494523453fd446089c631d9ff8a37b",
+      "run": "series1"
+    },
+    {
+      "voice": "fm_mathis",
+      "pack": "mini",
+      "cold": false,
+      "firstWavMs": 1400,
+      "totalMs": 1401,
+      "durationMs": 1504,
+      "peak": 0.431,
+      "approxF0Hz": 146,
+      "sha256": "84335442d0f869acae84e9801fe49ad1e5f2a7b7795bdb1294641dbfb9d462c2",
+      "run": "series1"
+    },
+    {
+      "voice": "fm_etienne",
+      "pack": "mini",
+      "cold": false,
+      "firstWavMs": 1391,
+      "totalMs": 1392,
+      "durationMs": 1632,
+      "peak": 0.273,
+      "approxF0Hz": 156,
+      "sha256": "ef042a55986eb0d8f32005c659e3b5dc0b0149f712f3cfd3338ff1232ca740bf",
+      "run": "series1"
+    }
+  ],
+  "runs": {
+    "series1": "Pico, puis Nano avant correction, puis Mini",
+    "series2": "Nano uniquement après correction du marqueur initial"
+  },
+  "cpu": "Linux x86_64 · ONNX Runtime CPU · local loopback · no session cache",
+  "measurement": "Request to first WAV, no browser or speaker. Cold denotes the first load per graph in this process."
+}

@@ -4,7 +4,10 @@
          ^                                                    |
          +--------- interruption : Bernard reparle -----------+
 
-La boucle fonctionne en trois modes :
+Avec --studio, lance la session V4 avec micro et traitement local.
+Sans argument, la simulation ne traite que du texte. Les fonctions de fichier
+peuvent utiliser les adaptateurs de cette même session avec VOICE_V4=1.
+Les anciens chemins de test restent disponibles :
 - simulation : sans micro, pour tester toute la boucle avec du texte
 - local : Whisper et Piper/Kokoro chez Bernard, adresses hors du code
 - neuronal : voix de service très naturelle, clé hors du code
@@ -29,13 +32,13 @@ def cerveau_demo(texte):
     """Cerveau de démonstration, remplacé par le vrai modèle IA."""
     bas = texte.lower()
     if "bonjour" in bas:
-        return "Bonjour Bernard. Je t'écoute, que puis-je faire pour toi ?"
+        return "Bonjour Bernard. Que puis-je faire pour toi ?"
     if "commande" in bas:
-        return ("Je regarde tes commandes packaging. "
+        return ("Exemple de suivi de commande. "
                 "Dis-moi le nom du client et je te donne l'étape.")
     if "chine" in bas:
-        return ("Pour la Chine, je prépare le message en chinois "
-                "et je le dépose pour ta collaboratrice.")
+        return ("Je peux préparer un brouillon en chinois. "
+                "Aucun envoi dans cette simulation.")
     if "au revoir" in bas or "merci" in bas:
         return "Avec plaisir, Bernard. À bientôt."
     return f"J'ai bien entendu : {texte}. Je m'en occupe."
@@ -54,15 +57,15 @@ class AppelVocal:
     def demarrer(self):
         self.etat = "ecoute"
         self.debut = datetime.now().isoformat(timespec="seconds")
-        return "Appel démarré. Je t'écoute, Bernard."
+        return "Appel simulé démarré. Micro fermé."
 
     def terminer(self):
         self.etat = "termine"
-        return f"Appel terminé. {len(self.historique)} tours de parole."
+        return f"Appel terminé dans la simulation. {len(self.historique)} tours de texte."
 
     def tour(self, texte_entendu):
         """Un tour complet : entendu -> réfléchi -> plan de parole."""
-        debut = time.time()
+        debut = time.monotonic()
         self.etat = "reflechit"
         reponse = self.cerveau(texte_entendu)
         phrases = decouper_phrases(reponse)
@@ -71,7 +74,7 @@ class AppelVocal:
             "entendu": texte_entendu,
             "reponse": reponse,
             "phrases": phrases,
-            "latence_secondes": round(time.time() - debut, 3),
+            "latence_secondes": round(time.monotonic() - debut, 3),
             "date": datetime.now().isoformat(timespec="seconds"),
         }
         self.historique.append(tour)
@@ -96,6 +99,12 @@ class AppelVocal:
 
 def transcrire_whisper(chemin_audio):
     """Oreilles : envoyer l'audio à Whisper local, recevoir le texte."""
+    if os.getenv("VOICE_V4") == "1":
+        from engine.compat import transcribe_file, PROVIDER_ERRORS
+        try:
+            return transcribe_file(chemin_audio), "ok"
+        except PROVIDER_ERRORS:
+            return None, "Vérifier le WAV mono PCM 16 kHz et la reconnaissance locale."
     url = os.environ.get("VOICE_STT_URL", "")
     if not url:
         return None, "Oreilles non branchées : définis VOICE_STT_URL."
@@ -114,6 +123,12 @@ def transcrire_whisper(chemin_audio):
 
 def synthetiser_voix(texte, profil="bernard"):
     """Voix : Piper/Kokoro local d'abord, sinon service neuronal."""
+    if os.getenv("VOICE_V4") == "1":
+        from engine.compat import render_file, PROVIDER_ERRORS
+        try:
+            return render_file(texte, profil), "voix locale V4 · WAV"
+        except PROVIDER_ERRORS:
+            return None, "Vérifier le profil et la synthèse locale V4."
     url = os.environ.get("VOICE_TTS_URL", "")
     if url:
         corps = json.dumps({"text": texte}).encode()
@@ -145,4 +160,15 @@ def simulation():
 
 
 if __name__ == "__main__":
-    print(simulation())
+    import argparse
+    parser = argparse.ArgumentParser(description="Voix-Ollobu")
+    parser.add_argument("--studio", action="store_true", help="Lancer le studio vocal local")
+    if parser.parse_args().studio:
+        from scripts.studio import main
+        try:
+            main()
+        except KeyboardInterrupt:
+            pass
+    else:
+        print("Simulation texte sans microphone ni envoi.")
+        print(simulation())

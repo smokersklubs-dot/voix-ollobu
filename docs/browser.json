@@ -1,0 +1,214 @@
+{
+  "date": "2026-12-27",
+  "scope": "Tests fonctionnels locaux sur CPU partagé. Un seul passage par configuration, sans mesure acoustique. La variabilité de la charge interdit de conclure à un gain reproductible.",
+  "provenance": {
+    "browser": "Chromium headless, Playwright Python. Vue 1280 × 844 et 390 × 844 par changement de taille de fenêtre.",
+    "models": [
+      "ggml-base.bin",
+      "Qwen3-0.6B-Q8_0.gguf",
+      "kokoro-v1.0.int8.onnx",
+      "voices-v1.0.bin"
+    ],
+    "settings": {
+      "MODEL_THREADS": 3,
+      "WHISPER_FILE": "ggml-base.bin",
+      "VOICE_QWEN": 1,
+      "VOICE_PARTIALS": 0,
+      "VOICE_KOKORO_LANGS": "fr,en",
+      "VOICE_DB": ":memory:",
+      "VOICE_STT_URL": "http://127.0.0.1:8766",
+      "VOICE_KOKORO_URL": "http://127.0.0.1:8766",
+      "VOICE_LLM_URL": "http://127.0.0.1:8766"
+    },
+    "source": "engine.server et engine.inference relancés pour chaque ligne. Les fils d’inférence exécutent engine.isolate.offline sous Linux. Fichiers audio produits par scripts/benchmark_tts.py, style neutral.",
+    "programs": {
+      "tests/browser_studio.py": "aede1ac54cadafa30c79a47489bf4275ee8629acd3beb58975288f3e7c76e95f",
+      "tests/browser_barge.py": "ffec17413811f399994b0f9e3e8fa6c27bf931849d27ba6dc7ee21b8e8308945"
+    }
+  },
+  "boundaries": {
+    "preview": "Depuis la demande de préécoute, côté serveur à réception et côté client à l’appel preview. Colonne 1 puis 2 dans l’ordre voices.",
+    "call": "Depuis la fin de parole détectée par la VAD, côté serveur avant l’événement vad=false et côté client à réception de cet événement. Le délai de silence pour déclencher la VAD précède ces repères.",
+    "unit": "ms, valeurs cumulées et arrondies. Les horloges serveur et client ne sont pas synchronisées. Aucun délai au haut-parleur n’en est déduit.",
+    "fields": {
+      "firstAudioMs": "Premier bloc WAV prêt pour la trame WebSocket, avant sa transmission.",
+      "renderAckMs": "Réception côté serveur du premier accusé de rendu Web Audio. Comprend le trajet de retour.",
+      "localMs": "Notification du premier bloc traité par l’AudioWorklet, horodatée à réception sur le thread principal. Ce bloc peut commencer par du silence.",
+      "sttMs": "Retour de Whisper au serveur.",
+      "firstTokenMs": "Premier fragment de texte non vide du modèle côté serveur.",
+      "firstReplyMs": "Première unité de texte prête à synthétiser côté serveur."
+    }
+  },
+  "studio": {
+    "test": "tests/browser_studio.py",
+    "procedure": "Le navigateur interdit le micro par Permissions-Policy sur la page de préécoute. Les deux voix sont rendues sans micro et une troisième lecture est interrompue. Puis un WAV (mono 48 kHz, +1,5 s de silence initial, +30 s en fin) alimente le micro virtuel de Chromium. Après le premier rendu, le test interrompt, coupe et réactive le micro, change voix, style et débit, puis vérifie la relecture des préférences. La dictée est modifiée sans alimenter la conversation. La validation porte sur le parcours et non sur la justesse de la transcription.",
+    "conditions": "Whisper et Qwen sont chargés au premier appel, après la préécoute. Le premier essai Kokoro part d’un moteur froid. Langue explicitement choisie. Le temps de rendu du tour n’inclut pas les préécoutes.",
+    "inputByLanguage": {
+      "fr": {
+        "file": "ff_siwis.wav",
+        "sha256": "f2243b7849584ebf41cf92eadecdcdf82e9814077c66e303c184af296939d051",
+        "rateHz": 24000,
+        "frames": 62464,
+        "phrase": "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?"
+      },
+      "en": {
+        "file": "af_heart.wav",
+        "sha256": "b9e4b6ea9e581e133c03a3e7e7de1b84696f32321688deac0819306477a71040",
+        "rateHz": 24000,
+        "frames": 58368,
+        "phrase": "Good morning! What would you like to work on today?"
+      },
+      "zh": {
+        "file": "espeak-zh-f.wav",
+        "sha256": "09f3f54ab85f7ac9eecc090f7ec5c49254bae59b80e7039f124831559967f05a",
+        "rateHz": 22050,
+        "frames": 64913,
+        "phrase": "你好，今天你想做什么？"
+      }
+    },
+    "previewTexts": {
+      "fr": "Bonjour, quelle belle journée.",
+      "en": "Today is a beautiful day.",
+      "zh": "今天天气真好。"
+    },
+    "runs": [
+      {
+        "WHISPER_AUDIO_CTX": 0,
+        "lang": "fr",
+        "voices": [
+          "ff_siwis",
+          "espeak-fr-m"
+        ],
+        "chromium": "141.0.7390.37",
+        "denied": true,
+        "preview1_localMs": 2746,
+        "preview1_firstAudioMs": 2727,
+        "preview1_renderAckMs": 2746,
+        "preview2_localMs": 132,
+        "preview2_firstAudioMs": 124,
+        "preview2_renderAckMs": 132,
+        "previewStopped": true,
+        "call_sttMs": 3537,
+        "call_firstTokenMs": 5842,
+        "call_firstReplyMs": 6302,
+        "call_firstAudioMs": 8228,
+        "call_renderAckMs": 8239,
+        "call_localMs": 8237,
+        "voiceSwitch": true,
+        "dictation": true
+      },
+      {
+        "WHISPER_AUDIO_CTX": 512,
+        "lang": "fr",
+        "voices": [
+          "ff_siwis",
+          "espeak-fr-m"
+        ],
+        "chromium": "141.0.7390.37",
+        "denied": true,
+        "preview1_localMs": 2327,
+        "preview1_firstAudioMs": 2316,
+        "preview1_renderAckMs": 2329,
+        "preview2_localMs": 34,
+        "preview2_firstAudioMs": 29,
+        "preview2_renderAckMs": 34,
+        "previewStopped": true,
+        "call_sttMs": 1023,
+        "call_firstTokenMs": 15907,
+        "call_firstReplyMs": 16497,
+        "call_firstAudioMs": 19195,
+        "call_renderAckMs": 19202,
+        "call_localMs": 19200,
+        "voiceSwitch": true,
+        "dictation": true
+      },
+      {
+        "WHISPER_AUDIO_CTX": 512,
+        "lang": "en",
+        "voices": [
+          "af_heart",
+          "am_michael"
+        ],
+        "chromium": "141.0.7390.37",
+        "denied": true,
+        "preview1_localMs": 2672,
+        "preview1_firstAudioMs": 2658,
+        "preview1_renderAckMs": 2672,
+        "preview2_localMs": 1539,
+        "preview2_firstAudioMs": 1496,
+        "preview2_renderAckMs": 1566,
+        "previewStopped": true,
+        "call_sttMs": 1656,
+        "call_firstTokenMs": 16377,
+        "call_firstReplyMs": 16502,
+        "call_firstAudioMs": 17262,
+        "call_renderAckMs": 17273,
+        "call_localMs": 17271,
+        "voiceSwitch": true,
+        "dictation": true
+      },
+      {
+        "WHISPER_AUDIO_CTX": 0,
+        "lang": "zh",
+        "voices": [
+          "espeak-zh-f",
+          "espeak-zh-m"
+        ],
+        "chromium": "141.0.7390.37",
+        "denied": true,
+        "preview1_localMs": 72,
+        "preview1_firstAudioMs": 63,
+        "preview1_renderAckMs": 72,
+        "preview2_localMs": 63,
+        "preview2_firstAudioMs": 49,
+        "preview2_renderAckMs": 63,
+        "previewStopped": true,
+        "call_sttMs": 4285,
+        "call_firstTokenMs": 18681,
+        "call_firstReplyMs": 18971,
+        "call_firstAudioMs": 19049,
+        "call_renderAckMs": 19054,
+        "call_localMs": 19050,
+        "voiceSwitch": true,
+        "dictation": true
+      }
+    ]
+  },
+  "bargeIn": {
+    "test": "tests/browser_barge.py",
+    "WHISPER_AUDIO_CTX": 0,
+    "input": [
+      {
+        "file": "ff_siwis.wav",
+        "sha256": "f2243b7849584ebf41cf92eadecdcdf82e9814077c66e303c184af296939d051",
+        "rateHz": 24000,
+        "frames": 62464,
+        "phrase": "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?"
+      },
+      {
+        "file": "espeak-fr-m.wav",
+        "sha256": "d466beb599c5f3f60f96003d796042e79ea759d4b5a9bc0fef4e094197836027",
+        "rateHz": 22050,
+        "frames": 59422,
+        "phrase": "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?"
+      }
+    ],
+    "procedure": "Deux WAV synthétiques sont injectés dans une piste MediaStream créée par Web Audio. La seconde voix prononce la même phrase avec un autre timbre, 150 ms après le premier événement rendered. Aucun bouton d’arrêt utilisé. Le test exige deux transcriptions de tours distincts, le chevauchement, une confirmation de rendu au second tour et l’absence d’événement tardif du premier après barge_in.",
+    "onsetAfterFirstRenderMs": "Écart entre le premier rendered et la première trame d’entrée de la seconde voix dont le niveau RMS dépasse 0,015.",
+    "lastOutputAfterOnsetMs": "Délai de cette trame à la dernière notification de niveau de sortie du premier tour.",
+    "bargeInAfterOnsetMs": "Délai de cette même trame à la réception de barge_in par le SDK. Aucun chronométrage physique de la coupure.",
+    "lateEvents": "Événements level, rendered, reply, partial, final ou played portant le numéro du premier tour après barge_in.",
+    "result": {
+      "lang": "fr",
+      "voice": "ff_siwis",
+      "turns": 2,
+      "partials": 0,
+      "lateEvents": 0,
+      "onsetAfterFirstRenderMs": 209,
+      "lastOutputAfterOnsetMs": 70,
+      "bargeInAfterOnsetMs": 71,
+      "secondTurnDrained": true,
+      "chromium": "141.0.7390.37"
+    }
+  }
+}
