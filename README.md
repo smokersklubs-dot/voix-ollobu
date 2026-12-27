@@ -39,6 +39,8 @@ La formule : **oreilles + cerveau + voix + faible latence = conversation**.
   studio vocal open source local, comme voix et oreilles du moteur
 - `dictee.py` : vocal vers texte, dictée, transcription nettoyée, notes
 - `compagnon.py` : appel vocal avec le compagnon, ton bot généraliste
+- `clients.py` et `ARCHITECTURE_CLIENTS.md` : moteur interne sur
+  serveur, pour tous les clients, espaces isolés, jetons révocables
 - `test_moteur_vocal.py` : tests automatiques
 
 ## Essayer

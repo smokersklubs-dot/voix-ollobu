@@ -32,4 +32,15 @@ tour_c = appel_c.dire("bonjour compagnon")
 assert tour_c["phrases_a_dire"] and "Bonjour" in tour_c["reponse"]
 assert "Compagnon" in simulation_compagnon()
 
+from clients import RegistreClients
+import tempfile, os as _os
+_chemin = _os.path.join(tempfile.mkdtemp(), "clients.json")
+_registre = RegistreClients(_chemin)
+_id_a, _jeton_a = _registre.creer_client("Client A")
+_id_b, _jeton_b = _registre.creer_client("Client B", langue="zh-CN")
+assert _registre.authentifier(_id_a, _jeton_a)["nom"] == "Client A"
+assert _registre.authentifier(_id_a, _jeton_b) is None
+_registre.revoquer(_id_b)
+assert _registre.authentifier(_id_b, _jeton_b) is None
+
 print("Tous les tests du moteur vocal passent.")
