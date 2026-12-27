@@ -34,6 +34,7 @@ La réception du premier PCM valide confirme le micro. Un signal silencieux ne g
 
 | Variable | Rôle et valeur |
 |---|---|
+| `VOICE_REQUIRE_SCOPE` | Un mode est exigé par défaut. La valeur `0` active la compatibilité des anciens clients hors intégration. Voir les [restrictions du ticket](api.md#portée-des-tickets). |
 | `VOICE_KEYS_JSON` | Objet JSON des comptes du studio vers des secrets ASCII distincts de 24 caractères minimum. Obligatoire, généré par `scripts.init`. Ne pas journaliser |
 | `VOICE_DB` | Base SQLite de préférences, `data/voices.db` ou `:memory:` pour les essais |
 | `VOICE_ORIGINS` | Liste exacte séparée par virgules. Par défaut HTTP sur localhost et 127.0.0.1, port 8765 |

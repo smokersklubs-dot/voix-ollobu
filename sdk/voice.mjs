@@ -143,7 +143,17 @@ export class VoiceClient {
         channelCount: 1, echoCancellation: true, noiseSuppression: true,
         autoGainControl: true, ...(id ? {deviceId: {exact:id}} : {})
       }, video: false });
-    } catch (e) { throw audioError(e); }
+    } catch (e) {
+      // Some platforms surface a generic capture failure even when the browser
+      // already reports that the origin cannot use its microphone.
+      if (e?.name !== 'NotAllowedError' && navigator.permissions?.query) {
+        let permission;
+        try { permission = await navigator.permissions.query({name:'microphone'}); }
+        catch { /* Older WebKit does not accept microphone permissions queries. */ }
+        if (permission?.state === 'denied') throw audioError({name:'NotAllowedError'});
+      }
+      throw audioError(e);
+    }
     if (this.phase === 'closed' || this.deviceRequest !== request) { stop(stream); throw cancelled(); }
     const track = stream.getAudioTracks()[0];
     if (!track || track.readyState !== 'live') { stop(stream); throw audioError(); }
@@ -167,7 +177,7 @@ export class VoiceClient {
 
   async _ticket() {
     if (this.native) return {};
-    const body = {botId: this.botId, consent: true};
+    const body = {botId:this.botId, consent:true, mode:this.mode, ...(this.direct ? {direct:true} : {})};
     const abort = new AbortController();
     const relay = () => abort.abort();
     this.controller.signal.addEventListener('abort', relay, {once:true});
@@ -219,6 +229,7 @@ export class VoiceClient {
           const m = JSON.parse(data);
           if (!m || typeof m.type !== 'string') throw Error();
           if (m.type === 'ready' && this.phase !== 'ready') {
+            if (m.mode !== undefined && m.mode !== this.mode) throw Error();
             clearTimeout(timer);
             this.rejectConnect = null;
             this.phase = 'ready';
@@ -227,7 +238,9 @@ export class VoiceClient {
             if (this.muted) this._send({type:'mute',on:true});
             this._capture();
             // Bind the account to the authenticated ticket, never to a message on the socket.
-            const ready = {...m,account};
+            // Legacy Ollobu only supports calls and omits mode. Keep the SDK's
+            // transport, bot and mode authoritative for local event consumers.
+            const ready = {...m,account,botId:this.botId,mode:this.mode,native:this.native};
             this._event(ready);
             resolve(ready);
           } else if (this.phase === 'ready') this._message(m);
@@ -304,6 +317,8 @@ export class VoiceClient {
     if (m.type === 'audio') {
       if (this.mode === 'dictation' || this.header || !Number.isSafeInteger(m.id) || m.mime !== 'audio/wav') throw Error();
       this.header = m;
+      // Revoke local idle evidence before the binary arrives or decoding starts.
+      if (this.native) this._event({type:'outputPending', id:m.id});
       return;
     }
     if (m.type === 'listening' || m.type === 'capture_ready') {
@@ -392,8 +407,12 @@ export class VoiceClient {
     if (m.end && m.playback === this.playback) {
       this.pending.delete(m.id);
       this._send({type:'played',id:m.id});
-      this._event({type:'played', ...ref, contextTime:m.endTime});
-      if (!this.pending.size) this._event({type:'silence'});
+      const empty = !this.pending.size && !this.header;
+      // A local queue can empty between clauses. Never fabricate a server
+      // drained event or a claim that the assistant finished speaking.
+      this._event({type:'played', ...ref, contextTime:m.endTime,
+        ...(this.native ? {queueEmpty:empty && !this.muted && !this.acks.size} : {})});
+      if (empty && m.playback === this.playback) this._event({type:'silence'});
     }
   }
   _cut(message) {

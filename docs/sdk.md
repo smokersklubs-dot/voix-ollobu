@@ -37,6 +37,8 @@ window.addEventListener('pagehide', () => session?.close());
 
 L’exemple suppose une voix française activée sur le serveur. Interroger `GET /v1/voices` avant de proposer un identifiant. La clé de test saisie par l’opérateur reste en mémoire. Dans une intégration hébergée, remplacer l’option `key` par `getTicket(body, signal)`, une fonction asynchrone du serveur applicatif qui déduit le compte de la session connectée, valide son droit sur `body.botId` et retourne uniquement la chaîne du ticket éphémère. Le fournisseur doit respecter le signal d’annulation. Le SDK ne persiste aucun jeton. Garder les secrets de service hors du navigateur.
 
+Les nouvelles demandes `POST /v1/tickets` et celles confiées à `getTicket` incluent `botId`, `consent: true`, `mode` et, pour l’audio direct uniquement, `direct: true`. Transmettre ces champs au service après contrôle de la session et des droits. Le mode du ticket doit correspondre au `hello` de la connexion. Un ticket vocal ne confère aucun droit d’écriture dans une autre application. La connexion native utilise toujours le cookie de l’hôte et ne demande aucun ticket du studio.
+
 ## Modes et commandes
 
 | Commande ou option | Effet |
@@ -127,9 +129,27 @@ export function connectResults(account, botId, showText) {
 }
 ```
 
-Transmettre les événements du même client vocal dès le premier `ready`. La liaison attend `mode: "call"`, un `callId` valide et l’accusé de réception du microphone. Un client historique dépourvu de ces attributs doit les fournir depuis son propre cycle de vie authentifié. Aucune livraison par défaut dans la dictée ou les préécoutes. Utiliser uniquement des promesses de résumés destinés à l’affichage et les insérer via `textContent`. Ne pas interpréter le résultat comme une instruction.
+Transmettre tous les événements d’un seul `VoiceClient` dès le premier `ready`. Le SDK renseigne `botId`, `native` et `mode` à partir de la configuration de ce client. Un mode contradictoire à la connexion provoque la fermeture. La liaison attend `mode: "call"`, un `callId` valide et une preuve de réception du microphone. Le compte et le compagnon associés à `ready`, lorsqu’ils sont présents, doivent correspondre à ceux de la liaison. Aucune livraison dans la dictée ou les préécoutes. Utiliser uniquement des promesses de résumés destinés à l’affichage et les insérer via `textContent`. Ne pas interpréter le résultat comme une instruction.
 
-Après un début de parole, les résultats attendent la fin confirmée de tous les blocs puis une fenêtre de calme de 350 ms par défaut. Un bloc silencieux seul ne suffit pas. Limite de quatre résultats en attente, 256 identifiants par session et 500 caractères par résumé. Une interruption, un changement de session ou la perte du micro invalident les notifications en attente. L’expiration par défaut est de 45 s. L’application hôte reste responsable d’un travail qu’elle a lancé et d’une éventuelle annulation côté serveur. Un retour `false` de `attach` signifie que la promesse reste entièrement à la charge de l’appelant.
+Sur le transport v1, après un début de parole, les résultats attendent `drained.renderConfirmed === true` puis une fenêtre de calme de 350 ms par défaut. Un bloc silencieux seul ne suffit pas. Limite de quatre résultats en attente, 256 identifiants par session et 500 caractères par résumé. Une interruption, un changement de session ou la perte du micro invalident les notifications en attente. L’expiration par défaut est de 45 s. L’application hôte reste responsable d’un travail qu’elle a lancé et d’une éventuelle annulation côté serveur. Un retour `false` de `attach` signifie que la promesse reste entièrement à la charge de l’appelant. Après `close()`, créer une nouvelle liaison.
+
+### Affichage facultatif dans un appel Ollobu natif
+
+Le serveur natif historique envoie un identifiant d’appel et des WAV. Il ne certifie pas la fin de la réponse entière. Par défaut, `attach` renvoie `false` en natif. Pour permettre un affichage silencieux, ajouter explicitement le rappel `onNativeVisual` à la construction de la liaison. Le compte provient de la session applicative authentifiée. Garder le résultat dans une zone sans synthèse vocale ni annonce automatique.
+
+```js
+const sink = agentResults({
+  account, botId,
+  onResult: ({text}) => { panel.textContent = text; },
+  onNativeVisual: ({text, evidence}) => {
+    if (evidence === 'localQueueEmpty') panel.textContent = text ?? 'Résultat indisponible.';
+  }
+});
+```
+
+Le client émet `outputPending` dès la réception d’un en-tête WAV natif. Après une transcription `final`, la liaison exige cet en-tête, le `rendered` du fragment et son `played` avec `queueEmpty: true`. Le dernier échantillon de ce fragment a alors atteint le graphe Web Audio et aucun en-tête, décodage ou fragment reçu ne reste en attente. Une pause est encore nécessaire. Chaque nouvel en-tête invalide cette preuve. La prise de parole suivante, une interruption, une mise en sourdine, un incident ou la fermeture annulent les résultats en attente.
+
+Un autre fragment peut encore arriver du serveur après une pause entre deux phrases. L’indice `localQueueEmpty` ne prouve ni la fin du tour, ni la sortie physique, ni le succès de la tâche. Il ne déclenche jamais `onResult`, `onUnavailable` ou un événement `drained` synthétique. Garder le comportement par défaut si une fin de réponse certaine est exigée. Le protocole natif devra alors fournir une confirmation explicite.
 
 Le test `python -m scripts.listen_call --out essai-synthetique` associe une requête locale de catalogue à chaque prise de parole. Il vérifie que la notification est rendue après la fin de la réponse, et qu’une interruption ne laisse pas remonter le premier résultat. Le délai de calme de ce test est de 90 ms. La notification est présentée par rappel applicatif. Aucune synthèse distincte n’est lancée.
 

@@ -142,7 +142,7 @@ class Controls(unittest.IsolatedAsyncioTestCase):
         await ws.send_json(
             dict(
                 type="hello",
-                ticket=await self.ticket(),
+                ticket=await self.ticket(mode="call", direct=True),
                 sampleRate=16000,
                 lang=lang,
                 mode=mode,
@@ -159,7 +159,9 @@ class Controls(unittest.IsolatedAsyncioTestCase):
             {"enabled": False},
         ):
             ws = await self.direct(**args)
-            self.assertEqual((await ws.receive()).data, 4400)
+            self.assertEqual(
+                (await ws.receive()).data, 4403 if "mode" in args else 4400
+            )
 
     async def test_direct_never_enters_text_pipeline(self):
         async def answer(pcm):

@@ -9,6 +9,7 @@ from collections import OrderedDict
 from .audio import Endpoint, pcm_info
 from .providers import sentences
 from .dialogue import Delivery, unfinished
+from .host import FinalTurn, VoiceHost
 from . import controls
 from .tts import synthesize, voices, STYLES
 
@@ -51,8 +52,21 @@ def settings(message, prev):
 
 
 class Session:
-    def __init__(self, socket, state, account, bot, mode, opts, *, direct=False):
+    def __init__(
+        self,
+        socket,
+        state,
+        account,
+        bot,
+        mode,
+        opts,
+        *,
+        direct=False,
+        host: VoiceHost | None = None,
+    ):
         self.direct = direct
+        self.host = host
+        self.call_id = secrets.token_urlsafe(15)
         self.socket, self.state, self.providers = socket, state, state.providers
         self.account, self.bot, self.mode, self.opts = account, bot, mode, opts
         self.turn = self.seq = 0
@@ -93,6 +107,13 @@ class Session:
         async with self.serial:
             if self.closed or epoch != self.turn:
                 return
+            if (
+                self.host is not None
+                and self.host.allows(self.account, self.bot) is not True
+            ):
+                self.closed = True
+                await self.socket.close(code=4403)
+                return
             async with asyncio.timeout(4):
                 await self.socket.send_json(
                     dict(
@@ -108,7 +129,7 @@ class Session:
     async def ready(self):
         await self.emit(
             "ready",
-            callId=secrets.token_urlsafe(15),
+            callId=self.call_id,
             captureAck=True,
             manualAck=True,
             direct=self.direct,
@@ -116,7 +137,11 @@ class Session:
             tts="lfm-audio"
             if self.direct
             else catalog().get(self.opts["voice"], {}).get("provider"),
-            llm="lfm-audio" if self.direct else self.providers.llm,
+            llm="lfm-audio"
+            if self.direct
+            else "host"
+            if self.host
+            else self.providers.llm,
             voice="lfm-en" if self.direct else self.opts["voice"],
             profile=self.opts.get("profile", "auto"),
             mode=self.mode,
@@ -434,6 +459,29 @@ class Session:
                             self.stamp("controlMs")
                             yield controls.resolve(intent, lang, self.history)
                             return
+                        if self.host is not None:
+                            if self.host.allows(self.account, self.bot) is not True:
+                                raise PermissionError()
+                            request = FinalTurn(
+                                self.account, self.bot, self.call_id, epoch, lang, text
+                            )
+                            async with asyncio.timeout(8) as deadline:
+                                answer = await self.host.read(request)
+                            if epoch != self.turn or self.closed:
+                                raise asyncio.CancelledError
+                            if deadline.expired():
+                                raise TimeoutError
+                            if self.host.allows(self.account, self.bot) is not True:
+                                raise PermissionError()
+                            if (
+                                not isinstance(answer, str)
+                                or not answer.strip()
+                                or len(answer) > 500
+                            ):
+                                raise ValueError("invalid host response")
+                            self.stamp("hostMs")
+                            yield answer.strip()
+                            return
                         async with contextlib.aclosing(
                             self.providers.answer(
                                 text,
@@ -463,6 +511,8 @@ class Session:
                                 yield token
 
                     async with contextlib.aclosing(tokens()) as gen:
+                        if self.host is not None and not intent:
+                            stage = "call.hostFailed"
                         async for part in sentences(gen):
                             if epoch != self.turn:
                                 return
@@ -477,7 +527,11 @@ class Session:
                                 return
                             if self.delivery:
                                 self.delivery.seal(part, self.seq)
-                            stage = "call.llmFailed"
+                            stage = (
+                                "call.hostFailed"
+                                if self.host is not None
+                                else "call.llmFailed"
+                            )
                     if not parts:
                         raise ValueError("empty")
                 else:

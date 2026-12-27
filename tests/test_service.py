@@ -126,9 +126,11 @@ class Network(unittest.IsolatedAsyncioTestCase):
     def auth(self, a):
         return {"Authorization": "Bearer " + KEYS[a]}
 
-    async def ticket(self, a="a", bot="demo"):
+    async def ticket(self, a="a", bot="demo", mode="call", **scope):
         r = await self.http.post(
-            "/v1/tickets", json=dict(botId=bot, consent=True), headers=self.auth(a)
+            "/v1/tickets",
+            json=dict(botId=bot, consent=True, mode=mode, **scope),
+            headers=self.auth(a),
         )
         self.assertEqual(r.status, 200)
         return (await r.json())["ticket"]
@@ -144,7 +146,7 @@ class Network(unittest.IsolatedAsyncioTestCase):
                 lang="en",
                 voice=voice,
                 sampleRate=16000,
-                ticket=ticket or await self.ticket(a, bot),
+                ticket=ticket or await self.ticket(a, bot, mode=mode),
             )
         )
         if expect:
@@ -174,6 +176,84 @@ class Network(unittest.IsolatedAsyncioTestCase):
                 if data["type"] == stop:
                     return arr
 
+    async def test_scoped_ticket_cannot_change_modes_or_replay(self):
+        for issued in ("dictation", "preview", "call"):
+            for requested in ("dictation", "preview", "call"):
+                if requested != issued:
+                    token = await self.ticket(mode=issued)
+                    await self.call(requested, ticket=token, expect=4403)
+                    await self.call(issued, ticket=token, expect=4401)
+        ws = await self.http.ws_connect("/v1/voice/demo")
+        await ws.send_json(
+            dict(
+                type="hello",
+                ticket=await self.ticket(mode="call"),
+                sampleRate=16000,
+                mode="call",
+                direct=True,
+            )
+        )
+        self.assertEqual((await ws.receive(timeout=2)).data, 4403)
+        self.assertFalse(self.called)
+
+    async def test_scoped_preview_exactly_once(self):
+        text = "Bonjour, comment ça va ?"
+        token = await self.ticket(mode="preview", text=text)
+        ws = await self.call("preview", ticket=token)
+        await ws.send_json(dict(type="preview", text=text))
+        await self.collect(ws, "drained")
+        await ws.send_json(dict(type="preview", text=text))
+        self.assertEqual((await ws.receive(timeout=2)).data, 4403)
+        self.assertEqual(len(self.called), 1)
+
+    async def test_scoped_preview_rejects_substitution(self):
+        token = await self.ticket(mode="preview", text="你好")
+        ws = await self.call("preview", ticket=token)
+        await ws.send_json(dict(type="preview", text="你好！"))
+        self.assertEqual((await ws.receive(timeout=2)).data, 4403)
+        self.assertFalse(self.called)
+
+    async def test_malformed_and_legacy_scopes_in_strict_mode(self):
+        with patch.dict(os.environ, {"VOICE_REQUIRE_SCOPE": "1"}):
+            for bad in (
+                {},
+                {"mode": None},
+                {"mode": "bad"},
+                {"text": "Hi"},
+                {"mode": "call", "text": "Hi"},
+                {"mode": "preview", "text": 1},
+                {"mode": "preview", "text": " "},
+                {"mode": "preview", "text": "a" * 361},
+                {"mode": "dictation", "direct": True},
+                {"mode": "call", "direct": 1},
+            ):
+                r = await self.http.post(
+                    "/v1/tickets",
+                    json=dict(botId="demo", consent=True, **bad),
+                    headers=self.auth("a"),
+                )
+                self.assertEqual(r.status, 400, bad)
+            token = await self.ticket(mode="dictation")
+            ws = await self.call("dictation", ticket=token)
+            await ws.close()
+
+    async def test_legacy_requires_explicit_opt_in(self):
+        async def old():
+            return await self.http.post(
+                "/v1/tickets",
+                headers=self.auth("a"),
+                json={"botId": "demo", "consent": True},
+            )
+
+        with patch.dict(os.environ):
+            os.environ.pop("VOICE_REQUIRE_SCOPE", None)
+            self.assertEqual((await old()).status, 400)
+            os.environ["VOICE_REQUIRE_SCOPE"] = "0"
+            response = await old()
+            self.assertEqual(response.status, 200)
+            ws = await self.call("preview", ticket=(await response.json())["ticket"])
+            await ws.close()
+
     async def test_ticket_origin_consent_quota(self):
         self.assertEqual((await self.http.post("/v1/tickets", json={})).status, 401)
         self.assertEqual(
@@ -200,7 +280,9 @@ class Network(unittest.IsolatedAsyncioTestCase):
         for i in range(26):
             await self.ticket()
         r = await self.http.post(
-            "/v1/tickets", headers=self.auth("a"), json=dict(consent=True, botId="x")
+            "/v1/tickets",
+            headers=self.auth("a"),
+            json=dict(consent=True, botId="x", mode="call"),
         )
         self.assertEqual(r.status, 429)
         await self.ticket("b")

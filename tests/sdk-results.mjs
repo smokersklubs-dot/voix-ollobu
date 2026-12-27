@@ -68,3 +68,96 @@ test('limite les tâches en vol et oublie le résultat annulé',async t=>{
   ctl.observe({type:'drained',renderConfirmed:true});
   assert.deepEqual(out,[]);
 });
+
+function nativeExample(t, {optIn=true,quietMs=0}={}) {
+  const visual=[], ordinary=[];
+  const gate=agentResults({...owner, quietMs, onResult:e=>ordinary.push(e),
+    onUnavailable:e=>ordinary.push(e), onNativeVisual:optIn ? e=>visual.push(e) : undefined});
+  const send=(type,fields={})=>gate.observe({type,...fields});
+  const start=(fields={})=>{
+    send('ready',{native:true,mode:'call',botId:owner.botId,callId:owner.callId,...fields});
+    send('listening');
+    send('vad',{speaking:true});
+  };
+  function finish(id=1) {
+    send('outputPending',{id});
+    send('rendered',{id});
+    send('played',{id,queueEmpty:true});
+  }
+  t.after(()=>gate.close());
+  start();
+  return {gate,visual,ordinary,send,start,finish};
+}
+
+test('la file vide native ne sollicite jamais les rappels généraux sans accord visuel',async t=>{
+  const {gate,visual,ordinary,send,finish}=nativeExample(t,{optIn:false});
+  assert.equal(gate.attach(owner,'privé'),false);
+  send('final');
+  finish();
+  send('drained',{renderConfirmed:true});
+  await Promise.resolve();
+  assert.deepEqual([ordinary,visual],[[],[]]);
+});
+
+test('affichage natif explicite après final, en-tête, rendu réel et dernier played',async t=>{
+  const {gate,visual,ordinary,send,finish}=nativeExample(t);
+  assert.ok(gate.attach(owner,'en attente'));
+  await Promise.resolve();
+  finish(1); // audio autonome avant transcription
+  send('final');
+  send('drained',{renderConfirmed:true});
+  send('silence');
+  send('outputPending',{id:2});
+  send('played',{id:2,queueEmpty:true}); // pas encore rendu
+  send('rendered',{id:2});
+  send('outputPending',{id:3}); // nouveau WAV en attente de son binaire
+  send('played',{id:2,queueEmpty:true});
+  send('rendered',{id:3});
+  send('played',{id:3,queueEmpty:false});
+  assert.deepEqual([ordinary,visual],[[],[]]);
+  finish(4);
+  assert.deepEqual(visual,[{...owner,text:'en attente',evidence:'localQueueEmpty'}]);
+  assert.deepEqual(ordinary,[]);
+});
+
+test('les preuves natives sont invalidées par un nouvel en-tête pendant la pause',async t=>{
+  const {gate,visual,ordinary,send,finish}=nativeExample(t,{quietMs:20});
+  send('final');
+  assert.ok(gate.attach(owner,'résumé'));
+  await Promise.resolve();
+  finish(1);
+  send('outputPending',{id:2});
+  await new Promise(resolve=>setTimeout(resolve,35));
+  assert.deepEqual(visual,[]);
+  send('rendered',{id:2});
+  send('played',{id:2,queueEmpty:true});
+  await new Promise(resolve=>setTimeout(resolve,35));
+  assert.equal(visual.length,1);
+  assert.deepEqual(ordinary,[]);
+});
+
+test('aucune restitution native tardive après annulation, changement de tour ou révocation',async t=>{
+  for (const reason of ['barge_in','interrupted','muted','vad','status','notice','error','suspended','ready','close']) {
+    const {gate,visual,ordinary,send,start,finish}=nativeExample(t);
+    const task=Promise.withResolvers();
+    assert.ok(gate.attach(owner,task.promise));
+    send('final');
+    finish(1);
+    if(reason==='close') { gate.close();start();assert.equal(gate.attach(owner,'nouveau'),false); }
+    else if(reason==='ready') start({callId:'other'});
+    else send(reason,{speaking:true});
+    task.resolve('périmé');
+    await Promise.resolve();
+    send('final');
+    finish(2);
+    assert.deepEqual([ordinary,visual],[[],[]],reason);
+  }
+});
+
+test('les identifiants reçus sur ready doivent correspondre à la portée locale',t=>{
+  const {gate,start}=nativeExample(t);
+  for (const values of [{botId:'other'},{account:'other'},{mode:'preview'},{callId:''}]) {
+    start(values);
+    assert.equal(gate.attach(owner,'refusé'),false);
+  }
+});

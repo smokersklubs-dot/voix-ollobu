@@ -19,6 +19,7 @@ const personalities = {
 };
 const styleName = value => Array.from($('style').options).find(o => o.value === value)?.label;
 const errors = {
+  'call.hostFailed': 'L’application n’a pas pu vérifier la réponse. Réessaie dans un instant.',
   'call.sttFailed': 'Transcription impossible. Vérifie le moteur de reconnaissance.',
   'call.ttsFailed': 'La synthèse a échoué. Vérifie le moteur ou choisis une autre voix.',
   'call.llmFailed': 'Le moteur de conversation n’a pas répondu.',

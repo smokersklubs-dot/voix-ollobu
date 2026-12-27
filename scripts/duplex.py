@@ -21,7 +21,8 @@ async def client(token, lang, voice, pcm, barrier):
 
         async def open_socket():
             async with http.post(
-                URL + "/v1/tickets", json=dict(botId="shared", consent=True)
+                URL + "/v1/tickets",
+                json=dict(botId="shared", consent=True, mode="call"),
             ) as r:
                 ticket = (await r.json())["ticket"]
             ws = await http.ws_connect(URL + "/v1/voice/shared")

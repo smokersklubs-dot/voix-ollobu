@@ -70,16 +70,12 @@ def run():
             context.grant_permissions(["microphone"] if mic else [], origin=base)
             p = context.new_page()
             p.on("pageerror", lambda e: failures.append(str(e)))
+            # Keep the actual HTTP origin. Fulfilling the page in a route handler
+            # changes its address space in Chromium and can block the loopback WS.
+            # The fake device is synthetic, Chromium still enforces the permission.
+            response = p.goto(base if mic else base.rstrip("/") + "/?noMic=1")
             if not mic:
-                # The fake permission UI overrides Chromium's permission store. Apply
-                # an actual browser policy denial, leaving getUserMedia unmodified.
-                def forbid_mic(route):
-                    response = route.fetch()
-                    route.fulfill(response=response, headers={
-                        **response.headers, "Permissions-Policy": "microphone=()"
-                    })
-                p.route(base.rstrip("/") + "/", forbid_mic)
-            p.goto(base)
+                assert "microphone=()" in response.headers["permissions-policy"]
             expect(p.locator("#health")).to_have_attribute("data-online", "true", timeout=12000)
             expect(p.locator("#start")).to_be_disabled()
             p.fill("#key", key)

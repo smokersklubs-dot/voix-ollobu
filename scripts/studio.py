@@ -55,6 +55,7 @@ def main():
                 raise SystemExit("Le chargement des modèles a dépassé le délai.")
             env.update(
                 VOICE_STT_URL=base,
+                VOICE_REQUIRE_SCOPE="1",
                 VOICE_KOKORO_URL=base,
                 VOICE_LLM_URL=base,
                 VOICE_KOKORO_LANGS="fr,en,zh",

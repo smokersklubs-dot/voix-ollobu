@@ -27,7 +27,7 @@ class RealFallback(unittest.IsolatedAsyncioTestCase):
                 response = await client.post(
                     "/v1/tickets",
                     headers={"Authorization": "Bearer " + key},
-                    json={"botId": "local", "consent": True},
+                    json={"botId": "local", "consent": True, "mode": "preview"},
                 )
                 ticket = (await response.json())["ticket"]
                 socket = await client.ws_connect("/v1/voice/local")

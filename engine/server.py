@@ -1,6 +1,7 @@
 """Private lab UI, isolated accounts and versioned WebSocket transport."""
 
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -8,14 +9,53 @@ import secrets
 import sqlite3
 import time
 from collections import Counter, defaultdict, deque
+from dataclasses import dataclass
 from pathlib import Path
 from aiohttp import web, WSMsgType
+from .host import VoiceHost
 from .providers import Providers
 from .session import Session, settings
 from .tts import voices
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = re.compile(r"[a-zA-Z0-9_-]{1,80}")
+
+
+@dataclass(frozen=True)
+class Ticket:
+    account: str
+    bot: str
+    expires: float
+    mode: str | None
+    direct: bool
+    preview_digest: bytes | None
+
+    @classmethod
+    def issue(cls, account, bot, now, body):
+        mode = body.get("mode")
+        # Older studio clients did not specify a mode. The strict deployment
+        # setting disables this compatibility path before accepting clients.
+        if ("mode" in body or os.getenv("VOICE_REQUIRE_SCOPE") != "0") and mode not in (
+            "call",
+            "preview",
+            "dictation",
+        ):
+            raise web.HTTPBadRequest()
+        direct = body.get("direct", False)
+        if type(direct) is not bool or (direct and mode != "call"):
+            raise web.HTTPBadRequest()
+        digest = None
+        if "text" in body:
+            text = body["text"]
+            if (
+                mode != "preview"
+                or not isinstance(text, str)
+                or not text.strip()
+                or len(text) > 360
+            ):
+                raise web.HTTPBadRequest()
+            digest = hashlib.sha256(text.encode("utf-8")).digest()
+        return cls(account, bot, now + 30, mode, direct, digest)
 
 
 class State:
@@ -86,7 +126,7 @@ class State:
             )
 
 
-def app_for(keys=None, db=None, providers=None):
+def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None):
     s = State(
         keys if keys is not None else json.loads(os.getenv("VOICE_KEYS_JSON", "{}")),
         db or os.getenv("VOICE_DB", "data/voices.db"),
@@ -106,13 +146,16 @@ def app_for(keys=None, db=None, providers=None):
     app = web.Application(client_max_size=8192, middlewares=[guard])
 
     async def headers(r, res):
+        # A link for listening on a shared device can prohibit mic access more
+        # strictly than the default. Keep the actual loopback origin unchanged.
+        microphone = "()" if r.query.get("noMic") == "1" else "(self)"
         res.headers.update(
             {
                 "Cache-Control": "no-store",
                 "X-Content-Type-Options": "nosniff",
                 "Referrer-Policy": "no-referrer",
                 "Content-Security-Policy": "default-src 'self'; connect-src 'self'; worker-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
-                "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
+                "Permissions-Policy": f"microphone={microphone}, camera=(), geolocation=()",
             }
         )
 
@@ -126,22 +169,34 @@ def app_for(keys=None, db=None, providers=None):
         bot = body.get("botId")
         if not NAME.fullmatch(bot):
             raise web.HTTPBadRequest()
+        if host is not None and (
+            "mode" not in body
+            or body.get("direct")
+            or host.allows(account, bot) is not True
+        ):
+            raise web.HTTPForbidden()
+        now = time.monotonic()
+        grant = Ticket.issue(account, bot, now, body)
         if not s.permit(account, "ticket"):
             raise web.HTTPTooManyRequests()
-        now = time.monotonic()
-        s.tickets = {k: v for k, v in s.tickets.items() if v[2] > now}
+        s.tickets = {k: v for k, v in s.tickets.items() if v.expires > now}
         ticket = secrets.token_urlsafe(32)
-        s.tickets[ticket] = (account, bot, now + 30)
+        s.tickets[ticket] = grant
         return web.json_response(
             dict(account=account, ticket=ticket, preferences=s.prefs(account, bot))
         )
 
     async def prefs(r):
-        return web.json_response(s.prefs(s.account(r), r.match_info["bot"]))
+        account, bot = s.account(r), r.match_info["bot"]
+        if not NAME.fullmatch(bot):
+            raise web.HTTPBadRequest()
+        if host is not None and host.allows(account, bot) is not True:
+            raise web.HTTPForbidden()
+        return web.json_response(s.prefs(account, bot))
 
     async def delete(r):
         a = s.account(r)
-        s.tickets = {k: v for k, v in s.tickets.items() if v[0] != a}
+        s.tickets = {k: v for k, v in s.tickets.items() if v.account != a}
         with s.db:
             s.db.execute("DELETE FROM prefs WHERE account=?", (a,))
         active = list(s.clients[a])
@@ -156,8 +211,8 @@ def app_for(keys=None, db=None, providers=None):
             dict(
                 voices=voices(),
                 stt=s.providers.stt,
-                llm=s.providers.llm,
-                direct=bool(getattr(s.providers, "direct_url", None)),
+                llm="host" if host is not None else s.providers.llm,
+                direct=host is None and bool(getattr(s.providers, "direct_url", None)),
             )
         )
 
@@ -188,18 +243,27 @@ def app_for(keys=None, db=None, providers=None):
             ):
                 raise ValueError("hello")
             item = s.tickets.pop(hello.get("ticket"), None)
-            if not item or item[1] != bot or item[2] <= time.monotonic():
+            if not item or item.bot != bot or item.expires <= time.monotonic():
                 await ws.close(code=4401)
                 return ws
-            a = item[0]
+            mode = hello.get("mode", "call")
+            direct = hello.get("direct", False)
+            if item.mode is not None and (
+                item.mode != mode or direct is not item.direct
+            ):
+                await ws.close(code=4403)
+                return ws
+            preview_used = False
+            a = item.account
+            if host is not None and host.allows(a, bot) is not True:
+                await ws.close(code=4403)
+                return ws
             if len(s.clients[a]) >= 2:
                 await ws.close(code=4429)
                 return ws
-            mode = hello.get("mode", "call")
             if mode not in ("dictation", "call", "preview"):
                 raise ValueError("mode")
             opts = settings(hello, s.prefs(a, bot))
-            direct = hello.get("direct", False)
             if type(direct) is not bool or (
                 direct
                 and (
@@ -221,7 +285,7 @@ def app_for(keys=None, db=None, providers=None):
                 return ws
             if mode != "preview" and not direct:
                 s.save(a, bot, opts)
-            call = Session(ws, s, a, bot, mode, opts, direct=direct)
+            call = Session(ws, s, a, bot, mode, opts, direct=direct, host=host)
             s.clients[a].add(call)
             s.counts[a]["sessions"] += 1
             await call.ready()
@@ -235,6 +299,9 @@ def app_for(keys=None, db=None, providers=None):
                         3600 - (time.monotonic() - start), 3600 if call.muted else 45
                     )
                 )
+                if host is not None and host.allows(a, bot) is not True:
+                    await ws.close(code=4403)
+                    break
                 now = time.monotonic()
                 if now - second >= 1:
                     n = size = controls = 0
@@ -262,6 +329,19 @@ def app_for(keys=None, db=None, providers=None):
                         raise ValueError("json")
                     if msg.get("type") == "bye":
                         break
+                    if msg.get("type") == "preview" and item.preview_digest is not None:
+                        text = msg.get("text")
+                        if (
+                            preview_used
+                            or not isinstance(text, str)
+                            or not secrets.compare_digest(
+                                hashlib.sha256(text.encode("utf-8")).digest(),
+                                item.preview_digest,
+                            )
+                        ):
+                            await ws.close(code=4403)
+                            break
+                        preview_used = True
                     if msg.get("type") == "mute":
                         last_audio = now
                     await call.receive(msg)

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { VoiceClient } from '../sdk/voice.mjs';
+import { agentResults } from '../sdk/agent-results.mjs';
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const mockAudio = () => ({ duration:.2, length:9600, numberOfChannels:1,
@@ -279,4 +280,114 @@ test('un ticket fourni par l’hôte ne confère aucune identité issue du WebSo
   sockets[0].message({type:'ready',account:'untrusted'});
   await handshake;
   assert.equal(events.at(-1).account,undefined);
+});
+
+test('la demande de ticket v1 et le hello décrivent le même mode',async t=>{
+  for (const mode of ['call','preview','dictation']) {
+    await t.test(mode,async t=>{
+      const {connect,requests,sent}=setup(t,{mode});
+      await connect();
+      assert.deepEqual(JSON.parse(requests[0].opts.body),{botId:'bot',consent:true,mode});
+      assert.equal(sent[0].mode,mode);
+      assert.ok(!('direct' in sent[0]));
+    });
+  }
+});
+
+test('la demande de ticket déléguée inclut le mode direct',async t=>{
+  let received;
+  const {connect,requests,sent}=setup(t,{direct:true,lang:'en',
+    getTicket:async body=>{received=body;return 'once';}});
+  await connect();
+  assert.deepEqual(received,{botId:'bot',mode:'call',direct:true,consent:true});
+  assert.equal(requests.length,0);
+  assert.equal(sent[0].direct,true);
+});
+
+test('un ready d’un autre mode ne déclenche pas la capture',async t=>{
+  const {client,sockets,events,work}=setup(t,{mode:'dictation'});
+  const handshake=client.start();
+  await tick();
+  sockets[0].message({type:'ready',mode:'call'});
+  await assert.rejects(handshake);
+  assert.ok(!events.some(e=>e.type==='ready'));
+  assert.ok(!work.some(e=>e.op==='record' && e.capture));
+});
+
+test('le rendu natif atteste seulement la file reçue et tient compte du prochain en-tête',async t=>{
+  const {client,sockets,events,work,block,render}=setup(t,{native:true});
+  const handshake=client.start();
+  await tick();
+  const ws=sockets[0];
+  ws.message({type:'ready',callId:'abc',account:'foreign',botId:'foreign',native:false});
+  assert.deepEqual(await handshake,{type:'ready',callId:'abc',account:undefined,botId:'bot',native:true,mode:'call'});
+  ws.message({type:'outputPending',id:55});
+  ws.message({type:'played',id:55,queueEmpty:true});
+  block(1);
+  await tick();
+  ws.message({type:'audio',id:2,mime:'audio/wav'});
+  render(work.at(-1).playback,1);
+  assert.equal(events.find(e=>e.type==='played').queueEmpty,false);
+  assert.deepEqual(events.filter(e=>e.type==='outputPending').map(e=>e.id),[1,2]);
+  const decode=Promise.withResolvers();
+  client.ctx.decodeAudioData=()=>decode.promise;
+  ws.message(new ArrayBuffer(320));
+  await tick();
+  assert.equal(events.filter(e=>e.type==='played').length,1);
+  decode.resolve(mockAudio());
+  await tick();
+  render(work.at(-1).playback,2);
+  assert.equal(events.filter(e=>e.type==='played').at(-1).queueEmpty,true);
+  assert.ok(!events.some(e=>e.type==='drained'));
+});
+
+test('liaison native complète, interruption pendant le décodage et reprise sans notification tardive',async t=>{
+  const account='host', botId='bot', callId='live';
+  const display=[], ordinary=[];
+  const sink=agentResults({account,botId,quietMs:0,onResult:e=>ordinary.push(e),
+    onNativeVisual:e=>display.push(e)});
+  t.after(()=>sink.close());
+  const {client,sockets,microphone,work,block,render}=setup(t,{native:true,onEvent:sink.observe});
+  const handshake=client.start();
+  await tick();
+  const ws=sockets[0];
+  ws.message({type:'ready',callId});
+  await handshake;
+  const scope={account,botId,callId};
+  assert.equal(sink.attach({...scope,id:'early'},'privé'),false);
+  microphone();
+  ws.message({type:'vad',speaking:true});
+  assert.ok(sink.attach({...scope,id:'first'},'annulé'));
+  ws.message({type:'vad',speaking:false});
+  ws.message({type:'final',text:'bonjour'});
+  const delayed=Promise.withResolvers();
+  client.ctx.decodeAudioData=()=>delayed.promise;
+  block(1);
+  await tick();
+  ws.message({type:'barge_in'});
+  delayed.resolve(mockAudio());
+  await tick();
+  render(0,1);
+  assert.equal(display.length,0);
+  ws.message({type:'vad',speaking:true});
+  assert.ok(sink.attach({...scope,id:'second'},'à afficher'));
+  ws.message({type:'vad',speaking:false});
+  ws.message({type:'final',text:'nouvelle demande'});
+  block(2);
+  await tick();
+  assert.equal(display.length,0);
+  render(work.at(-1).playback,2);
+  assert.deepEqual(display,[{...scope,id:'second',text:'à afficher',evidence:'localQueueEmpty'}]);
+  assert.deepEqual(ordinary,[]);
+});
+
+test('refus confirmé par le navigateur malgré une erreur de capture générique', async t => {
+  const {client,requests} = setup(t);
+  navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Unavailable','NotSupportedError'); };
+  navigator.permissions = { query: async ({name}) => {
+    assert.equal(name,'microphone');
+    return {state:'denied'};
+  }};
+  await assert.rejects(client.start(), {code:'permission'});
+  assert.equal(requests.length,0);
 });

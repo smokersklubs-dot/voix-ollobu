@@ -8,13 +8,22 @@ Utiliser la même origine pour la page et le socket. Les données JSON sont en U
 |---|---|---|
 | `GET /healthz` | Locale | État du processus et version |
 | `GET /v1/voices` | Locale | `voices[]`, `stt`, `llm`, `direct`. Une voix disponible indique un moteur détecté ou configuré. Seule une préécoute aboutie prouve une synthèse |
-| `POST /v1/tickets` | Clé et consentement | Entrée `{"botId":"demo","consent":true}`. Sortie `{ticket,account,preferences}`. Durée de 30 secondes, une utilisation |
+| `POST /v1/tickets` | Clé et consentement | Entrée `{"botId":"demo","consent":true,"mode":"call"}`. Sortie `{ticket,account,preferences}`. Durée de 30 secondes, une utilisation |
 | `GET /v1/me/{botId}` | Clé | Réglages du compte et du compagnon, ou objet vide |
 | `DELETE /v1/me` | Clé | Effacement des préférences du compte, invalidation de ses tickets et fermeture des sessions. La clé de configuration subsiste |
 | `GET /v1/metrics` | Clé | Connexions courantes et compteurs du compte depuis le lancement, sans contenu vocal |
 | `GET /v1/voice/{botId}` | Ticket dans le premier message | Passage en WebSocket, texte JSON et binaires audio |
 
 Les erreurs HTTP 400, 401, 403 et 429 signalent respectivement un format invalide, une clé absente ou invalide, un consentement ou une origine refusés, et un dépassement de quota. L’identifiant du compagnon tient sur 1 à 80 caractères ASCII alphanumériques, tirets et tirets bas. Le studio ne résout jamais cet identifiant en agent réel.
+
+### Portée des tickets
+
+L’application hôte authentifie la personne et contrôle ses droits avant de demander un ticket au moteur. Le navigateur ou Unity reçoit uniquement la valeur de `ticket`. Une nouvelle émission est nécessaire après une reconnexion. La clé de service donne accès aux fonctions de gestion du compte et reste sur le serveur.
+
+- `mode` lie la session à `call`, `dictation` ou `preview`. Pour le mode expérimental d’audio direct, autoriser aussi `direct: true` à l’émission. Le client ne peut pas changer ces choix dans son message d’ouverture. Un désaccord ferme le socket avec 4403 et consomme le ticket.
+- Un ticket `preview` peut aussi fixer un `text` non vide de 360 caractères au plus. Le serveur compare le condensat du texte UTF-8 exact, espaces compris. La première demande autorisée épuise ce droit. Une substitution ou une répétition ferme le socket avec 4403. Les paramètres de timbre et de style restent réglables. Filtrer les voix par contrat dans la passerelle si nécessaire.
+- Le mode est obligatoire par défaut, y compris dans Compose et `scripts.studio`. Seule une instance démarrée avec `VOICE_REQUIRE_SCOPE=0` et sans hôte accepte aussi les anciens tickets locaux sans mode, plus permissifs. Réserver cette compatibilité aux essais. Un hôte de lecture connecté exige toujours le mode et interdit l’audio direct.
+- L’[exemple de consultation](clients.md) utilise `llm="host"`. Seul le tour définitif ordinaire de l’appel appelle `VoiceHost.read`. Aucun droit d’écriture n’est associé à ce ticket. La métrique `hostMs` est le temps cumulé depuis la décision de fin de tour à la réception de la réponse applicative. En cas d’échec, `call.hostFailed` ou `call.timeout` ne révèlent pas les détails internes.
 
 ### Ouverture
 

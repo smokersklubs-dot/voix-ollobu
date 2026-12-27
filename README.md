@@ -4,6 +4,18 @@ Moteur vocal local et studio de qualification. Version de test pour essais sur C
 
 **Dans Ollobu, conserver le circuit d’appel de l’application.** Le serveur existant utilise directement les points d’inférence Whisper et Kokoro. Le studio sert à tester les moteurs sans ouvrir une seconde conversation dans l’application. Les agents, permissions, budgets, approbations et historiques d’Ollobu restent chez Ollobu.
 
+## Intégration dans une application cliente
+
+Le [parcours de suivi de commande](docs/clients.md) connecte le moteur à une application SQLite de démonstration. Deux comptes posent la même question au même bot et reçoivent chacun leur propre réponse vocale. Les tickets sont liés au mode par défaut. Les clients qui utilisent directement la route `POST /v1/tickets` doivent désormais préciser `mode`. Le SDK fourni le transmet.
+
+| Objectif | Point de départ |
+|---|---|
+| Comparer les capacités des assistants | [Muse, Grok Bot, ChatGPT et les dots, Claude, Gemini, ElevenLabs et variantes](docs/comparatif.md) |
+| Étudier la distribution et les intégrations | [Composants GitHub, WebRTC, SIP, actions et droits](docs/outils.md) |
+| Tester une application cliente | [Exemple de consultation et mesures sur un et deux comptes](docs/clients.md) |
+| Préécouter depuis Unity | [Exemple C# et limites de qualification](docs/unity.md) |
+| Vérifier la dernière révision | [Essais après publication de la V3](docs/qualification-clients.md) |
+
 ## Première ouverture
 
 Pour installer cette version depuis GitHub, récupérer la branche de revue puis suivre [le démarrage avec Docker](#essayer-sur-un-poste-avec-docker) ou [la procédure Linux](#installation-locale-vérifiable-sans-docker).
@@ -38,7 +50,7 @@ docker compose config --quiet
 docker compose up --build
 ```
 
-Ouvrir [le studio local](http://127.0.0.1:8765). Retrouver la valeur du compte `studio` dans le fichier local `.env` et coller uniquement la valeur de sa clé dans le studio. Garder cette clé privée. Utiliser un identifiant de compagnon de test comme `demo`. L’initialisation refuse d’écraser un compte existant. La compilation de llama.cpp peut prendre plusieurs minutes. Les modèles sont préchargés au démarrage. La recette détaillée ci-dessous a été exécutée directement sous Linux, la configuration Compose a été validée séparément.
+Ouvrir [le studio local](http://127.0.0.1:8765) ou [la page qui interdit le microphone](http://127.0.0.1:8765/?noMic=1) pour une écoute A/B sans capture. Retrouver la valeur du compte `studio` dans le fichier local `.env` et coller uniquement la valeur de sa clé dans le studio. Garder cette clé privée. Utiliser un identifiant de compagnon de test comme `demo`. L’initialisation refuse d’écraser un compte existant. La compilation de llama.cpp peut prendre plusieurs minutes. Les modèles sont préchargés au démarrage. La recette détaillée ci-dessous a été exécutée directement sous Linux, la configuration Compose a été validée séparément.
 
 1. Cocher l’autorisation. Dans **Écoute A/B**, essayer Siwis et Nacre sur le même texte, puis Heart et Michael en anglais. Le micro reste fermé en préécoute.
 2. Dans **Conversation**, autoriser le micro, attendre la confirmation de réception, demander « Quelle est la capitale de la France ? » et parler pendant la réponse. Vérifier l’arrêt du premier tour et l’absence de légende tardive. Commencer au casque.
