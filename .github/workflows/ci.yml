@@ -1,25 +1,58 @@
 name: Contrôles voix
+
 on:
+  push:
+    branches:
+      - codex/voix-v6-13-22
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: voix-pr4-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
+    if: github.ref == 'refs/heads/codex/voix-v6-13-22' && github.event.deleted != true
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-      - run: sudo apt-get update && sudo apt-get install --no-install-recommends -y ffmpeg libseccomp2 jq
-      - run: python -m pip install -c constraints-linux.txt -r requirements.txt
-      - run: python -W error -m unittest discover -v
-      - run: node --test tests/sdk*.mjs
-      - run: VOICE_KEYS_JSON='{}' docker compose config --quiet
-      - run: docker build --target studio -t voix-studio:test .
+          package-manager-cache: false
+      - name: Dépendances du studio
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg libseccomp2 jq
+          python -m pip install -c constraints-linux.txt -r requirements.txt
+          python -m pip check
+      - name: Moteur et API
+        run: python -W error -m unittest discover -v
+      - name: SDK et lecteur
+        run: node --test tests/sdk*.mjs
+      - name: Configurations Docker Compose
+        run: |
+          VOICE_KEYS_JSON='{}' docker compose config --quiet
+          docker compose -f docker-compose.cpu.yml config --quiet
+      - name: Construction et inspection du studio hors réseau
+        run: |
+          docker build --target studio -t voix-studio:test .
+          docker run --rm --network none --read-only --cap-drop=ALL voix-studio:test \
+            python -c 'from engine.server import ROOT; assert all((ROOT / path).is_file() for path in ("demo/index.html", "demo/telephone.mjs", "sdk/audio-worklet.mjs", "sdk/voice.mjs"))'
+      - name: Appel local avec micro synthétique et rendu Chromium
+        run: |
+          python -m pip install -c constraints-linux.txt playwright==1.62.0
+          python -m playwright install --with-deps --only-shell chromium
+          python -m tests.browser_call_trace
