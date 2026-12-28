@@ -47,6 +47,8 @@ La formule : **oreilles + cerveau + voix + faible latence = conversation**.
   observations, corrections, propositions validées par Bernard
 - `vocabulaire.py` : vocabulaire packaging France-Chine branché aux
   oreilles Whisper et aux prononciations de la voix, niveau 2
+- `reglage_fin.py` et `NIVEAU3_REGLAGE_FIN.md` : niveau 3 préparé,
+  phrases validées par langue, mesures avant/après, retour arrière
 - `test_moteur_vocal.py` : tests automatiques
 
 ## Essayer

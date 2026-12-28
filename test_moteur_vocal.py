@@ -88,4 +88,25 @@ assert prononciations_voix("fr")["Dupont"] == "du-pon"
 assert "o-lo-bu" in preparer_texte_voix("Bienvenue chez Ollobu")
 assert "fr" in decrire_vocabulaire() and "zh" in decrire_vocabulaire()
 
+from reglage_fin import JeuDePhrases, taux_erreur_mots, decision_mise_en_production
+assert taux_erreur_mots("commande dupont prête", "commande dupont prête") == 0.0
+assert taux_erreur_mots("commande dupont prête", "commande du pont prête") > 0
+_jeu = JeuDePhrases(_os.path.join(tempfile.mkdtemp(), "phrases.json"))
+_phrase, _etat = _jeu.ajouter("fr", "Cinq cents boîtes avec dorure.")
+assert _phrase is None and "Accord" in _etat
+for _i in range(10):
+    _jeu.ajouter("fr", f"Phrase packaging numéro {_i}.", accord=True)
+_entrainement, _test = _jeu.separer("fr")
+assert len(_entrainement) + len(_test) == 10 and _test
+_plan = _jeu.plan_langue("fr")
+assert _plan["phrases"] == 10 and _plan["pret"] is False
+_ok, _raison = decision_mise_en_production(
+    {"taux_erreur": 0.12, "latence": 0.9},
+    {"taux_erreur": 0.05, "latence": 0.8})
+assert _ok is True
+_ok2, _ = decision_mise_en_production(
+    {"taux_erreur": 0.05, "latence": 0.8},
+    {"taux_erreur": 0.09, "latence": 0.7})
+assert _ok2 is False
+
 print("Tous les tests du moteur vocal passent.")
