@@ -1,5 +1,7 @@
 # Catalogue et écoute
 
+[Inventaire par langue, 66 essais et pistes de voix libres](consolidation/langues.md) · [Niveaux des 15 voix Kitten](consolidation/niveaux.md)
+
 Le catalogue JSON est exposé par `GET /v1/voices`. Chaque entrée contient un identifiant stable, un nom, une langue, un timbre, un fournisseur, une licence et le champ `available`. Ce champ indique la détection d’un moteur ou la configuration d’une adresse privée. Seule une préécoute confirme que le moteur peut servir cette voix. Les identifiants Kokoro reprennent ceux de `server/src/voice/kokoro.ts` dans Ollobu.
 
 | Identifiants | Langue et rendu | Conditions |

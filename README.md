@@ -2,7 +2,13 @@
 
 [Rapport V8](docs/v8/qualification.md) · [Test iPhone et Samsung](docs/v8/mobile.md) · [Écoute comparative](docs/v8/intonation.md) · [Synchronisation des lèvres](docs/v8/visemes.md) · [Contrôles GitHub](docs/v8/ci.md)
 
-**Six démarrages sous 800 ms sur les seize tours de référence.** Le délai médian de rendu passe de 1 295 à 966 ms. Sur les douze réponses générées par Qwen, quatre passent sous ce seuil et la médiane vaut 1 115,5 ms. Deux outils locaux traitent le calcul et les langues officielles. Deux tours ont demandé une précision. Le seuil en conversation libre et les essais sur appareils physiques restent ouverts.
+## V4 à V6 consolidées sur la V8
+
+[État de l’intégration et limites](docs/consolidation/qualification.md) · [Langues, voix libres et écoute hors ligne](docs/consolidation/langues.md) · [SDK privé](docs/consolidation/sdk.md) · [Apprentissage en entreprise](docs/consolidation/apprentissage.md) · [Réglage des niveaux](docs/consolidation/niveaux.md)
+
+**Trois langues au studio et quatre langues supplémentaires en essai sur l’API privée.** Le banc a produit 66 extraits, dont deux mélanges. Whisper a retrouvé le texte de 53 extraits après normalisation. Une phrase par langue ne suffit pas à qualifier des appels clients.
+
+**Objectif de 800 ms encore ouvert.** Sur les 16 tours de référence, dernier relevé à 920,5 ms de médiane et 3 départs sous 800 ms. Le relevé V8 précédent donnait 966 ms et 6 départs sous le seuil. Sur les 12 réponses Qwen de la nouvelle passe, la médiane vaut 1 105,5 ms. Les essais iPhone et Samsung sur matériel restent à faire.
 
 Après [installation locale](#installation-locale-vérifiable-sans-docker) et ajout du pack Pico, ouvrir le studio sur le poste de test. Choisir **Appel**, **Français** et Amélie ou Théo. La ligne **Du micro à la voix rendue** inclut la détection du silence. Le profil rapide est facultatif. Pour un téléphone, suivre le [guide du banc HTTPS](docs/v8/mobile.md).
 

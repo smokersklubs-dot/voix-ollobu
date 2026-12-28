@@ -1,5 +1,8 @@
 # Contrat HTTP et WebSocket v1
 
+[SDK Web privé et révocation du compte](consolidation/sdk.md) · [Droits de décision du carnet](consolidation/apprentissage.md) · [Langues supplémentaires de l’inférence privée](consolidation/langues.md)
+
+
 [API du bureau de commandes, consentement, permissions et quotas](v6/entreprises.md)
 
 ## Studio sur la boucle locale

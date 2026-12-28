@@ -10,7 +10,7 @@ header,.row,.toolbar{justify-content:space-between}header{padding:24px 0;border-
 .brand{font-size:26px;letter-spacing:-1.6px;font-weight:800;display:flex;align-items:center;gap:9px}
 small,.eyebrow,time{font-size:12px;letter-spacing:.03em}small{color:#546b64}.eyebrow{font-weight:750;text-transform:uppercase;letter-spacing:.13em}
 .dot{width:7px;height:7px;border-radius:100%;display:inline-block;background:#239b76;margin-right:6px}
-h1,h2,p{margin:0}h1{font-size:clamp(32px,5vw,47px);letter-spacing:-.05em;line-height:1.15;margin:28px 0 7px}h2{font-size:23px;letter-spacing:-.04em}
+h1,h2,p{margin:0}a{color:#196755;text-underline-offset:3px;font-weight:650;font-size:14px}#world{scroll-margin-top:16px}h1{font-size:clamp(32px,5vw,47px);letter-spacing:-.05em;line-height:1.15;margin:28px 0 7px}h2{font-size:23px;letter-spacing:-.04em}
 .sub{color:#4b645e;font-size:15px;margin-bottom:24px}button{border:none;background:none;cursor:pointer;font:inherit;color:inherit;padding:0;touch-action:manipulation}
 button:focus-visible{outline:3px solid #eb824e;outline-offset:3px}button:disabled{opacity:.5;cursor:default}
 .player{background:#113832;color:#f9fff8;padding:26px 32px;border-radius:26px}
@@ -44,11 +44,11 @@ h1{margin-top:20px}.player{padding:18px 16px;border-radius:20px}.player .row{ali
 #listen{background:#113832;color:#fff}#gain{max-width:100%}#gain button{min-height:40px}
 @media(max-width:570px){#gain button{padding:7px 10px}#world{padding:14px}#compare select{width:100%}}
 </style></head>
-<body><main>
+<body><main id="top">
 <header><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#133b33"/><path d="M8 16v5m5-10v14m5-18v22m5-17v12m5-9v6" stroke="#cefc95" stroke-width="3" stroke-linecap="round"/></svg>Ollobu</div>
 <small><span class="dot"></span>Écoute hors ligne</small></header>
 <h1>Studio des voix</h1>
-<p class="sub">Comparez 15 voix françaises sur les mêmes phrases. Gardez vos préférées pour votre compagnon.</p>
+<p class="sub">Comparez 15 voix françaises sur les mêmes phrases. Gardez vos préférées pour votre compagnon. <a id="jump" href="#world" hidden>Écouter les autres langues ↓</a></p>
 <section class="player" aria-label="Lecteur">
 <div class="row"><span id="who" class="eyebrow" aria-live="polite"></span>
 <div class="options" id="phrase" role="group" aria-label="Phrase"><button data-set="pause">Question</button><button data-set="atelier">Livraison</button></div></div>
@@ -69,7 +69,7 @@ h1{margin-top:20px}.player{padding:18px 16px;border-radius:20px}.player .row{ali
 <div id="compare"><select id="lang" aria-label="Langue du test"></select><select id="speaker" aria-label="Voix du test"></select><button class="soft" id="listen">Écouter</button></div>
 <small>Texte à lire</small><p id="target" dir="auto"></p>
 <small>Transcription automatique</small><p id="heard" dir="auto"></p>
-<small id="match"></small></section>
+<small id="match"></small><p style="margin-bottom:0"><a href="#top">↑ Retour aux voix françaises</a></p></section>
 <section id="ref" hidden><h2>Vos références V2</h2><p>Les extraits d’origine utilisent un autre texte. Comparez les timbres à l’oreille.</p><div class="filters" id="older"></div></section>
 <footer>Voix synthétiques KittenTTS 2 et Kokoro · Aucun accès au micro. La sélection reste en mémoire jusqu’à la fermeture de cette page. L’export JSON contient uniquement les noms, identifiants et réglages choisis.</footer>
 <audio id="sound" preload="metadata"></audio></main>
@@ -156,7 +156,7 @@ for(const name of Object.keys(reference)){
 }
 if(world.length){
   const names={fr:'Français',en:'Anglais',zh:'Mandarin',es:'Espagnol',it:'Italien',pt:'Portugais du Brésil',hi:'Hindi'};
-  $('world').hidden=false;
+  $('world').hidden=false;$('jump').hidden=false;
   for(const [key,name] of Object.entries(names)){
     const count=world.filter(r=>r.lang===key).length;
     if(count)$('lang').add(new Option(name+' · '+count,key));
@@ -167,7 +167,8 @@ if(world.length){
     const row=world[Number($('speaker').value)];
     $('target').textContent=row.phrase;$('heard').textContent=row.heard||'Aucune transcription';
     for(const id of ['target','heard'])$(id).lang=row.lang;
-    $('match').textContent=row.exact?'Texte identique après normalisation.':'Différence détectée. Vérifiez la prononciation et la transcription.';
+    const traditional=row.lang==='zh'&&row.phrase==='你好，你的订单已经准备好了。'&&row.heard.replace(/[，,。\s]/g,'')==='你好你的訂單已經準備好了';
+    $('match').textContent=row.exact?'Texte identique après normalisation.':traditional?'Même phrase en caractères traditionnels. Le comptage strict distingue les deux écritures.':'Différence détectée. Vérifiez la prononciation et la transcription.';
   };
   $('lang').onchange=()=>{
     $('speaker').replaceChildren();

@@ -54,6 +54,8 @@ jobs:
         run: |
           python -m scripts.voice_coverage > "$RUNNER_TEMP/catalogue.json"
           diff -u docs/consolidation/catalogue.json "$RUNNER_TEMP/catalogue.json"
+          python -m scripts.score_v8 docs/v7/conversation.json docs/consolidation/conversation.json > "$RUNNER_TEMP/consolidation.json"
+          diff -u docs/consolidation/bilan.json "$RUNNER_TEMP/consolidation.json"
       - name: SDK et lecteur
         run: node --test tests/sdk*.mjs
       - name: Configurations Docker Compose
