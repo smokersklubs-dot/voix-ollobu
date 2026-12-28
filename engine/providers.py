@@ -235,7 +235,19 @@ class Providers:
         elif world.supports(lang):
             # The language and the tone come exclusively from enumerated profiles.
             tone = style if style in ("calm", "warm", "lively") else "neutral"
-            system = f"Answer only in {world.LANGS[lang][1]}. Speak in one short, {tone} sentence. No markdown. No tools. Never claim to perform an action. /no_think"
+            # Keep the original instruction unless a target-language directive
+            # has also been checked in a full SDK turn. A generic extra clause
+            # caused the small model to invent words in the Spanish replay.
+            language = world.LANGS[lang][1]
+            direction = (
+                "Gib eine konkrete Antwort auf Deutsch. Wiederhole die Frage nicht. Speak only in German, in"
+                if lang == "de"
+                else f"Answer only in {language}. Speak in"
+            )
+            system = (
+                f"{direction} one short, {tone} sentence. "
+                "No markdown. No tools. Never claim to perform an action. /no_think"
+            )
         else:
             raise ValueError("Langue indisponible")
         if (

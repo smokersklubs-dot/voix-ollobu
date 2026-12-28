@@ -1,4 +1,14 @@
-# Voix-Ollobu · V8 en qualification
+# Voix Ollobu · V9 à V14 en qualification
+
+[Installation des voix et résultats](docs/v9/qualification.md) · [Délais](docs/v11/qualification.md) · [Adaptateur Ollobu](docs/v12/integration-mobile.md) · [iPhone et Samsung](docs/v13/mobile.md) · [Usage par entreprise](docs/v14/commerce.md)
+
+**Pilote privé sur CPU.** Le studio propose 32 langues en option. Les essais de synthèse ont produit 182 extraits. L’audit distingue 147 profils natifs de Kokoro et Kitten dans 14 langues, quatre mélanges et dix préréglages Supertonic. Aucun de ces nombres ne garantit un nombre de personnes distinctes ou des droits de revente. Les licences et les instructions de téléchargement sont dans le [guide des packs](docs/v9/qualification.md#activation-locale-et-licences).
+
+**Limites actuelles.** Sur 32 phrases synthétiques, Whisper a rendu 32 brouillons dont 20 identiques après normalisation. La consultation rapide d’une commande passe sous 800 ms dans deux essais. La conversation libre reste au-dessus de la cible. Les profils mobiles de Chromium ne remplacent pas la recette sur téléphones physiques.
+
+Le studio, le SDK et les routes Ollobu existants conservent leurs contrats. Les packs supplémentaires et les forfaits sont désactivés par défaut. Le worker privé et la page de test doivent rester hors exposition publique.
+
+## Historique V8
 
 [Rapport V8](docs/v8/qualification.md) · [Test iPhone et Samsung](docs/v8/mobile.md) · [Écoute comparative](docs/v8/intonation.md) · [Synchronisation des lèvres](docs/v8/visemes.md) · [Contrôles GitHub](docs/v8/ci.md)
 

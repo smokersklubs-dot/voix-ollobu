@@ -1,0 +1,122 @@
+{
+  "reference": {
+    "all": {
+      "attempts": 16,
+      "confirmed": 16,
+      "below800": 3,
+      "p50Ms": 920.5,
+      "p90Ms": 1750,
+      "maxMs": 2130
+    },
+    "sources": {
+      "llm": {
+        "attempts": 12,
+        "confirmed": 12,
+        "below800": 1,
+        "p50Ms": 1105.5,
+        "p90Ms": 1750,
+        "maxMs": 2130
+      },
+      "arithmetic": {
+        "attempts": 1,
+        "confirmed": 1,
+        "below800": 0,
+        "p50Ms": 830,
+        "p90Ms": 830,
+        "maxMs": 830
+      },
+      "cldr": {
+        "attempts": 1,
+        "confirmed": 1,
+        "below800": 1,
+        "p50Ms": 720,
+        "p90Ms": 720,
+        "maxMs": 720
+      },
+      "clarification": {
+        "attempts": 2,
+        "confirmed": 2,
+        "below800": 1,
+        "p50Ms": 810.0,
+        "p90Ms": 850,
+        "maxMs": 850
+      }
+    },
+    "allMedianIntervals": {
+      "lastInputToFinalMs": 446.0,
+      "finalToFirstClauseMs": 246.0,
+      "firstClauseToOutputMs": 272.5
+    },
+    "llmMedianIntervals": {
+      "lastInputToFinalMs": 446.0,
+      "finalToFirstClauseMs": 356.0,
+      "firstClauseToOutputMs": 283.5
+    },
+    "under800ExcludingClarifications": 2,
+    "missedBeforeFinal": 1,
+    "missedWhileGenerating": 5,
+    "missedWhileRendering": 7
+  },
+  "candidate": {
+    "all": {
+      "attempts": 16,
+      "confirmed": 16,
+      "below800": 3,
+      "p50Ms": 997.0,
+      "p90Ms": 1980,
+      "maxMs": 2258
+    },
+    "sources": {
+      "llm": {
+        "attempts": 12,
+        "confirmed": 12,
+        "below800": 2,
+        "p50Ms": 1176.5,
+        "p90Ms": 1980,
+        "maxMs": 2258
+      },
+      "arithmetic": {
+        "attempts": 1,
+        "confirmed": 1,
+        "below800": 0,
+        "p50Ms": 860,
+        "p90Ms": 860,
+        "maxMs": 860
+      },
+      "cldr": {
+        "attempts": 1,
+        "confirmed": 1,
+        "below800": 1,
+        "p50Ms": 723,
+        "p90Ms": 723,
+        "maxMs": 723
+      },
+      "clarification": {
+        "attempts": 2,
+        "confirmed": 2,
+        "below800": 0,
+        "p50Ms": 1010.0,
+        "p90Ms": 1110,
+        "maxMs": 1110
+      }
+    },
+    "allMedianIntervals": {
+      "lastInputToFinalMs": 491.5,
+      "finalToFirstClauseMs": 338.0,
+      "firstClauseToOutputMs": 240.5
+    },
+    "llmMedianIntervals": {
+      "lastInputToFinalMs": 430.5,
+      "finalToFirstClauseMs": 404.5,
+      "firstClauseToOutputMs": 229.0
+    },
+    "under800ExcludingClarifications": 3,
+    "missedBeforeFinal": 2,
+    "missedWhileGenerating": 6,
+    "missedWhileRendering": 5
+  },
+  "changedTextOrSourceOnCompletePairs": [],
+  "require800Met": false,
+  "physical": false,
+  "semanticsVerified": false
+}

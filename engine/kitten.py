@@ -1,7 +1,7 @@
-"""French, stock KittenTTS 2 profiles. No cloning, networking or runtime downloads.
+"""Local KittenTTS 2 profiles. No cloning, networking or runtime downloads.
 
 Only metadata is needed by the front-end service. Inference runs inside the existing
-serial TTS worker using the installed French phonemizer and an explicit ONNX graph.
+serial TTS worker using the installed phonemizer and an explicit ONNX graph.
 """
 
 import hashlib
@@ -195,7 +195,7 @@ def _groups(ipa, vocab):
 
 
 def _nano_start(samples, first_frames):
-    """Nano can voice the start marker. Cut only in a corroborated quiet valley."""
+    """Nano and multilingual Mini can voice the start marker. Cut only in a corroborated quiet valley."""
     import numpy as np
 
     # The graph predicts 25 ms per frame. Keep the final 50 ms of its start
@@ -208,6 +208,24 @@ def _nano_start(samples, first_frames):
         if np.max(power[i - 2 : i + 1]) < 1e-5 and np.max(power[: i - 2]) > 1e-4:
             return (i - 1) * 600
     return 0
+
+
+def _start_frames(pack, voice, times, ids, samples):
+    # A quiet gap alone might be an intentional pause inside the sentence.
+    # Require a full, consistent graph alignment before considering a trim.
+    if (pack != "nano" and voice not in world.KIT) or times is None:
+        return 0
+    if (
+        times.shape != ids.shape
+        or times.dtype.kind not in "iu"
+        or len(times) < 4
+        or ids[0] != 0
+        or (times <= 0).any()
+        or (times > len(samples) // 600).any()
+        or int(times.sum()) * 600 != len(samples)
+    ):
+        return 0
+    return int(times[0])
 
 
 def _pcm(samples, nano_frames=0, *, with_crop=False):
@@ -283,9 +301,7 @@ def speak(base, text, voice, speed, threads):
         outputs = session.run(["waveform", "durations"], feed)
         samples = outputs[0]
         times = outputs[1] if len(outputs) == 2 else None
-        first = (
-            int(times[0]) if pack == "nano" and times is not None and times.size else 0
-        )
+        first = _start_frames(pack, voice, times, ids[0], samples)
         data, crop = _pcm(samples, first, with_crop=True)
         start = len(pcm) // 2
         for a, b, phone in predict(ids[0], times, symbols, len(samples), data, crop):

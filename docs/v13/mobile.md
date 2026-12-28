@@ -43,3 +43,14 @@ python -m tests.browser_routes
 ```
 
 Les deux derniers tests emploient Playwright et Chromium. Le réglage facultatif `TELEPHONE_MODELS=1` remplace les doublures et Flite par les modèles locaux déjà installés. Il ne remplace ni le micro synthétique ni les profils simulés.
+
+## Rejeu HTTPS avec modèles locaux
+
+Sur la [passe avec modèles locaux](modeles-chromium.json), chaque profil a reçu deux confirmations de capture, une réponse lue et un brouillon. Le cookie a été révoqué à la fin de chaque session. Le moteur de dialogue Qwen était chargé. Une question de référence sur la capitale de la France peut emprunter la voie de réponse locale. La présence du modèle ne prouve donc pas sa participation au tour.
+
+| Profil Chromium | Entrée | Voix | Premier son | Visèmes distincts prédits | Retour au repos |
+| --- | --- | --- | ---: | ---: | --- |
+| iPhone 13, 390 px | Synthétique | Amélie | 1 151 ms | 3 | Oui |
+| Pixel 7, 320 px | Synthétique | Théo | 971 ms | 3 | Oui |
+
+Aucune mesure acoustique. Chromium sous Linux n’exécute pas Safari iOS et le profil Pixel ne représente pas un Samsung physique. Ni la qualité des radios Bluetooth, ni l’annulation d’écho, ni la continuité d’une véritable session native ne se déduisent de ces deux lectures.

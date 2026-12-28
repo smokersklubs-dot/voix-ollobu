@@ -61,3 +61,24 @@ python -m scripts.score_v11 docs/consolidation/conversation.json /tmp/v11.json -
 ```
 
 La dernière commande renvoie le code 2 au moindre échec, délai d’au moins 800 ms ou besoin de clarification. Une réussite ne certifierait toujours pas la qualité du contenu.
+
+## Contre-essais et réglages retenus
+
+Les valeurs ci-dessous viennent de la même liste de 16 questions sous Chromium 158, avec les mêmes empreintes audio et nombres de fils. Chaque série inclut 12 tours générés par Qwen. La charge du poste a varié. Aucune différence entre deux passes ne suffit à démontrer un gain de performance reproductible. Les trois réglages expérimentaux sont désactivés dans la configuration livrée.
+
+| Réglage | Médiane des 16 | P90 | Départs sous 800 ms | Médiane Qwen | Qwen sous 800 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Référence](../consolidation/conversation.json) | 920,5 ms | 1 750 ms | 3 | 1 105,5 ms | 1/12 |
+| [Essai combiné](conversation.json) | 1 066 ms | 1 930 ms | 2 | 1 040,5 ms | 1/12 |
+| [Fin de tour seule](fin-de-tour.json) | 1 070,5 ms | 2 300 ms | 2 | 1 235 ms | 1/12 |
+| [Sans transcription provisoire](sans-partiels.json) | 997 ms | 1 980 ms | 3 | 1 176,5 ms | 2/12 |
+
+[Bilan de la fin de tour seule](bilan-fin-de-tour.json) · [Bilan sans résultats provisoires](bilan-sans-partiels.json). En conservant les réglages CPU du protocole, repartir de `VOICE_WARM_PREFIXES=stock VOICE_QWEN_MMAP=1 VOICE_V11_ENDPOINT=0 VOICE_PARTIALS=1`. Pour le premier contre-essai, passer uniquement `VOICE_V11_ENDPOINT` à 1. Pour le second, revenir aux valeurs de départ et passer uniquement `VOICE_PARTIALS` à 0. Le modèle garde notamment une erreur sur l’auteur des Misérables. Le premier son peut correspondre à un contenu erroné.
+
+### Lecture métier à vocabulaire contrôlé
+
+Sur [deux paires de consultations](commande.json), la question synthétique « Où est ma commande ? » produit un statut de test attendu dans les quatre cas. La lecture courte donne 590 et 510 ms, contre 1 100 et 1 259 ms en parcours normal. Ce test utilise une intention connue, des données fictives et un cache préchauffé. Les quatre consultations restent en dehors des 16 questions de conversation. Elles ne démontrent aucune performance générale.
+
+```sh
+MISSION_TEST=1 STATUS_PAIRS=2 STATUS_REPORT=/tmp/commande.json python -m tests.browser_status
+```
