@@ -10,7 +10,7 @@ from datetime import datetime
 import aiohttp
 
 from .audio import pcm_info, wav
-from .dialogue import instruction
+from .dialogue import instruction, model_turn
 from .glossary import HEADER, prompt
 from .local import local_url
 
@@ -72,6 +72,7 @@ class Transcript(tuple):
         obj.glossary_applied = (
             glossary is not None and reply.get("glossary") == glossary
         )
+        obj.local_draft = reply.get("draft") == "qwen-local-v1"
         obj.timings = {}
         for source, field in (("queueMs", "sttQueueMs"), ("computeMs", "sttComputeMs")):
             value = reply.get(source)
@@ -101,6 +102,14 @@ class Providers:
         self.stt = "whisper.cpp" if self.stt_url else "off"
         self.llm = "local" if self.llm_url else "rules"
         self.model = os.getenv("VOICE_MODEL", "qwen3:0.6b")
+        self.low_latency = (
+            os.getenv("VOICE_LOW_LATENCY") == "1"
+            and self.model == "qwen3:0.6b"
+            and self.stt_url is not None
+            and self.stt_url == self.llm_url
+            and self.stt_url.split("://", 1)[1].rsplit(":", 1)[0]
+            in ("127.0.0.1", "localhost", "[::1]", "models")
+        )
         self.parallel = asyncio.Semaphore(3)
 
     async def audio_answer(self, pcm):
@@ -128,11 +137,20 @@ class Providers:
     supports_short_read = True
 
     async def transcribe(
-        self, pcm, lang, preview=False, *, glossary=None, short_read=False
+        self,
+        pcm,
+        lang,
+        preview=False,
+        *,
+        glossary=None,
+        short_read=False,
+        conversational=False,
     ):
         if not self.stt_url:
             raise RuntimeError("STT unavailable")
         headers = {"X-Ollobu-Partial": "1"} if preview else {}
+        if conversational and self.low_latency and not preview and not glossary:
+            headers["X-Ollobu-Conversation"] = "1"
         if short_read and not preview:
             headers["X-Ollobu-Short-Read"] = "1"
         if prompt(glossary, lang):
@@ -161,6 +179,12 @@ class Providers:
                     if len(buf) > 65536:
                         raise ValueError("STT size")
         result = json.loads(buf)
+        if "X-Ollobu-Conversation" in headers and result.get("refine") is True:
+            # One retry on the regular model. Do not retain the rejected text.
+            candidate = await self.transcribe(pcm, lang)
+            for k, ms in Transcript("", lang, result).timings.items():
+                candidate.timings[k] = round(candidate.timings.get(k, 0) + ms, 1)
+            return candidate
         raw = result["text"]
         guess = result.get("language")
         lang = (
@@ -175,12 +199,25 @@ class Providers:
             glossary=glossary,
         )
 
-    async def answer(self, text, lang, history, *, style="neutral"):
+    async def answer(self, text, lang, history, *, style="neutral", draft=False):
+        if draft and not self.low_latency:
+            raise RuntimeError("Anticipation locale désactivée")
         if not self.llm_url:
             yield simple_reply(text, lang)
             return
+        live = self.low_latency and lang == "fr"
+        if live:
+            text, history = model_turn(text, history)
+            # Keep explanatory questions on the fuller instruction.
+            if re.match(
+                r"^(qui|comment|pourquoi|explique|décris|détaille)\b", text, re.I
+            ):
+                live = False
         messages = [
-            {"role": "system", "content": instruction(lang, style)},
+            {
+                "role": "system",
+                "content": instruction(lang, style, live=live),
+            },
             *history[-6:],
             {"role": "user", "content": text},
         ]
@@ -194,7 +231,7 @@ class Providers:
         )
         async with aiohttp.ClientSession() as client:
             async with client.post(
-                self.llm_url + "/v1/chat/completions",
+                self.llm_url + ("/internal/draft" if draft else "/v1/chat/completions"),
                 json=payload,
                 allow_redirects=False,
                 timeout=aiohttp.ClientTimeout(total=40),
@@ -218,7 +255,34 @@ class Providers:
                 raise RuntimeError("incomplete stream")
 
 
-async def sentences(tokens):
+def onset_cut(buf):
+    # Split once at a spoken clause boundary, never on a quota of words.
+    # Stay away from fragmented URLs, decimals, quotations and negations.
+    if len(buf) < 18 or any(c in buf for c in '"«»/:()[]{}*'):
+        return None
+    for boundary in re.finditer(
+        r" (?=(?:mais|puis|car|avant de|parce que|alors que|afin de|même si|pendant que|grâce à|plutôt que|ce qui|qui|avec|comme) )",
+        buf,
+        re.I,
+    ):
+        clause = buf[: boundary.start()]
+        if (
+            len(clause.split()) >= 4
+            and clause[-1].isalpha()
+            and not re.search(
+                r"\b(ne|sans|pas|ni|aucun|aucune|non|est|un|une|le|la|des|du|de|à|pour|et|ou|en|sur|sont|être|ont|que|très|plus|moins|aussi)$",
+                clause,
+                re.I,
+            )
+            and not re.search(
+                r"\b(?:ne|ni|sans|sauf|jamais|pas|seulement)\b", clause, re.I
+            )
+        ):
+            return boundary.start()
+    return None
+
+
+async def sentences(tokens, *, live=False):
     buf = ""
     length = 0
     async for token in tokens:
@@ -233,9 +297,10 @@ async def sentences(tokens):
                 r"[。！？]|(?<=...)[，；]|[.!?](?=\s)|\n|(?<=.{12})[,，；;](?=\s|[\u3400-\u9fff])",
                 buf,
             )
-            if not m and len(buf) < 200:
+            early = onset_cut(buf) if live and not m and not length else None
+            if not m and not early and len(buf) < 200:
                 break
-            cut = m.end() if m else max(120, buf.rfind(" ", 120, 200))
+            cut = m.end() if m else early or max(120, buf.rfind(" ", 120, 200))
             piece, buf = buf[:cut].strip(), buf[cut:].lstrip()
             if any(c.isalnum() for c in piece):
                 length += len(piece)

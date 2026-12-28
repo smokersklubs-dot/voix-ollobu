@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createCompanionDriver } from '../sdk/companion-driver.mjs';
 import { createDeviceCheck, deviceChecks } from '../sdk/device-check.mjs';
 import { deviceMatrix, validate } from './device-matrix.mjs';
 
@@ -92,5 +93,97 @@ test('les interruptions mesurées distinguent sourdine, commande manuelle acquit
   assert.equal(data.state.confirmedCuts,1);
   assert.equal(data.state.speechCuts,1);
   assert.equal(data.timings.call.manualAckMs.minMs,29);
+  validate(data);
+});
+
+test('activité micro → voix du même tour, seuils RMS inclusifs et fin de lecture confirmée',()=>{
+  const check=createDeviceCheck();
+  const send=(type,props={})=>check.handle({type,turn:5,id:2,...props});
+  const level=(source,level,atMs,props={})=>send('level',{source,level,atMs,...props});
+  send('ready',{mode:'call'});
+  send('vad',{speaking:true});
+  level('input',.4,110);
+  level('input',.008,200.3);
+  level('input',.007,220);
+  send('vad',{speaking:false});
+  level('input',.1,320); // noise after end-of-speech cannot shorten the delay
+  send('final',{atMs:495,serverAtMs:10});
+  send('rendered',{atMs:603,text:'private'});
+  send('signal',{atMs:604,latencyMs:120});
+  level('output',.01,605);
+  level('output',.25,607,{turn:4});
+  level('output',.3,630,{id:1});
+  level('output',.015,728.5,{serverAtMs:1});
+  level('output',.15,765);
+  for (const viseme of ['wide','wide','closed','private']) {
+    check.frame({state:'speaking',evidence:'phoneme',mouthOpen:viseme==='closed'?0:.2,viseme});
+  }
+  send('played');
+  check.frame({state:'listening',evidence:'none',mouthOpen:0,viseme:null});
+  assert.equal(check.report().timings.call.onsetMs,undefined);
+  send('drained',{renderConfirmed:true});
+  const data=check.report();
+  assert.deepEqual(data.timings.call.onsetMs,{count:1,minMs:528,maxMs:528,sumMs:528});
+  assert.equal(data.animation.distinctVisemes,2);
+  assert.equal(data.animation.restAfterPlayback,1);
+  assert.equal(JSON.stringify(data).includes('private'),false);
+  validate(data);
+  const tampered=check.report();
+  tampered.animation.distinctVisemes=9;
+  assert.throws(()=>validate(tampered),TypeError);
+  const misplaced=check.report();
+  misplaced.timings.preview.onsetMs=data.timings.call.onsetMs;
+  assert.throws(()=>validate(misplaced),TypeError);
+  check.reset();
+  assert.deepEqual(check.report(),createDeviceCheck().report());
+});
+
+test('la mesure ne survit ni au bruit de fond seul, ni au changement de tour, ni à une interruption',()=>{
+  for (const stop of ['interrupted','barge_in','error','suspended','muted','status','noise','other','unconfirmed','invalid','preview']) {
+    const check=createDeviceCheck();
+    const send=(type,props={})=>check.handle({type,turn:1,id:2,...props});
+    send('ready',{mode:stop==='preview'?'preview':'call'});
+    send('vad',{speaking:true});
+    send('level',{source:'input',atMs:100,level:stop==='noise' ? .007 : .2});
+    send('vad',{speaking:false});
+    send('rendered');
+    send('level',{source:'output',atMs:stop==='invalid'?90:300,level:.4});
+    if (stop==='other') send('vad',{speaking:true,turn:2});
+    else if (!['unconfirmed','noise','invalid','preview'].includes(stop)) send(stop);
+    send('played');
+    send('drained',{renderConfirmed:stop!=='unconfirmed'});
+    const data=check.report();
+    assert.equal(data.timings.call.onsetMs,undefined,stop);
+    assert.equal(data.timings.preview.onsetMs,undefined,stop);
+    assert.equal(data.animation.restAfterPlayback,0,stop);
+    validate(data);
+  }
+});
+
+test('deux réponses du pilote du studio, agrégats par appel sans conserver de phonème',()=>{
+  const check=createDeviceCheck();
+  const driver=createCompanionDriver({botId:'lab',onFrame:check.frame});
+  const event=e=>{check.handle(e);driver.handle(e);};
+  event({type:'ready',mode:'call'});
+  event({type:'listening'});
+  for (const turn of [1,2]) {
+    const start=turn*2000;
+    const send=(type,props={})=>event({type,turn,id:turn,contextTime:turn,...props});
+    send('vad',{speaking:true});
+    send('level',{atMs:start,source:'input',level:.03});
+    send('vad',{speaking:false});
+    send('rendered');
+    send('level',{atMs:start+400*turn,source:'output',level:.1,predictedPhone:turn===1?'a':'u'});
+    send('played');
+    send('silence');
+    send('drained',{renderConfirmed:true});
+  }
+  driver.dispose();
+  const data=check.report();
+  assert.deepEqual(data.timings.call.onsetMs,{count:2,minMs:400,maxMs:800,sumMs:1200});
+  assert.equal(data.animation.distinctVisemes,2);
+  assert.equal(data.animation.restAfterPlayback,2);
+  assert.equal(data.animation.phoneme,2);
+  assert.equal(data.animation.acoustic,0);
   validate(data);
 });

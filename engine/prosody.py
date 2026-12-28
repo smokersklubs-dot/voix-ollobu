@@ -401,3 +401,161 @@ def contour_for(text, style, hz, speed):
     if style == "neutral" and kind not in {"celebrate", "reassure"}:
         return None
     return FrenchContour(kind, style, hz, speed)
+
+
+def voiced_track(pcm):
+    """Estimate F0 and local periodicity every 10 ms in a 24 kHz mono clause.
+
+    A 40 ms frame spans at least three periods for F0 at 75 Hz. Search normalized
+    autocorrelation peaks after averaging triples of samples. Never return an
+    alignment from this analysis: these are acoustic cues for synthesis only.
+    """
+    raw = np.frombuffer(pcm, dtype="<i2")
+    if len(raw) < 960:
+        return np.empty((3, 0))
+    x = raw[: len(raw) // 3 * 3].reshape(-1, 3).mean(axis=1)
+    frames = np.lib.stride_tricks.sliding_window_view(x, 320)[::80]
+    frames = frames - frames.mean(axis=1, keepdims=True)
+    spec = np.fft.rfft(frames, n=512)
+    cross = np.fft.irfft(spec.real**2 + spec.imag**2, n=512)[:, :110]
+    power = np.cumsum(frames * frames, axis=1)
+    total = power[:, -1:]
+    # Two equal-length overlapping segments at each lag. No circular wrap.
+    lags = np.arange(17, 110)
+    norm = np.sqrt(np.maximum(1, power[:, 319 - lags] * (total - power[:, lags - 1])))
+    similarity = cross[:, lags] / norm
+    center = similarity[:, 1:-1]
+    peaks = (center > similarity[:, :-2]) & (center >= similarity[:, 2:])
+    scores = np.where(peaks, center, 0)
+    # Choose the earliest high match to reduce subharmonic errors.
+    idx = np.argmax(scores >= 0.93 * scores.max(axis=1, keepdims=True), axis=1) + 1
+    k = np.arange(len(idx))
+    low, mid, high = (similarity[k, idx + i] for i in (-1, 0, 1))
+    fraction = np.clip(
+        (high - low) / np.maximum(0.00001, 2 * (2 * mid - low - high)), -0.5, 0.5
+    )
+    freq = 8000 / (lags[idx] + fraction)
+    quality = np.where(
+        (total[:, 0] > 320 * 135**2) & (scores[k, idx - 1] > 0.58), mid, 0
+    )
+    # Suppress harmonics outside this clause's register. Keep uncertain
+    # regions dry, rather than shifting a fricative at a spurious octave.
+    valid = quality >= 0.68
+    if np.any(valid):
+        typical = np.median(freq[valid])
+        quality[np.abs(np.log2(freq / typical)) > 0.78] = 0
+    return 480 + 240 * k, freq, quality
+
+
+# Fraction of the measured voiced span, pitch motion in cents, gain in dB.
+# These profiles adjust only the periodic sounds. Their duration never changes.
+_EXPRESSION = {
+    "celebrate": (
+        (0, 0, 0),
+        (0.1, 200, 2.25),
+        (0.24, 98, 0.9),
+        (0.4, 22, 0),
+        (0.63, 164, 1.25),
+        (0.83, 88, 1.4),
+        (1, -35, -0.3),
+    ),
+    "reassure": (
+        (0, 0, 0),
+        (0.10, -80, -0.5),
+        (0.24, -26, 0.25),
+        (0.44, -56, -0.1),
+        (0.69, 0, 0.4),
+        (0.85, -48, -0.4),
+        (1, -125, -1.7),
+    ),
+    "question": (
+        (0, 0, 0),
+        (0.16, 52, 0.5),
+        (0.46, -16, -0.1),
+        (0.72, -38, -0.3),
+        (0.85, 25, 0.35),
+        (0.965, 252, 1.8),
+        (1, 216, 1.1),
+    ),
+    "warm": (
+        (0, 0, 0),
+        (0.20, 38, 0.55),
+        (0.39, -45, -0.3),
+        (0.65, 25, 0.75),
+        (1, -80, -0.8),
+    ),
+    "calm": ((0, 0, 0), (0.20, -42, -0.8), (0.61, -12, 0), (1, -94, -1.4)),
+    "lively": (
+        (0, 0, 0),
+        (0.18, 108, 1.0),
+        (0.42, -20, -0.25),
+        (0.69, 82, 0.6),
+        (1, -33, -0.55),
+    ),
+}
+
+
+def render_intonation(pcm, text, style):
+    """Pitch-synchronous sampling at the worker, without changing PCM length.
+
+    Blend two neighbouring cycles at the same local phase. Near a phase wrap
+    the displaced cycle has zero weight. For low periodicity keep the source.
+    Only a complete neural clause enters here, before segmentation into packets.
+    """
+    if style == "neutral" or len(pcm) > 24_000 * 2 * 12 or len(pcm) < 9600:
+        return pcm
+    centers, freq, quality = voiced_track(pcm)
+    reliable = np.flatnonzero(quality >= 0.68)
+    if len(reliable) < 8:
+        return pcm
+    source = np.frombuffer(pcm, dtype="<i2").astype(np.float64)
+    first, last = centers[reliable[[0, -1]]]
+    kind = intent(text)
+    shape = np.asarray(_EXPRESSION[kind if kind in _EXPRESSION else style]).T
+    pos, cents, db = shape
+    points = first + pos * (last - first)
+    pitch = np.interp(centers, points, cents)
+    level = np.interp(centers, points, db)
+    ratio = np.exp2(pitch / 1200)
+    certainty = np.clip((quality - 0.58) / 0.11, 0, 1)
+    # Spread transitions across 20 ms, suppress unstable octave changes.
+    f0 = np.interp(centers, centers[reliable], freq[reliable])
+    jumps = np.abs(np.diff(np.log2(f0)))
+    certainty[1:] *= np.clip(2 - jumps * 6, 0, 1)
+    certainty[:-1] *= np.clip(2 - jumps * 6, 0, 1)
+    certainty = np.convolve(certainty, [0.16, 0.68, 0.16], mode="same")
+    certainty = np.clip((certainty - 0.08) / 0.7, 0, 1)
+    certainty[:2] = certainty[-2:] = 0
+    frames = np.arange(len(source))
+    weight = np.interp(frames, centers, certainty)
+    # A periodic 40 ms frame can straddle a digital pause. Keep every
+    # sample of such a pause silent, fading to the original over 5 ms.
+    edges = np.flatnonzero(np.diff(np.r_[False, source == 0, False])).reshape(-1, 2)
+    for start, end in edges[edges[:, 1] - edges[:, 0] >= 960]:
+        if start == 0 or end == len(source):
+            continue
+        left, right = max(0, start - 120), min(end + 120, len(source))
+        weight[left:start] *= np.linspace(1, 0, start - left)
+        weight[start:end] = 0
+        weight[end:right] *= np.linspace(0, 1, right - end)
+    local_hz = np.interp(frames, centers, f0)
+    phase = np.cumsum(local_hz / 24000)
+    # Reset phase at the onset of each isolated voiced span. This avoids
+    # smearing the attack with an unrelated phase from a distant vowel.
+    phase_change = np.cumsum(
+        np.interp(frames, centers, (ratio - 1) * f0 / 24000) * weight
+    )
+    initial = np.maximum.accumulate(np.where(weight == 0, frames, 0))
+    delta = (phase_change - phase_change[initial]) % 1
+    next_cycle = np.interp(phase + delta, phase, source)
+    prev_cycle = np.interp(phase + delta - 1, phase, source)
+    blend = 0.5 - 0.5 * np.cos(np.pi * delta)
+    converted = next_cycle + blend * (prev_cycle - next_cycle)
+    gain = np.exp2(np.interp(frames, centers, level) / 6.0206)
+    y = source + weight * (gain * converted - source)
+    hot = (np.abs(y) > 29200) & (weight > 0)
+    if hot.any():
+        y[hot] = np.sign(y[hot]) * (
+            29200 + 3000 * np.tanh((np.abs(y[hot]) - 29200) / 3000)
+        )
+    return np.rint(y).astype("<i2").tobytes()

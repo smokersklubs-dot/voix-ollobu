@@ -313,3 +313,20 @@ tr[data-field="inputToSignalMs"] th { font-weight: 600; color: var(--ink) }
 #deskInfo { color:var(--dim); font-size:.9rem }
 #desk button { margin:.25rem .4rem .25rem 0 }
 #desk button[data-action="approve"] { background:var(--jade); color:white }
+
+body[data-phone] .access, body[data-phone] #desk, body[data-phone] #learning,
+body[data-phone] #forget { display:none }
+body[data-phone="pair"] aside, body[data-phone="pair"] .primary > :not(#pairing) { display:none }
+body[data-phone="report"] aside, body[data-phone="report"] .primary > :not(#pairing,#timing),
+body[data-phone="report"] #timing > :not(#deviceReport) { display:none }
+body[data-phone="pair"] main, body[data-phone="report"] main { display:block; max-width:32rem }
+#pairing { order:-6; border-color:#a1cebc }
+#pairing p { color:var(--dim); margin-top:.5rem }
+#pairing .row { flex-wrap:wrap }
+#pairCode { flex:1 1 8rem; font-size:1.15rem; font-variant-numeric:tabular-nums }
+#pairButton { background:var(--jade); color:white; padding-inline:1.15rem }
+#pairing summary, #pairReport { color:var(--jade); font-weight:600; cursor:pointer; padding:.4rem 0 }
+#pairReport { display:inline-block; font-size:.93rem }
+#pairStatus { font-variant-numeric:tabular-nums }
+#pairing ol { padding-left:1.15rem }
+#pairing li { margin-bottom:.4rem }

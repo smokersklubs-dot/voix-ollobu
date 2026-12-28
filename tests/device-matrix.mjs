@@ -13,9 +13,12 @@ const expect = valid=>{if (!valid) throw TypeError('Rapport de réception invali
 
 export function validate(data) {
   const schema=createDeviceCheck().report();
-  if (data?.schema==='voix-ollobu-device/1') {
+  const legacy=['voix-ollobu-device/1','voix-ollobu-device/2'].includes(data?.schema);
+  if (legacy) {
     schema.schema=data.schema;
-    delete schema.recovery;
+    delete schema.animation.distinctVisemes;
+    delete schema.animation.restAfterPlayback;
+    if (data.schema==='voix-ollobu-device/1') delete schema.recovery;
   }
   expect(keys(data,Object.keys(schema)) && data.schema===schema.schema && data.hardwareVerified===false);
   expect([...targets,'linux','unknown'].includes(data.platform));
@@ -29,7 +32,7 @@ export function validate(data) {
       else if (section==='timings') {
         expect(record(v));
         for (const [metric,stats] of Object.entries(v)) {
-          expect(timings.includes(metric) && keys(stats,['count','sumMs','minMs','maxMs']));
+          expect((timings.includes(metric) || (!legacy && k==='call' && metric==='onsetMs')) && keys(stats,['count','sumMs','minMs','maxMs']));
           const {count,sumMs,minMs,maxMs}=stats;
           expect(Object.values(stats).every(integer) && count>0 && maxMs<=300000 &&
             minMs<=maxMs && sumMs>=minMs*count && sumMs<=maxMs*count);
@@ -40,6 +43,13 @@ export function validate(data) {
   expect(data.playback.played<=data.playback.rendered &&
     data.capture.echoCorrections<=data.capture.frames && data.state.denied<=data.state.errors && data.state.confirmedCuts<=data.state.manualCuts &&
     data.state.confirmedCuts+data.state.speechCuts<=data.state.bargeIn);
+  if (!legacy) {
+    const {animation,playback,capture,timings}=data;
+    const count=timings.call.onsetMs?.count??0;
+    expect(animation.distinctVisemes<=Math.min(8,animation.acoustic+animation.phoneme) &&
+      animation.restAfterPlayback<=Math.min(playback.drainedWithAck,animation.open,animation.none) &&
+      count<=Math.min(capture.speechStarts,capture.ends,capture.frames,playback.rendered,playback.drainedWithAck));
+  }
   if (data.recovery) {
     const r=data.recovery;
     expect(r.foreground<=r.background && r.resumedAfterBackground<=r.foreground &&

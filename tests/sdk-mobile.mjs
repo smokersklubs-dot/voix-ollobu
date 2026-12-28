@@ -211,7 +211,11 @@ test('collecteur mobile, reprise prouvée après retour et compatibilité des ex
   send('level',{source:'input'});
   send('listening');
   assert.ok(!missing(sample()).includes('background'));
-  const v1={...sample(),schema:'voix-ollobu-device/1'};
+  const v2={...sample(),schema:'voix-ollobu-device/2'};
+  delete v2.animation.distinctVisemes;
+  delete v2.animation.restAfterPlayback;
+  validate(v2);
+  const v1={...v2,schema:'voix-ollobu-device/1'};
   delete v1.recovery;
   assert.ok(missing(v1).includes('background'));
   const tampered=sample();

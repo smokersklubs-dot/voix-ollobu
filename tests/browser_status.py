@@ -19,43 +19,62 @@ from engine.workspace import Workspace
 from scripts.acceptance import launch, request
 
 SCENARIO = """
-async ({key,voice,clip})=>{
+async ({key,voice,clip,clips})=>{
  const {VoiceClient}=await import('/sdk/voice.mjs');
  const mic=new AudioContext(), stream=mic.createMediaStreamDestination();
  navigator.mediaDevices.getUserMedia=async()=>stream.stream;
  await mic.resume();
- const source=mic.createBufferSource();
- source.buffer=await mic.decodeAudioData(Uint8Array.from(atob(clip),c=>c.charCodeAt(0)).buffer);
- source.connect(stream);
+ const inputs=await Promise.all((clips||[clip]).map(c=>
+   mic.decodeAudioData(Uint8Array.from(atob(c),x=>x.charCodeAt(0)).buffer)));
  const {promise,resolve,reject}=Promise.withResolvers();
- const timer=setTimeout(()=>reject(new Error('time limit '+JSON.stringify(events))),18000);
- let started=false, end, result={}, events=[];
+ const rows=[];
+ let started=false, end, result={}, events=[], timer;
+ function play(){
+   end=undefined; result={}; events=[];
+   timer=setTimeout(()=>reject(new Error('time limit '+JSON.stringify(events))),22000);
+   const source=mic.createBufferSource();
+   source.buffer=inputs[rows.length];
+   source.connect(stream);
+   source.start(mic.currentTime+.25);
+ }
+ timer=setTimeout(()=>reject(new Error('no listening')),10000);
  const client=new VoiceClient({key,botId:'support',mode:'call',lang:'fr',consent:true,
   autoReconnect:false,voice,onEvent(e){
    const {type,atMs:t}=e;
    if(type!=='level')events.push(type);
    if(type==='notice'||type==='error') reject(new Error(e.key||e.code));
-   if(type==='listening'&&!started){started=true;source.start(mic.currentTime+.25)}
+   if(type==='listening'&&!started){started=true;clearTimeout(timer);play()}
    if(type==='level'&&e.source==='input'&&e.level>=.008)end=t;
    if(!end)return;
    const elapsed=Math.round(t-end);
    if(type==='vad'&&!e.speaking)result.vadMs=elapsed;
    if(type==='final'){result.sttMs=elapsed;result.recognized=e.text}
-   if(type==='reply'){result.replyMs??=elapsed;result.answer=(result.answer||'')+e.text}
+   if(type==='reply'){result.replyMs??=elapsed;result.answer=[result.answer,e.text].filter(Boolean).join(' ')}
    if(type==='signal')result.signalMs??=elapsed;
    if(type==='level'&&e.source==='output'&&e.level>=.015){
      result.onsetMs??=elapsed;
      result.lastActiveMs=elapsed;
    }
-   if(type==='metrics') for (const k of ['pauseMs','sttWorkMs','sttComputeMs']) {
+   if(type==='metrics') for (const k of ['pauseMs','sttWorkMs','sttComputeMs','sttQueueMs','overlapMs','firstTokenMs','replyToAudioMs']) {
      if(Number.isFinite(e[k]))result[k]=e[k];
    }
    if(type==='drained'){
     if(!e.renderConfirmed||!result.onsetMs||!result.sttMs) reject(new Error('playback unconfirmed'));
-    else resolve({...result,drainedMs:elapsed});
+    else {
+      clearTimeout(timer);
+      rows.push({...result,drainedMs:elapsed});
+      if(rows.length<inputs.length)play();
+      else resolve(clips?rows:rows[0]);
+    }
    }
   }});
  try{await client.start();return await promise}
+ catch(error){
+   if(!clips)throw error;
+   if(rows.length<inputs.length)rows.push({...result,failed:true});
+   while(rows.length<inputs.length)rows.push({failed:true,notAttempted:true});
+   return rows;
+ }
  finally{clearTimeout(timer);client.close();await mic.close()}
 }
 """

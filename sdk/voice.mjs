@@ -585,12 +585,18 @@ export class VoiceClient {
     }
     const endMs = m.positionMs + (m.endTime - m.contextTime) * 1000;
     while (h.phoneIndex < h.phones.length && h.phones[h.phoneIndex].startMs < endMs) {
-      const {phoneme, startMs} = h.phones[h.phoneIndex++];
+      const {phoneme, startMs, predicted, endMs:stop} = h.phones[h.phoneIndex++];
       this._event({type:'phoneme', ...ref, phoneme, positionMs:startMs,
+        ...(predicted ? {predicted:true, endMs:stop} : {}),
         contextTime:m.contextTime + (startMs - m.positionMs) / 1000});
       if (m.playback !== this.playback) return;
     }
+    // Select a prediction only at a rendered sample. The worklet can pause and
+    // resume in the middle of a phone, so elapsed wall time is unsuitable.
+    const marker=h.phones[h.phoneIndex-1];
+    const predicted=marker?.predicted && marker.startMs<endMs && marker.endMs>m.positionMs;
     this._event({type:'level', source:'output', ...ref, level:m.level,
+      ...(predicted ? {predictedPhone:marker.phoneme} : {}),
       contextEndTime:m.endTime, positionMs:m.positionMs,
       renderAgeMs:Number.isFinite(this.ctx.currentTime) ? Math.max(0,(this.ctx.currentTime-m.endTime)*1000) : null,
       viseme:shapeAt(h.cues, m.positionMs)});

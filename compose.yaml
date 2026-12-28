@@ -5,8 +5,10 @@ services:
       context: .
       target: models
     environment:
+      VOICE_LOW_LATENCY: ${VOICE_LOW_LATENCY:-0}
       VOICE_KITTEN_FR: ${VOICE_KITTEN_FR:-0}
       MODELS_BIND: 0.0.0.0
+      VOICE_LLM_THREADS: ${VOICE_LLM_THREADS:-${MODEL_THREADS:-3}}
       WHISPER_THREADS: ${WHISPER_THREADS:-3}
       MODEL_THREADS: ${MODEL_THREADS:-3}
       WHISPER_AUDIO_CTX: ${WHISPER_AUDIO_CTX:-512}
@@ -37,6 +39,7 @@ services:
       models:
         condition: service_healthy
     environment:
+      VOICE_LOW_LATENCY: ${VOICE_LOW_LATENCY:-0}
       VOICE_KITTEN_FR: ${VOICE_KITTEN_FR:-0}
       VOICE_BIND: 0.0.0.0
       VOICE_REQUIRE_SCOPE: "1"

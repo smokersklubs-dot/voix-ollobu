@@ -127,6 +127,7 @@ class State:
                 "ticket": 30,
                 "turn": 24,
                 "estimate": 32,
+                "draft": 28,
                 "preview": 64,
                 "learning": 120,
                 "workspace": 90,

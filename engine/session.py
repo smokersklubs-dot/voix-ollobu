@@ -8,6 +8,8 @@ import time
 from collections import OrderedDict
 
 from . import controls
+from .anticipation import Draft, persona
+from .anticipation import eligible as may_overlap
 from .audio import Endpoint, pcm_info
 from .dialogue import Delivery, lead_with_result, short_fact, unfinished
 from .host import FinalTurn, VoiceHost
@@ -85,6 +87,12 @@ class Session:
             and getattr(state, "early", False)
             and self.providers.stt == "whisper.cpp"
         )
+        self.accelerate = (
+            self.early
+            and host is None
+            and getattr(self.providers, "low_latency", False) is True
+        )
+        self.draft = None
         self.quick_facts = (
             host is None
             and self.early
@@ -105,6 +113,7 @@ class Session:
         self.pending = {}
         self.credit = asyncio.Event()
         self.tasks = set()
+        self.private_tasks = set()
         self.cache = OrderedDict()
         self.history = []
         self.times = {}
@@ -181,7 +190,13 @@ class Session:
             return self.book.glossary(self.snapshot, lang, self.mode)
         return {}
 
+    def cancel_draft(self):
+        if self.draft is not None:
+            self.draft.cancel()
+            self.draft = None
+
     def invalidate(self):
+        self.cancel_draft()
         self.snapshot = self.observation = None
         self.commit_heard()
         self.prepared = None
@@ -208,8 +223,10 @@ class Session:
         self.cache.clear()
         self.history.clear()
         self.vad = Endpoint()
-        if self.tasks:
-            await asyncio.gather(*self.tasks, return_exceptions=True)
+        if self.tasks or self.private_tasks:
+            await asyncio.gather(
+                *self.tasks, *self.private_tasks, return_exceptions=True
+            )
 
     async def receive(self, msg):
         kind = msg.get("type")
@@ -282,6 +299,11 @@ class Session:
                 self.capture_opts = dict(self.opts)
                 if self.book:
                     self.snapshot = self.book.snapshot()
+                self.vad.accelerate = (
+                    self.accelerate
+                    and self.snapshot is None
+                    and self.capture_opts["lang"] == "fr"
+                )
                 await self.emit("vad", speaking=True, sampleMs=self.vad.count * 20)
             elif what == "partial":
                 if (
@@ -301,6 +323,7 @@ class Session:
                         self.prepare(self.turn, data, self.capture_opts["lang"])
                     )
             elif what == "resume":
+                self.cancel_draft()
                 if self.prepared is not None:
                     self.prepared.cancel()
                     self.prepared = None
@@ -321,14 +344,52 @@ class Session:
                 if data:
                     self.spawn(self.run(self.turn, data, None, job))
                 else:
+                    self.cancel_draft()
                     await self.emit("notice", key="call.noSpeech")
 
     async def prepare(self, epoch, data, lang):
-        # This step has no permission to answer, append history or send a draft.
+        # Only the bundled, tool-free decoder may privately precompute text.
+        # No client output, persistence, approval, synthesis or host call here.
         # A continuation invalidates its result even if the decoder ignores cancel.
         start = time.monotonic()
         try:
             hints = self._glossary(lang)
+            if (
+                getattr(self.vad, "accelerate", False)
+                and not hints
+                and not (self.history and self.vad.voiced < 55)
+                and 51200 <= len(data) <= 153600
+            ):
+                result = await self.providers.transcribe(
+                    data, lang, conversational=True
+                )
+                text, language = result
+                if epoch != self.turn or not text:
+                    return None
+                if self.vad.speaking and asyncio.current_task() is self.prepared:
+                    self.vad.extra = 18 if unfinished(text, language) else 0
+                    if (
+                        getattr(result, "local_draft", False)
+                        and may_overlap(text, language)
+                        and self.state.permit(self.account, "draft")
+                    ):
+                        self.vad.read_ready = True
+                        self.cancel_draft()
+                        self.draft = Draft(
+                            epoch,
+                            text,
+                            language,
+                            self.providers.answer(
+                                text,
+                                language,
+                                list(self.history),
+                                style=persona(self.capture_opts),
+                                draft=True,
+                            ),
+                        )
+                        self.private_tasks.add(self.draft.task)
+                        self.draft.task.add_done_callback(self.private_tasks.discard)
+                return result, start, time.monotonic()
             if (
                 self.short_reads
                 and lang == "fr"
@@ -593,25 +654,24 @@ class Session:
                             self.stamp("hostMs")
                             yield answer.strip()
                             return
-                        async with contextlib.aclosing(
-                            self.providers.answer(
-                                text,
-                                lang,
-                                list(self.history),
-                                **(
-                                    {
-                                        "style": {
-                                            "bright": "lively",
-                                            "focused": "neutral",
-                                            "calm": "calm",
-                                            "gentle": "warm",
-                                        }.get(opts.get("profile"), opts["style"])
-                                    }
-                                    if getattr(self.providers, "supports_style", False)
-                                    else {}
-                                ),
+
+                        def ordinary():
+                            kwargs = (
+                                {"style": persona(opts)}
+                                if getattr(self.providers, "supports_style", False)
+                                else {}
                             )
-                        ) as gen:
+                            return self.providers.answer(
+                                text, lang, list(self.history), **kwargs
+                            )
+
+                        draft = self.draft
+                        if draft and draft.identity == (epoch, text, lang):
+                            stream = draft.read(ordinary)
+                        else:
+                            self.cancel_draft()
+                            stream = ordinary()
+                        async with contextlib.aclosing(stream) as gen:
                             async for token in gen:
                                 if epoch != self.turn:
                                     raise asyncio.CancelledError
@@ -620,6 +680,15 @@ class Session:
                                     and token.strip()
                                     and not re.fullmatch(r"</?think>", token.strip())
                                 ):
+                                    if (
+                                        draft is self.draft
+                                        and draft is not None
+                                        and draft.first is not None
+                                    ):
+                                        self.times["overlapMs"] = round(
+                                            1000 * max(0, self.origin - draft.started),
+                                            1,
+                                        )
                                     self.stamp("firstTokenMs")
                                     if getattr(self.providers, "live_timings", False):
                                         await self.emit("metrics", **self.times)
@@ -628,12 +697,15 @@ class Session:
                     async with contextlib.aclosing(tokens()) as gen:
                         if self.host is not None and not intent:
                             stage = "call.hostFailed"
-                        async for part in sentences(gen):
+                        async for part in sentences(
+                            gen,
+                            live=self.vad.accelerate and lang == "fr" and not intent,
+                        ):
                             if epoch != self.turn:
                                 return
                             self.stamp("firstReplyMs")
                             if (
-                                self.quick_facts
+                                (self.quick_facts or self.vad.accelerate)
                                 and not parts
                                 and lang == "fr"
                                 and not intent
@@ -700,3 +772,6 @@ class Session:
                     if self.pending:
                         self.pending.clear()
                         await self.emit("barge_in")
+        finally:
+            if epoch == self.turn:
+                self.cancel_draft()

@@ -2,14 +2,16 @@
 
 import asyncio
 import json
-from aiohttp import web
-from .dialogue import instruction
-from .device import layers
-from pathlib import Path
 import os
+from pathlib import Path
+
+from aiohttp import web
+
+from .device import layers
+from .dialogue import instruction, spoken_prefix
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
-THREADS = int(os.getenv("MODEL_THREADS", "3"))
+THREADS = int(os.getenv("VOICE_LLM_THREADS", os.getenv("MODEL_THREADS", "3")))
 
 
 def prompt_for(messages):
@@ -31,7 +33,8 @@ def prompt_for(messages):
 
 
 STOCK = {
-    "<|im_start|>system\n" + instruction(lang, style)
+    "<|im_start|>system\n" + instruction(lang, style, live=live)
+    for live in (False, True)
     for lang in ("fr", "en", "zh")
     for style in ("neutral", "calm", "warm", "lively")
 }
@@ -73,11 +76,25 @@ def routes(app, models):
 
     async def chat(r):
         body = await r.json()
-        prompt = prompt_for(body["messages"])
+        messages = body["messages"]
+        prompt = prompt_for(messages)
+        prefix = ""
+        if (
+            r.path == "/internal/draft"
+            and len(messages) == 2
+            and messages[0]["role"] == "system"
+            and messages[1]["role"] == "user"
+        ):
+            prefix = spoken_prefix(messages[1]["content"])
+            prompt += prefix
         response = web.StreamResponse(
             headers={"Content-Type": "text/event-stream", "Cache-Control": "no-store"}
         )
+        if r.path == "/internal/draft" and lane.locked():
+            raise web.HTTPServiceUnavailable()
         async with asyncio.timeout(38), lane:
+            if r.transport is None or r.transport.is_closing():
+                raise web.HTTPServiceUnavailable()
             tokens = generate(prompt)
             try:
                 chunk = await models.run("llm", next, tokens, None)
@@ -85,9 +102,13 @@ def routes(app, models):
                     raise RuntimeError("no response")
                 await response.prepare(r)
                 while chunk is not None:
-                    data = {
-                        "choices": [{"delta": {"content": chunk["choices"][0]["text"]}}]
-                    }
+                    if r.transport is None or r.transport.is_closing():
+                        return response
+                    text = chunk["choices"][0]["text"]
+                    if prefix and text.strip():
+                        text = prefix + " " + text.lstrip()
+                        prefix = ""
+                    data = {"choices": [{"delta": {"content": text}}]}
                     await response.write(
                         b"data: " + json.dumps(data).encode() + b"\n\n"
                     )
@@ -103,7 +124,14 @@ def routes(app, models):
             tokens = generate(
                 prompt_for(
                     [
-                        {"role": "system", "content": instruction("fr", "neutral")},
+                        {
+                            "role": "system",
+                            "content": instruction(
+                                "fr",
+                                "neutral",
+                                live=os.getenv("VOICE_LOW_LATENCY") == "1",
+                            ),
+                        },
                         {"role": "user", "content": "Bonjour."},
                     ]
                 )
@@ -119,3 +147,5 @@ def routes(app, models):
         app.on_startup.append(warm)
 
     app.router.add_post("/v1/chat/completions", chat)
+    if os.getenv("VOICE_LOW_LATENCY") == "1":
+        app.router.add_post("/internal/draft", chat)

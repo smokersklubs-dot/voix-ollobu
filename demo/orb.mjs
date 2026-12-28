@@ -95,7 +95,8 @@ export function orb(canvas,caption) {
       c.beginPath();c.moveTo(-10,0);c.quadraticCurveTo(0,curve,10,0);
       c.strokeStyle=light;c.lineWidth=3.25;c.stroke();
     } else {
-      const rx=({wide:18,round:8,pucker:6,teeth:14,bite:12})[viseme]||11+open*2;
+      const rx=viseme && Number.isFinite(frame.lipWidth)
+        ? 14*clamp(frame.lipWidth,.42,1.3) : 11+open*2;
       const ry=1.6+open*10;
       oval(0,2,rx,ry,light);
       if (ry>3) {

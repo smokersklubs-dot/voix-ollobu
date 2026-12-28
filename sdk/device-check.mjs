@@ -6,6 +6,8 @@ export const deviceChecks = Object.freeze([
 ]);
 const serverTimings = ['pauseMs','sttMs','firstReplyMs','firstAudioMs','renderAckMs'];
 const outputModes = ['call','preview'];
+// The companion can also animate from energy alone. Count only known shapes.
+const shapes = ['closed','teeth','mid','wide','round','pucker','bite','tongue'];
 function platform() {
   const agent=globalThis.navigator?.userAgent || '';
   if (/Android/i.test(agent)) return 'android';
@@ -17,7 +19,7 @@ function platform() {
 }
 function fresh() {
   return {
-    schema:'voix-ollobu-device/2', hardwareVerified:false, platform:platform(),
+    schema:'voix-ollobu-device/3', hardwareVerified:false, platform:platform(),
     capabilities:{secure:globalThis.isSecureContext===true,
       worklet:typeof globalThis.AudioWorkletNode==='function',
       microphone:typeof globalThis.navigator?.mediaDevices?.getUserMedia==='function',
@@ -28,20 +30,23 @@ function fresh() {
     state:{reconnecting:0,closed:0,muted:0,suspended:0,manualCuts:0,confirmedCuts:0,speechCuts:0,bargeIn:0,errors:0,denied:0},
     recovery:{background:0,foreground:0,track:0,context:0,devices:0,sink:0,input:0,output:0,
       resumedCalls:0,resumedAfterBackground:0,resumedAfterNetwork:0},
-    animation:{acoustic:0,phoneme:0,energy:0,none:0,open:0},
+    animation:{acoustic:0,phoneme:0,energy:0,none:0,open:0,distinctVisemes:0,restAfterPlayback:0},
     timings:{call:{},preview:{},dictation:{}},
     review:Object.fromEntries(deviceChecks.map(key=>[key,'unverified']))
   };
 }
 export function createDeviceCheck() {
   let data, mode, turn, seen, rendering, pendingManual, pendingVoice;
+  const visemes=new Set();
+  let sample;
   let callConfirmed, reconnecting, hidden, awaitingForegroundReceipt, network;
   function clearPlayback() {
     rendering=false;
+    sample=null;
     pendingManual=pendingVoice=null;
   }
   function clearRecovery() { callConfirmed=reconnecting=hidden=awaitingForegroundReceipt=network=false; }
-  function reset() { data=fresh(); mode=turn=null; seen=new Set(); clearPlayback(); clearRecovery(); }
+  function reset() { data=fresh(); visemes.clear(); mode=turn=null; seen=new Set(); clearPlayback(); clearRecovery(); }
   reset();
   function timing(key,value) {
     if (!mode || !Number.isFinite(value) || value<0 || value>300000) return;
@@ -52,8 +57,40 @@ export function createDeviceCheck() {
     stats.minMs=Math.min(ms,stats.minMs);
     stats.maxMs=Math.max(ms,stats.maxMs);
   }
+  // Both endpoints are SDK performance.now() timestamps on the same client.
+  // Never mix server times, transcription events or packet arrival with output RMS.
+  function observeCall(e) {
+    if (mode!=='call') return;
+    if (['barge_in','interrupted','suspended','muted','error'].includes(e.type)) sample=null;
+    if (e.type==='vad' && e.speaking===true) {
+      sample=Number.isSafeInteger(e.turn) && e.turn>=0 ? {turn:e.turn} : null;
+      return;
+    }
+    if (!sample) return;
+    if (e.type==='level' && e.source==='input') {
+      if (!sample.ended && e.level>=.008 && e.level<=1 && Number.isFinite(e.level) &&
+          Number.isFinite(e.atMs) && e.atMs>=0) sample.input=e.atMs;
+      return;
+    }
+    if (e.turn!==sample.turn) return;
+    if (e.type==='vad' && e.speaking===false) sample.ended=true;
+    if (!sample.ended) return;
+    if (e.type==='rendered' && Number.isSafeInteger(e.id)) sample.id=e.id;
+    if (e.type==='level' && e.source==='output' && rendering && sample.id!=null &&
+        e.id===sample.id && Number.isFinite(e.level) && e.level>=.015 && e.level<=1 &&
+        Number.isFinite(e.atMs) && e.atMs>=sample.input) {
+      sample.onset??=e.atMs-sample.input;
+    }
+    if (e.type==='drained' && e.renderConfirmed===true) {
+      timing('onsetMs',sample.onset);
+      const measured=sample.onset;
+      if (sample.moved && sample.rest) ++data.animation.restAfterPlayback;
+      return measured;
+    }
+  }
   function handle(e) {
     if (!e) return;
+    const measured=observeCall(e);
     const {state,capture,playback,recovery}=data;
     switch(e.type) {
       case 'ready':
@@ -148,10 +185,21 @@ export function createDeviceCheck() {
         break;
       case 'error': ++state.errors; if (e.code==='permission') ++state.denied; break;
     }
+    return measured;
   }
   function frame(f) {
     if (!['acoustic','phoneme','energy','none'].includes(f?.evidence)) return;
     ++data.animation[f.evidence];
+    if (sample?.id!=null) {
+      sample.rest=f.evidence==='none' && f.viseme==null && f.mouthOpen===0;
+      if (rendering && f.state==='speaking') {
+        if (Number.isFinite(f.mouthOpen) && f.mouthOpen>0) sample.moved=true;
+        if (['acoustic','phoneme'].includes(f.evidence) && shapes.includes(f.viseme)) {
+          visemes.add(f.viseme);
+          data.animation.distinctVisemes=visemes.size;
+        }
+      }
+    }
     if (Number.isFinite(f.mouthOpen) && f.mouthOpen>0) ++data.animation.open;
   }
   function review(key,status) {

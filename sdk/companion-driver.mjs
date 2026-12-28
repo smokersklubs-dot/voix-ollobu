@@ -11,6 +11,7 @@ export const companionProfiles = Object.freeze(Object.entries(profiles)
 
 const aperture = Object.freeze({rest:0, closed:0, teeth:.25, mid:.72, wide:1, round:.74,
   pucker:.39, bite:.21, tongue:.34});
+const widths=Object.freeze({round:.58,pucker:.44,wide:1.28,teeth:1,bite:.88,tongue:.86,mid:.91});
 const clamp = x => Math.max(0,Math.min(1,x));
 const floor = .018;
 const staleMs = 220;
@@ -64,10 +65,10 @@ export function createCompanionDriver({botId, profile='auto', onFrame,
   let disposed=false, listening=false, muted=false, wasInterrupted=false;
   let active=null, latestTurn=-1, lastId=-1, lastPosition=-1, phone=null;
   let blockedThrough=-1, lastRenderedTurn=-1, paused=false;
-  let hold=null, accent=0, previousStrength=0;
+  let hold=null, accent=0, previousStrength=0, lipWidth=1;
   let timer, state='idle', frame=null, generation=0, mouth=0, lastSound=null;
 
-  function emit(next,{level=0,viseme=null,evidence='none',contextTime=null}={}) {
+  function emit(next,{level=0,viseme=null,evidence='none',contextTime=null,predicted=false}={}) {
     const p=profiles[selected];
     const t=contextTime??now()/1000;
     const speaking=next==='speaking' && level>floor;
@@ -88,6 +89,11 @@ export function createCompanionDriver({botId, profile='auto', onFrame,
       const tau=aim>mouth ? .023 : .058;
       mouth+= (clamp(aim)-mouth)*(1-Math.exp(-dt/tau));
     }
+    // Width follows the same rendered clock as the jaw, independently of
+    // screen refresh. Occlusion, pause and silence reset both immediately.
+    const width=widths[viseme]??1;
+    lipWidth=!mouth ? 1 : reducedMotion ? width :
+      lipWidth+(width-lipWidth)*(1-Math.exp(-dt/.031));
     lastSound=speaking?t:null;
     const focused=next==='thinking', attentive=next==='hearing'||next==='listening';
     const scale=reducedMotion?0:p.gaze;
@@ -103,7 +109,7 @@ export function createCompanionDriver({botId, profile='auto', onFrame,
       speaking ? p.expression : 'neutral';
     state=next;
     frame=Object.freeze({botId,profile:selected,state,expression,gazeX,gazeY,blink,gesture,accent,smile,browLift,
-      mouthOpen:mouth,viseme:speaking?viseme:null,evidence:speaking?evidence:'none',level,contextTime,
+      mouthOpen:mouth,lipWidth,predicted:speaking&&evidence==='phoneme'&&predicted,viseme:speaking?viseme:null,evidence:speaking?evidence:'none',level,contextTime,
       turn:active?.turn??null, id:active?.id??null});
     // Native channels accept only measured energy and the original validated track.
     // Approximate IPA hints are kept local to the optional preview renderer.
@@ -215,6 +221,7 @@ export function createCompanionDriver({botId, profile='auto', onFrame,
     if (!active || wasInterrupted || e.id!==active.id || e.turn!==active.turn ||
         !Number.isFinite(e.contextTime) || e.contextTime<active.origin) return;
     if (e.type==='phoneme') {
+      if (e.predicted) return; // bounded by the current rendered block below
       if (e.contextTime<lastPosition || (phone && e.contextTime<phone.at)) return;
       const shape=phonemeHint(e.phoneme);
       phone=shape ? {shape,at:e.contextTime} : null;
@@ -231,9 +238,11 @@ export function createCompanionDriver({botId, profile='auto', onFrame,
     const measured=typeof e.viseme==='string' && Object.hasOwn(aperture,e.viseme) ? e.viseme : null;
     const end=Number.isFinite(e.contextEndTime) ? e.contextEndTime : e.contextTime;
     const hinted=phone && phone.at<=end && end-phone.at<=.18 ? phone.shape : null;
+    const predicted=phonemeHint(e.predictedPhone);
     emit(e.level>floor?'speaking':rest(),{
-      level:e.level, contextTime:e.contextTime, viseme:measured||hinted,
-      evidence:measured?'acoustic':hinted?'phoneme':'energy'
+      level:e.level, contextTime:e.contextTime, viseme:measured||hinted||predicted,
+      predicted:!measured&&!hinted&&!!predicted,
+      evidence:measured?'acoustic':hinted||predicted?'phoneme':'energy'
     });
     arm(staleMs-Math.max(0,e.renderAgeMs||0),rest);
   }

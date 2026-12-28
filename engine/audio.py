@@ -47,6 +47,7 @@ class Endpoint:
     """Hysteresis, pre-roll and longer pauses while the phrase is still short."""
 
     def __init__(self, early=False, *, short_reads=False):
+        self.accelerate = False
         self.short_reads = early and short_reads
         self.read_ready = False
         self.early = early
@@ -100,13 +101,29 @@ class Endpoint:
                     self.read_ready = False
                     self.preparing = False
                     yield "resume", None
-                if self.short_reads and self.read_ready and self.preparing:
+                if self.accelerate and self.read_ready and self.preparing:
+                    limit = min(limit, 21)
+                elif self.short_reads and self.read_ready and self.preparing:
                     limit = min(limit, 19)
-                if self.quiet == (5 if self.short_reads else 8) and self.voiced >= 9:
+                wait = 5 if self.short_reads else 8
+                if self.accelerate:
+                    # A near-silent drop can start a private decode sooner. A
+                    # quieter consonant still invalidates it on the next frame.
+                    wait = 2 if rms < max(100, self.noise) and n >= 56 else 4
+                if (
+                    (
+                        self.quiet >= wait
+                        and self.quiet <= (4 if self.accelerate else wait)
+                        and not self.preparing
+                    )
+                    or (self.accelerate and self.quiet == 8 and not self.preparing)
+                ) and self.voiced >= 9:
                     if self.voiced <= self.hint_voiced:
                         self.extra = 18
                     size = n + limit - self.quiet
-                    if 80 <= size <= 400 and self.attempts < 2:
+                    if 80 <= size <= 400 and self.attempts < (
+                        4 if self.accelerate else 2
+                    ):
                         self.attempts += 1
                         self.preparing = True
                         yield (
@@ -120,5 +137,8 @@ class Endpoint:
                 self.frames = []
                 self.hot = self.voiced = self.quiet = 0
                 yield "end", segment
-            elif n in (54, 140, 250, 400, 600, 800, 1000) and self.quiet < 5:
+            elif (
+                n in (100 if self.accelerate else 54, 140, 250, 400, 600, 800, 1000)
+                and self.quiet < 5
+            ):
                 yield "partial", b"".join(self.frames)

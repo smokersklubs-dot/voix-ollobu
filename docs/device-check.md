@@ -1,5 +1,7 @@
 # Recette sur appareil
 
+Pour les deux téléphones, le [banc temporaire iPhone et Samsung](v7/telephones.md) ouvre le studio avec deux codes à usage unique et un rapport cumulé par appareil.
+
 Le studio permet de rapprocher les observations d’une personne et les mesures de Web Audio. La machine de développement n’avait aucun appareil physique à qualifier. Le tableau de réception initial est donc vide. Le navigateur sans interface et le micro synthétique vérifient le logiciel.
 
 | Cible | Parcours à effectuer sur l’appareil | Réception physique |
@@ -42,6 +44,10 @@ python -m tests.browser_mobile
 
 Le [collecteur](../sdk/device-check.mjs) conserve en mémoire des compteurs bornés par la durée de la séance et des statistiques agrégées. Le système est déduit de la famille de navigateur, avec possibilité d’erreur. Le rapport omet agent utilisateur brut, identité, appareil précis, clés, réponses, phonèmes, audio et séries temporelles. Les capacités indiquent la présence des API. Les permissions ne sont pas déduites de leur disponibilité.
 
+Depuis la version 3, `timings.call.onsetMs` part de la dernière notification d’entrée RMS ≥ 0,008 entre le début et la fin de parole détectés. Elle s’arrête à la première notification de sortie RMS ≥ 0,015 sur un bloc rendu du même tour. Les deux utilisent `performance.now()` du SDK. La mesure inclut la détection de fin de parole. Elle exige une fin de lecture confirmée. Tout tour interrompu, suspendu, mis en sourdine ou sans niveau admissible est écarté. L’absence de mesure ne vaut pas zéro. Les seuils restent sensibles au bruit. Compter explicitement les échecs et les interruptions avant de comparer des moyennes.
+
+Le champ `animation.distinctVisemes` dénombre les formes distinctes reconnues en cours de lecture pendant les appels, hors repos. Le champ `animation.restAfterPlayback` compte les tours où une bouche ouverte est revenue au repos avant la confirmation de fin de lecture. Les poses calculées à partir des phonèmes peuvent être prédictives. La diversité des formes ne démontre ni l’alignement acoustique ni leur affichage effectif.
+
 Les durées `webRenderMs` et `webSignalMs` comptent du repère du client jusqu’à la notification du premier bloc ou du premier signal. Le délai `manualAckMs` relie la commande locale d’interruption en pleine lecture à son accusé serveur identifié. Il exclut tout délai du haut-parleur. Une sourdine ou une permutation de micro ne remplit pas ce contrôle. Le compteur `speechCuts` exige une interruption automatique pendant un rendu puis une détection de parole sur le même tour. Il ne prouve pas à lui seul que la parole était volontaire. Les mesures serveur restent dans leurs propres repères. Ne pas soustraire les horloges. Chaque entrée donne `count`, `minMs`, `maxMs` et `sumMs`. Les compteurs de poses ne sont pas des nombres de phonèmes ni des images affichées à l’écran. `hardwareVerified` reste à `false`, quelle que soit l’observation humaine.
 
 Avec Node 24, depuis la racine du dépôt, contrôler un ou plusieurs exports. Utiliser les chemins réels des fichiers.
@@ -52,7 +58,7 @@ node tests/device-matrix.mjs --require-mobile /chemin/prive/*.json
 node tests/device-matrix.mjs --require-all /chemin/prive/*.json
 ```
 
-Le contrôleur accepte les fichiers JSON `voix-ollobu-device/2` et les anciens exports `voix-ollobu-device/1` de 64 Kio au maximum. Il refuse les champs inconnus, exclut les séances sans déclaration physique positive et conserve les échecs. Les nouveaux compteurs `recovery.resumedAfterNetwork` et `recovery.resumedAfterBackground` demandent chacun une première confirmation de micro et un nouveau reçu après reconnexion pour le scénario concerné. Sur iOS et Android, une seule case cochée ou un ancien export ne suffit plus à qualifier le retour au premier plan.
+Le contrôleur accepte les fichiers JSON `voix-ollobu-device/3` et les anciens exports `voix-ollobu-device/2` et `voix-ollobu-device/1` de 64 Kio au maximum. Il refuse les champs inconnus, exclut les séances sans déclaration physique positive et conserve les échecs. Les nouveaux compteurs `recovery.resumedAfterNetwork` et `recovery.resumedAfterBackground` demandent chacun une première confirmation de micro et un nouveau reçu après reconnexion pour le scénario concerné. Sur iOS et Android, une seule case cochée ou un ancien export ne suffit plus à qualifier le retour au premier plan.
 
 Chaque système est regroupé séparément. Vérifier les versions et les appareils à la main. `observations-collected` indique un recueil complet pour la campagne. Une décision humaine reste requise. `--require-mobile` porte sur iOS et Android, `--require-all` sur les quatre familles. Le code de sortie vaut 2 si une cible manque ou comporte un échec, 1 si un fichier est invalide et 0 pour un recueil complet. Sans fichier, les quatre cibles sont incomplètes.
 

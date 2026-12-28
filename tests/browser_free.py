@@ -1,0 +1,187 @@
+"""Measure general French Qwen replies with the same Web Audio clock as the order desk."""
+
+import argparse
+import asyncio
+import base64
+import hashlib
+import json
+import os
+import secrets
+import socket
+from contextlib import ExitStack
+from pathlib import Path
+from unittest.mock import patch
+
+from aiohttp import web
+from playwright.async_api import Error as BrowserError
+from playwright.async_api import async_playwright
+
+from engine.server import app_for
+from scripts.acceptance import launch
+from tests.browser_status import SCENARIO
+
+QUESTIONS = (
+    "Quelle est la capitale de la France ?",
+    "Combien font six fois huit ?",
+    "Quelle est la capitale du Japon ?",
+    "Qui a écrit les Misérables ?",
+    "Donne-moi une idée de petit déjeuner.",
+    "Propose un nom pour une marque de café.",
+    "Comment appelle-t-on un bébé chat ?",
+    "Pourquoi les feuilles sont vertes ?",
+    "Explique-moi la photosynthèse.",
+    "Traduis bonjour en anglais.",
+    "Cite une couleur chaude.",
+    "Je voudrais une idée de cadeau pour ma sœur.",
+)
+
+
+FOLLOW_UP = (
+    "Quelle est la capitale de la France ?",
+    "Et celle de l'Italie ?",
+    "Quelle langue parle-t-on dans ce pays ?",
+    "Propose un plat typique.",
+)
+
+
+async def generate(directory):
+    # Keep the stimulus generator out of the resident inference process.
+    from engine.audio import wav
+    from engine.inference import Models
+    from engine.isolate import offline
+
+    directory.mkdir(exist_ok=True, parents=True)
+    models = Models()
+
+    def synthesize(text):
+        offline()
+        return wav(models.speak(text, "ff_siwis", 1.0), 24000)
+
+    try:
+        for i, q in enumerate(QUESTIONS + FOLLOW_UP):
+            sample = await models.run("tts", synthesize, q)
+            with (directory / f"q-{i}.wav").open("xb") as f:
+                f.write(sample)
+    finally:
+        for pool in models.pools.values():
+            pool.shutdown(wait=True)
+
+
+async def run(fixtures):
+    key = secrets.token_urlsafe(32)
+    worker = "http://127.0.0.1:8784"
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("MODEL", "VOICE_", "WHISPER_"))
+    }
+    env.update(
+        VOICE_QUICK_FACTS=os.getenv("VOICE_QUICK_FACTS", "0"),
+        MODEL_WARMUP="1",
+        WHISPER_THREADS=os.getenv("WHISPER_THREADS", "6"),
+        VOICE_LOW_LATENCY=os.getenv("VOICE_LOW_LATENCY", "1"),
+        VOICE_LLM_THREADS=os.getenv("VOICE_LLM_THREADS", "6"),
+        VOICE_LAZY_KOKORO="1",
+        MODEL_THREADS=os.getenv("MODEL_THREADS", "3"),
+        MODELS_PORT="8784",
+        MODELS_BIND="127.0.0.1",
+        VOICE_KITTEN_FR="pico",
+        WHISPER_FR_SMALL="1",
+        WHISPER_ADAPT="1",
+        WHISPER_AUDIO_CTX="512",
+        VOICE_STT_URL=worker,
+        VOICE_KOKORO_URL=worker,
+        VOICE_KOKORO_LANGS="fr",
+        VOICE_QWEN="1",
+        VOICE_LLM_URL=worker,
+        MODEL_DIR="models",
+    )
+    with ExitStack() as stack:
+        with socket.socket() as test:
+            test.bind(("127.0.0.1", 8784))
+        sock = stack.enter_context(socket.socket())
+        sock.bind(("127.0.0.1", 0))
+        url = f"http://127.0.0.1:{sock.getsockname()[1]}"
+        env["VOICE_ORIGINS"] = url
+        stack.enter_context(patch.dict(os.environ, env, clear=True))
+        launch(stack, "engine.inference", env, worker + "/health")
+        runner = web.AppRunner(app_for({"bench": key}, ":memory:"), access_log=None)
+        await runner.setup()
+        await web.SockSite(runner, sock).start()
+        rows = []
+        try:
+            async with async_playwright() as pw:
+                browser = await pw.chromium.launch(
+                    executable_path=os.getenv("CHROMIUM_PATH"),
+                    args=[
+                        "--autoplay-policy=no-user-gesture-required",
+                        "--disable-dev-shm-usage",
+                    ],
+                )
+                try:
+                    groups = [(i,) for i in range(len(QUESTIONS))]
+                    groups.append(
+                        tuple(range(len(QUESTIONS), len(QUESTIONS + FOLLOW_UP)))
+                    )
+                    for indices in groups:
+                        samples = [
+                            (fixtures / f"q-{i}.wav").read_bytes() for i in indices
+                        ]
+                        voice = ("ff_amelie", "fm_theo")[indices[0] % 2]
+                        page = await browser.new_page()
+                        await page.goto(url + "/?noMic=1")
+                        params = {
+                            "key": key,
+                            "voice": voice,
+                            "clips": [base64.b64encode(x).decode() for x in samples],
+                        }
+                        try:
+                            results = await page.evaluate(SCENARIO, params)
+                        except BrowserError as exc:
+                            print(str(exc)[:155], flush=True)
+                            results = [{"failed": True} for _ in samples]
+                        finally:
+                            await page.close()
+                        for i, sample, row in zip(
+                            indices, samples, results, strict=True
+                        ):
+                            row.update(
+                                question=(QUESTIONS + FOLLOW_UP)[i],
+                                sha256=hashlib.sha256(sample).hexdigest(),
+                                voice=voice,
+                                call=indices[0] + 1,
+                                turn=i - indices[0] + 1,
+                            )
+                            print(json.dumps(row, ensure_ascii=False), flush=True)
+                            rows.append(row)
+                finally:
+                    await browser.close()
+        finally:
+            await runner.cleanup()
+        data = {
+            "browser": browser.version,
+            "model": "Qwen3 0.6B Q8",
+            "quickFacts": env["VOICE_QUICK_FACTS"] == "1",
+            "lowLatency": env["VOICE_LOW_LATENCY"] == "1",
+            "threads": {
+                k: env[k]
+                for k in ("WHISPER_THREADS", "VOICE_LLM_THREADS", "MODEL_THREADS")
+            },
+            "input": "synthetic ff_siwis",
+            "runs": rows,
+        }
+        if os.getenv("DIALOGUE_REPORT"):
+            Path(os.environ["DIALOGUE_REPORT"]).write_text(
+                json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+            )
+
+        if any(r.get("failed") for r in rows):
+            raise RuntimeError("One or more calls had no confirmed playback")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("fixtures", type=Path)
+    parser.add_argument("--generate", action="store_true")
+    args = parser.parse_args()
+    asyncio.run(generate(args.fixtures) if args.generate else run(args.fixtures))

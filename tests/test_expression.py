@@ -119,14 +119,19 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
         inputs = []
 
         @asynccontextmanager
-        async def local(text, voice, rate):
+        async def local(text, voice, rate, *, style=None):
             inputs.append(text)
             stream = asyncio.StreamReader()
             stream.feed_data(sine()[:24000])
             stream.feed_eof()
             yield stream, 24000
 
-        voice = dict(id="ff_amelie", available=True, provider="kitten", lang="fr")
+        voice = {
+            "id": "ff_amelie",
+            "available": True,
+            "provider": "kitten",
+            "lang": "fr",
+        }
 
         def speak():
             return tts.synthesize(

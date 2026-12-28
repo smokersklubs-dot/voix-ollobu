@@ -29,12 +29,22 @@ export function shapeAt(cues, positionMs) {
 export function phonesFor(phones, durationMs) {
   if (!Array.isArray(phones) || phones.length > 512 || !Number.isFinite(durationMs)) return [];
   let last = -1;
+  const predicted=phones[0]?.predicted===true, verified=[];
   for (const p of phones) {
     if (!Number.isFinite(p?.startMs) || p.startMs < 0 || p.startMs < last || p.startMs >= durationMs ||
-        typeof p.phoneme !== 'string' || !p.phoneme || p.phoneme.length > 32) return [];
-    last = p.startMs;
+        typeof p.phoneme !== 'string' || !p.phoneme || p.phoneme.length > 32 ||
+        (p.predicted===true)!==predicted || (p.predicted!=null && p.predicted!==true)) return [];
+    if (predicted) {
+      // The decoder may round to the nearest audio frame on resampling.
+      if (!Number.isFinite(p.endMs) || p.endMs<=p.startMs || p.endMs>durationMs+.25) return [];
+      last=Math.min(p.endMs,durationMs);
+      verified.push({startMs:p.startMs,endMs:last,phoneme:p.phoneme,predicted:true});
+    } else {
+      last=p.startMs;
+      verified.push({startMs:p.startMs,phoneme:p.phoneme});
+    }
   }
-  return phones;
+  return verified;
 }
 
 // Adapt to the bot-scoped channels already owned by Ollobu. Never change the rig.

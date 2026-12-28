@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 from aiohttp import web
 
+from .alignment import MIME, prefix
 from .audio import pcm_info, wav
 from .catalogue import MODEL_LANG as LANG
 from .catalogue import installed, style_vector
@@ -40,7 +41,16 @@ class Models:
         self.recognitions = 0
         self.fixed = {}  # Only stock phrases, never dynamically populated by a request.
 
-    async def recognize(self, raw, lang, preview, *, glossary=None, short_read=False):
+    async def recognize(
+        self,
+        raw,
+        lang,
+        preview,
+        *,
+        glossary=None,
+        short_read=False,
+        conversational=False,
+    ):
         # Previews are disposable. Do not feed stale work to the single native
         # context while another client is already waiting for a final result.
         if preview and self.recognitions:
@@ -50,6 +60,8 @@ class Models:
         def run():
             begin = time.monotonic()
             kwargs = {"glossary": glossary} if glossary is not None else {}
+            if conversational:
+                kwargs["conversational"] = True
             if short_read:
                 kwargs["short_read"] = True
             result = self.decode(raw, lang, True, preview, **kwargs)
@@ -72,6 +84,7 @@ class Models:
         *,
         glossary=None,
         short_read=False,
+        conversational=False,
     ):
         hint = prompt(glossary, lang)
         short_read = (
@@ -81,8 +94,16 @@ class Models:
             and not hint
             and 51200 <= len(raw) <= 81920
         )
+        conversational = (
+            conversational
+            and not preview
+            and lang == "fr"
+            and not hint
+            and 51200 <= len(raw) <= 153600
+        )
         french_final = (
-            not short_read
+            not conversational
+            and not short_read
             and lang == "fr"
             and not preview
             and 51200 <= len(raw) <= 256000
@@ -126,6 +147,8 @@ class Models:
                 ctx = 0
         if short_read:
             ctx = 160
+        if conversational:
+            ctx = 160 if len(x) <= 40960 else 224 if len(x) <= 57600 else 288
         if french_final:
             ctx = 192 if len(x) <= 54400 else 256 if len(x) <= 71200 else 512
         if preview and lang == "fr" and len(x) <= 54400 and ctx == 512:
@@ -151,6 +174,29 @@ class Models:
         if re.search(r"(.{2,48}?)\1{7,}", text):
             # Reject a decoder loop instead of sending it to the agent.
             text = ""
+        if conversational and with_language:
+            import _pywhispercpp as pw
+
+            # This score gates the cheap path only. Never present it as a
+            # calibrated probability of correct transcription.
+            c = recognizer._ctx
+            probs = [
+                pw.whisper_full_get_token_p(c, j, k)
+                for j in range(pw.whisper_full_n_segments(c))
+                for k in range(1, pw.whisper_full_n_tokens(c, j) - 1)
+            ]
+            if (
+                not text
+                or not probs
+                or not sum(probs) / len(probs) >= 0.74
+                or min(probs) < 0.105
+                or "[" in text
+                or "♪" in text
+            ):
+                # Defer the second decode to the still-connected caller. A
+                # cancelled pause must not monopolize the native STT lane.
+                return {"text": "", "language": lang, "refine": True}
+            return {"text": text, "language": lang, "draft": "qwen-local-v1"}
         if not with_language:
             return text
         if lang == "auto":
@@ -278,7 +324,13 @@ def create():
         raw, _ = pcm_info(post["file"], 16000)
         glossary = glossary_for(r, lang)
         options = {}
-        if r.headers.get("X-Ollobu-Short-Read") == "1":
+        if (
+            os.getenv("VOICE_LOW_LATENCY") == "1"
+            and os.getenv("VOICE_QWEN") == "1"
+            and r.headers.get("X-Ollobu-Conversation") == "1"
+        ):
+            options["conversational"] = True
+        elif r.headers.get("X-Ollobu-Short-Read") == "1":
             options["short_read"] = True
         result = await m.recognize(
             raw,
@@ -325,16 +377,44 @@ def create():
                 content_type="audio/wav" if fmt == "wav" else "audio/pcm",
             )
         sent = 0
-        out = web.StreamResponse(
-            headers={"Content-Type": "audio/pcm", "Cache-Control": "no-store"}
+        aligned = (
+            voice in KITTEN_FR and r.headers.get("X-Ollobu-Alignment") == "kitten-v1"
         )
+        contour = r.headers.get("X-Ollobu-Contour")
+        styled = aligned and contour in ("warm", "lively", "calm", "neutral")
+        out = web.StreamResponse(
+            headers={
+                "Content-Type": MIME if aligned else "audio/pcm",
+                "Cache-Control": "no-store",
+            }
+        )
+        if styled:
+            out.headers["X-Ollobu-Contour"] = "pitch-v1"
+
+        def expressive(line, selected, tempo):
+            # One serial lane entry for synthesis and intonation. Never change
+            # the cached voice or send predicted intervals after a size change.
+            from .alignment import PredictedAudio
+            from .prosody import render_intonation
+
+            source = m.speak(line, selected, tempo)
+            adjusted = PredictedAudio(render_intonation(source, line, contour))
+            if len(adjusted) != len(source):
+                raise ValueError("Durée audio incohérente")
+            adjusted.alignment = getattr(source, "alignment", ())
+            return adjusted
+
+        render = expressive if styled and contour != "neutral" else m.speak
         try:
             for clause in split_speech(text.strip()):
-                audio = await m.run("tts", m.speak, clause, voice, speed)
+                audio = await m.run("tts", render, clause, voice, speed)
+                alignment = getattr(audio, "alignment", ())
                 if sent + len(audio) > 8 * 1024 * 1024:
                     raise ValueError("too much audio")
                 if sent == 0:
                     await out.prepare(r)
+                if aligned:
+                    await out.write(prefix(audio, alignment))
                 await out.write(audio)
                 sent += len(audio)
             await out.write_eof()
@@ -421,7 +501,8 @@ def create():
         await m.run("stt", m.decode, bytes(64000), "en")
         if os.getenv("WHISPER_FR_SMALL") == "1":
             await m.run("stt", m.decode, bytes(64000), "fr")
-        await m.run("tts", m.speak, "Bonjour.", "ff_siwis", 1.0, timeout=90)
+        if not kitten_packs() or os.getenv("VOICE_LAZY_KOKORO") != "1":
+            await m.run("tts", m.speak, "Bonjour.", "ff_siwis", 1.0, timeout=90)
         for pack in kitten_packs():
             # Fail startup on incomplete weights, not during the first call.
             stock = next(k for k, v in KITTEN_FR.items() if v["pack"] == pack)

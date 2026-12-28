@@ -22,6 +22,7 @@ from functools import lru_cache
 import aiohttp
 
 from . import kitten
+from .alignment import MIME, PredictiveStream
 from .audio import wav as _wav
 from .catalogue import ALL_VOICES, AMBER_EXPRESSION
 from .catalogue import profile as voice_profile
@@ -259,7 +260,7 @@ class _TimedStream:
 
 
 class TimedWav(bytes):
-    """Real onsets supplied by a synthesizer, in ms relative to this WAV."""
+    """Synthesizer times relative to this WAV. Predicted token spans carry predicted=True."""
 
     phonemes: list[dict]
 
@@ -320,7 +321,7 @@ async def _espeak(text, profile, speed, pitch, gap):
 
 
 @asynccontextmanager
-async def _kokoro(text, voice, speed):
+async def _kokoro(text, voice, speed, *, style=None):
     endpoint = _endpoint()
     if not endpoint:
         raise ValueError("Kokoro local indisponible")
@@ -332,6 +333,12 @@ async def _kokoro(text, voice, speed):
         "stream": True,
         "voice": AMBER_EXPRESSION if voice == "mix-amber" else voice,
     }
+    headers = {"Accept-Encoding": "identity", "X-Ollobu-Diction": "ready"}
+    formats = {"audio/pcm", "audio/x-pcm", "application/octet-stream"}
+    if voice in kitten.KITTEN_FR and style is not None:
+        headers["X-Ollobu-Alignment"] = "kitten-v1"
+        headers["X-Ollobu-Contour"] = style
+        formats.add(MIME)
     timeout = aiohttp.ClientTimeout(total=30, connect=3, sock_read=10)
     async with aiohttp.ClientSession(
         timeout=timeout, trust_env=False, auto_decompress=False
@@ -340,20 +347,25 @@ async def _kokoro(text, voice, speed):
             endpoint + "/v1/audio/speech",
             json=data,
             allow_redirects=False,
-            headers={"Accept-Encoding": "identity", "X-Ollobu-Diction": "ready"},
+            headers=headers,
         ) as res:
-            if res.status != 200 or res.content_type not in (
-                "audio/pcm",
-                "audio/x-pcm",
-                "application/octet-stream",
-            ):
+            if res.status != 200 or res.content_type not in formats:
                 raise RuntimeError("Kokoro doit renvoyer du PCM 24 kHz")
             if (
                 res.headers.get("Content-Encoding", "identity") != "identity"
                 or (res.content_length or 0) > MAX_PCM
             ):
                 raise RuntimeError("Flux Kokoro invalide")
-            yield res.content, 24000
+            if res.content_type == MIME:
+                yield (
+                    PredictiveStream(
+                        res.content,
+                        contour=res.headers.get("X-Ollobu-Contour") == "pitch-v1",
+                    ),
+                    24000,
+                )
+            else:
+                yield res.content, 24000
 
 
 async def _packets(
@@ -375,6 +387,11 @@ async def _packets(
             wav.phonemes = stream.take(
                 round(offset * 500 / hz), round((offset + size) * 500 / hz)
             )
+        elif isinstance(stream, PredictiveStream) and contour is None:
+            # Source intervals remain valid only when DSP preserves sample count.
+            offset = (produced - len(buf)) // 2
+            wav = TimedWav(wav)
+            wav.phonemes = stream.take(offset, offset + size // 2)
         return wav
 
     while part := await asyncio.wait_for(stream.read(16384), 12):
@@ -447,7 +464,7 @@ async def synthesize(
         budget = MAX_PCM
         for index, phrase in enumerate(phrases):
             chosen = contextual_rate(phrase, rate, style)
-            async with _kokoro(phrase, voice, chosen) as (stream, hz):
+            async with _kokoro(phrase, voice, chosen, style=style) as (stream, hz):
                 delivery = ConversationDelivery(
                     phrase,
                     style,
@@ -459,7 +476,9 @@ async def synthesize(
                     gap_ms = {"lively": 195, "neutral": 240, "warm": 285, "calm": 330}
                     delivery.pause = round(hz * gap_ms[style] / 1000)
                 contour = (
-                    contour_for(phrase, style, hz, chosen) if french_voice else None
+                    contour_for(phrase, style, hz, chosen)
+                    if french_voice and not getattr(stream, "contour", False)
+                    else None
                 )
                 async for part in _packets(
                     stream, hz, delivery, contour=contour, limit=budget

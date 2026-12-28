@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data:">
+<title>Ollobu · Studio des voix</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--green:#183d39;--leaf:#007361;--mist:#e8f4ec;--pale:#f6f7f2;--muted:#526963;--line:#d3dcd4;--coral:#ffb38b;--bronze:#a94729}
+body{margin:0;background:#f6f7f2;color:var(--green);font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{width:min(980px,93%);margin:0 auto}
+button,a{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{border:0;background:transparent;font-weight:600;transition:background .15s}
+:is(button,a,summary):focus-visible{outline:3px solid #148c90;outline-offset:3px}
+svg{display:block}
+header,.brand,.controls,.playerHead,.rail,.caption,.foot,.switch{display:flex;align-items:center;justify-content:space-between}
+header{height:82px;border-bottom:1px solid var(--line);margin-bottom:34px}
+.brand{font-weight:750;letter-spacing:-1px;font-size:25px;gap:8px}
+.brand span{border-left:1px solid #b5c5b9;padding-left:14px;margin-left:6px;font-size:14px;letter-spacing:.08px;font-weight:500}
+.stamp,.overline{font-size:11px;letter-spacing:1.55px;font-weight:700;text-transform:uppercase}
+.stamp{display:flex;gap:8px;align-items:center}.stamp::before{content:"";width:7px;height:7px;border-radius:100%;background:#168569}
+h1,blockquote{font-family:Georgia,"Times New Roman",serif;font-weight:400}
+h1{font-size:clamp(34px,5.6vw,57px);letter-spacing:-2.3px;line-height:1.08;margin:0 0 11px}
+h1 i{color:var(--leaf)}
+p{margin:0;color:var(--muted)}
+.controls{margin:26px 0 16px;flex-wrap:wrap;gap:12px}
+.switch{border-radius:34px;background:#e4e9e2;padding:4px;gap:1px}
+.switch button{padding:9px 23px;border-radius:28px;display:flex;justify-content:center;align-items:center;gap:8px}
+.switch button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #0e4b3721;color:var(--leaf)}
+.switch button[aria-pressed=false]:hover{background:#ffffff60}
+.voice{width:24px;height:24px;border-radius:100%;background:repeating-radial-gradient(ellipse at 68% 32%,#faddbc 0 12%,#cf7c61 13% 17%)}
+.b{background:repeating-radial-gradient(ellipse at 28% 62%,#8ac6ae 0 12%,#307677 13% 17%)}
+#blind{font-size:14px;display:flex;gap:8px;align-items:center;padding:11px 6px}
+#blind:before{content:"";display:inline-block;width:29px;height:18px;border-radius:20px;background:radial-gradient(circle at 9px 9px,white 5.7px,transparent 6px),#85968e}
+#blind[aria-pressed=true]:before{background:radial-gradient(circle at 20px 9px,white 5.7px,transparent 6px),var(--leaf)}
+.panel{border-radius:22px;background:#fff;border:1px solid var(--line);overflow:hidden;box-shadow:0 10px 24px #00211305}
+.stage{background:radial-gradient(ellipse at 90% 60%,#25574e,transparent 68%),var(--green);color:white;padding:22px 28px 26px}
+.rail{gap:4px;justify-content:flex-start;flex-wrap:wrap}
+.rail button{border-radius:30px;font-size:14px;color:#dfede6;padding:10px 17px}
+.rail button[aria-pressed=true]{background:#e2f5c2;color:var(--green)}
+.rail button[aria-pressed=false]:hover{background:#ffffff20}
+blockquote{font-size:clamp(26px,3.8vw,38px);letter-spacing:-.7px;line-height:1.18;margin:28px 2px 6px;text-wrap:pretty}
+#players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+article{padding:24px 28px}
+article+article{border-left:1px solid var(--line)}
+.playerHead b{font-size:19px;color:var(--tone)}
+.playerHead small,.caption{font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.band{display:flex;align-items:center;gap:14px;margin:17px 0 9px}
+.play{height:56px;width:56px;border-radius:50%;flex:none;background:var(--tone);color:white;display:grid;place-items:center}
+.play:hover{filter:brightness(.88)}
+.wave{width:100%;height:62px}
+.caption a{color:var(--tone);font-weight:600;padding:6px 0;text-underline-offset:3px}
+.foot{border-top:1px solid var(--line);padding:16px 27px;background:#fcfdf9;gap:14px;font-size:14px}
+.foot svg{flex:none}
+.foot p{flex:1}
+#reveal{padding:10px;color:var(--leaf);text-decoration:underline;text-underline-offset:3px}
+details{margin:21px 5px 32px;font-size:14px;color:var(--muted)}
+summary{cursor:pointer;font-weight:600;color:var(--green)}
+details p{max-width:760px;margin-top:8px}
+#err{color:var(--bronze);font-size:14px;font-weight:600}
+@media(max-width:665px){
+main{width:92%}header{height:62px;margin-bottom:22px}.brand{font-size:22px}.brand span{display:none}.stamp{font-size:10px;letter-spacing:1px}
+h1{letter-spacing:-1.55px;font-size:clamp(29px,8.7vw,42px)}
+p{font-size:14px}.controls{margin:15px 0 11px;gap:6px}.switch button{padding:9px 11px;font-size:14px;gap:6px}
+.voice{width:18px;height:18px}#blind{font-size:13px;gap:5px;padding:12px 0}
+.stage{padding:14px 12px 17px}.rail{gap:2px;justify-content:space-between}.rail button{font-size:13px;padding:10px 9px}
+blockquote{margin:19px 6px 3px;font-size:clamp(23px,6.6vw,32px)}#players{grid-template-columns:1fr}
+article{padding:14px 17px 10px}article+article{border-left:0;border-top:1px solid var(--line)}.playerHead b{font-size:17px}
+.band{gap:12px;margin:8px 0 4px}.play,.wave{height:49px}.play{width:49px}.caption{font-size:12px}
+.foot{padding:14px 16px;gap:9px;flex-wrap:wrap}.foot p{font-size:13px}.foot svg{display:none}#reveal{padding:5px}
+details{margin-top:16px}details p{font-size:13px}
+}
+@media(max-width:365px){.rail button{font-size:12px;padding:9px 6px}.switch button{padding:9px 8px}.voice{display:none}#blind{font-size:12px}.foot p{flex:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#pref{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 3px 4px}
+#pref p{font-size:13px;margin-top:3px}
+#pref strong{font-size:16px}
+#votes{display:flex;gap:7px;flex-wrap:wrap}
+#pref button{font-size:14px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:24px;color:var(--green);background:white}
+#pref button:disabled{opacity:.55;cursor:default}
+#pref button[aria-pressed=true]{color:white;background:var(--green)}
+#pref #export{background:var(--mist);color:var(--leaf);border-color:#b8d5ca}
+#pref #clear{font-size:13px;padding:0 6px;border:none;background:none;text-decoration:underline}
+#pref #clear[hidden]{display:none}
+@media(max-width:550px){#pref{gap:9px}#pref button{font-size:13px;padding:7px 12px}}
+</style></head>
+<body><main>
+<header><div class="brand"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" stroke="#007361" stroke-width="4" stroke-linecap="round"><path d="M3 13v6M9.5 8v16M16 3v26M22.5 8v16M29 13v6"/></svg>Ollobu<span>Studio des voix</span></div><div class="stamp">Hors ligne · 24 kHz</div></header>
+<h1>Quelle voix <i>sonne juste ?</i></h1>
+<p>Choisissez une voix et une intention. Comparez les deux lectures de la même phrase.</p>
+<div class="controls"><div role="group" aria-label="Voix" class="switch" id="voices">
+<button data-voice="ff_amelie"><span class="voice"></span>Amélie</button>
+<button data-voice="fm_theo"><span class="voice b"></span>Théo</button>
+</div><button id="blind" aria-pressed="false">À l’aveugle</button></div>
+<section class="panel" aria-label="Comparateur">
+<div class="stage"><div class="rail" role="group" aria-label="Intention">
+<button data-slug="joie">Féliciter</button><button data-slug="confort">Rassurer</button><button data-slug="question">Questionner</button><button data-slug="pause">Hésiter</button>
+</div><blockquote id="phrase" aria-live="polite"></blockquote></div>
+<div id="players"></div><p id="err" role="alert"></p>
+<div class="foot"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#007361" stroke-width="1.8" stroke-linecap="round"><path d="M3 17v-6a9 9 0 0 1 18 0v6M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM21 14h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2Z"/></svg><p id="note"></p><button id="reveal" hidden>Révéler</button></div>
+</section>
+<section id="pref" aria-label="Votre préférence">
+<div><strong>Laquelle préférez-vous ?</strong><p id="count" aria-live="polite"></p></div>
+<div id="votes" role="group" aria-label="Vote">
+<button data-vote="0">Voix A</button><button data-vote="1">Voix B</button><button data-vote="2">Égalité</button>
+</div><div><button id="export" disabled>Exporter les choix</button> <button id="clear" hidden>Effacer</button></div>
+</section>
+<details><summary>Comment ces extraits ont été produits</summary>
+<p>Les 16 fichiers WAV proviennent de deux voix françaises synthétiques de KittenTTS 2 Pico. Chaque paire utilise exactement la même source neuronale. Les deux versions gardent la pause écrite. La V7 ajuste les sons périodiques sans changer la longueur du signal source. La respiration synthétique facultative a été activée pour le banc.</p>
+<p>Les formes d’onde sont calculées sur les fichiers et ajustées à leur propre crête. Les durées incluent les pauses. La crête en dBFS mesure le niveau maximal du signal numérique. Ces données ne mesurent ni la latence d’appel ni la préférence humaine.</p>
+<p>En mode aveugle, l’ordre est tiré au sort à chaque nouvelle paire. Les noms de version restent masqués jusqu’à la révélation. Tout se joue sur cet appareil, sans micro ni transfert réseau. Vos préférences restent en mémoire jusqu’à la fermeture de cette page. Le fichier exporté contient seulement les votes, la version écoutée et le mode de comparaison. Il n’atteste pas d’un appel physique.</p>
+</details><noscript>Ouvrez ce fichier dans un navigateur avec JavaScript activé pour écouter les extraits.</noscript>
+</main>
+<script>
+const clips=/*SAMPLES*/;
+const $=id=>document.getElementById(id);
+const notes={
+joie:'Écoutez l’élan sur « Bravo », puis la façon dont la voix retombe.',
+confort:'Sur « Prends ton temps », comparez la douceur de l’attaque et le souffle final.',
+question:'Écoutez la variation de hauteur sur « les deux versions ».',
+pause:'Repérez le silence après « Je comprends » et la reprise de la voix.'
+};
+let voice='ff_amelie',slug='joie',blind=false,revealed=false,order=[],players=[],epoch=0;
+const icon=on=>'<svg width="23" height="23" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="'+(on?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3.5v17L21 12z')+'"/></svg>';
+const sec=val=>val.toFixed(2).replace('.',',')+' s';
+const votes=new Map(), heard=new Set();
+function refresh(){
+  const local=votes.get(voice+'/'+slug);
+  $('count').textContent=votes.size+' / 8 choix'+(heard.size<2?' · Écoutez les deux extraits jusqu’au bout.':' · Choix modifiable.');
+  for(const button of document.querySelectorAll('[data-vote]')){
+    const i=Number(button.dataset.vote);
+    button.disabled=heard.size<2;
+    button.setAttribute('aria-pressed',!!local&&heard.size===2&&local.preferred===(i===2?'equal':order[i].version));
+    button.onclick=()=>{
+      if(heard.size!==2)return;
+      votes.set(voice+'/'+slug,{voice,intention:slug,blind:blind&&!revealed,preferred:i===2?'equal':order[i].version});
+      refresh();
+    }
+  }
+  $('clear').hidden=!votes.size;
+  $('export').disabled=!votes.size;
+}
+$('clear').onclick=()=>{votes.clear();refresh()};
+$('export').onclick=()=>{
+ const link=document.createElement('a'),raw=JSON.stringify({format:'ollobu-preferences/1',votes:[...votes.values()]},null,2);
+ link.download='Ollobu-Preferences-PR4.json';link.href='data:application/json;charset=utf-8,'+encodeURIComponent(raw);
+ document.body.append(link);link.click();link.remove();
+};
+function show(remix=true){
+  epoch++; const key=epoch;
+  for (const p of players) p.pause();
+  players=[];$('players').replaceChildren();$('err').textContent='';
+  if(remix){
+    heard.clear();revealed=false;order=clips.filter(x=>x.voice===voice&&x.slug===slug);
+    if(blind&&Math.random()<.5)order.reverse();
+  }
+  refresh();
+  const hide=blind&&!revealed;
+  for(const node of document.querySelectorAll('[data-voice]'))node.setAttribute('aria-pressed',node.dataset.voice===voice);
+  for(const node of document.querySelectorAll('[data-slug]'))node.setAttribute('aria-pressed',node.dataset.slug===slug);
+  $('blind').setAttribute('aria-pressed',blind);$('reveal').hidden=!blind;$('reveal').textContent=revealed?'Mélanger':'Révéler';
+  $('phrase').textContent='« '+order[0].text+' »';
+  $('note').textContent=hide?'Les versions sont mélangées. Écoutez A et B avant de révéler leur ordre.':notes[slug];
+  order.forEach((clip,i)=>{
+    const label=(i?'B':'A')+(hide?'':clip.version==='v6'?' · V6':' · V7');
+    const card=document.createElement('article');
+    const tone=i?'#007361':'#a94729';
+    card.style.setProperty('--tone',tone);
+    const bars=clip.peaks.map((v,k)=>'<rect x="'+k*4+'" y="'+(30-v*29)+'" width="2.6" height="'+Math.max(1.7,v*58)+'" rx="1.3"/>').join('');
+    card.innerHTML='<div class="playerHead"><b>'+label+'</b><small>'+(hide?'':clip.peakDbfs.toFixed(1).replace('.',',')+' dBFS')+'</small></div><div class="band"><button class="play"></button><svg aria-hidden="true" class="wave" viewBox="0 0 420 60" preserveAspectRatio="none"><defs><clipPath id="progress'+i+'"><rect class="progress" width="0" height="60"/></clipPath></defs><g fill="#c5d0ca">'+bars+'</g><g fill="'+tone+'" clip-path="url(#progress'+i+')">'+bars+'</g></svg></div><div class="caption"><span>0,00 s / '+sec(clip.durationMs/1000)+'</span><a>Télécharger le WAV</a></div>';
+    const player=new Audio(), button=card.querySelector('.play'),save=card.querySelector('a');
+    const meter=card.querySelector('.progress'),time=card.querySelector('.caption span');
+    const file='data:audio/wav;base64,'+clip.wav;
+    save.href=file;save.download=clip.file;save.hidden=hide;save.setAttribute('aria-label','Télécharger le WAV '+label);
+    player.preload='metadata';player.src=file;
+    function state(on){button.innerHTML=icon(on);button.setAttribute('aria-label',(on?'Arrêter ':'Écouter ')+label)}
+    function update(){
+      const pos=player.currentTime;
+      meter.setAttribute('width',Math.min(420,pos*420000/clip.durationMs));
+      time.textContent=sec(pos)+' / '+sec(clip.durationMs/1000);
+      if(!player.paused&&key===epoch)requestAnimationFrame(update);
+    }
+    player.onplaying=()=>{state(true);update()};
+    player.onpause=()=>state(false);
+    player.onended=()=>{state(false);update();if(key===epoch){heard.add(i);refresh()}};
+    function stop(p){p.pause();p.currentTime=0;}
+    player.onseeked=()=>{if(player.paused)update()};
+    button.onclick=async()=>{
+      if(!player.paused){stop(player);return;}
+      for(const p of players)if(p!==player&&!p.paused)stop(p);
+      $('err').textContent='';
+      try{await player.play()}catch(e){if(epoch===key&&e.name!=='AbortError')$('err').textContent='Lecture indisponible. Ouvrez le fichier dans Chrome ou Safari.'}
+    };
+    players.push(player);state(false);
+    $('players').append(card);
+  });
+}
+for(const b of document.querySelectorAll('[data-voice]'))b.onclick=()=>{voice=b.dataset.voice;show()};
+for(const b of document.querySelectorAll('[data-slug]'))b.onclick=()=>{slug=b.dataset.slug;show()};
+$('blind').onclick=()=>{blind=!blind;show()};
+$('reveal').onclick=()=>{if(revealed)show();else{revealed=true;show(false)}};
+show();
+</script></body></html>

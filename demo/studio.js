@@ -1,3 +1,4 @@
+import { phoneSession } from './telephone.mjs';
 import { VoiceClient } from '/sdk/voice.mjs';
 import { createCompanionDriver, companionProfiles } from '/sdk/companion-driver.mjs';
 import { createDeviceCheck, deviceChecks } from '/sdk/device-check.mjs';
@@ -86,7 +87,16 @@ function resetCheck() {
   $('export').disabled = true;
   $('exportStatus').textContent = 'Rapport JSON local sans audio ni texte de conversation.';
 }
-const canAccess = () => Boolean($('key').value.trim()) && $('botId').checkValidity();
+const phone = location.pathname === '/telephone'
+  ? phoneSession($, () => {
+    close();
+    clearTranscript();
+    $('consent').checked = false;
+    note();
+    controls();
+  }, controls)
+  : null;
+const canAccess = () => phone ? phone.active() : Boolean($('key').value.trim()) && $('botId').checkValidity();
 const learning = mountLearning($, canAccess);
 const desk = mountWorkspace($, canAccess);
 function note(message = '') {
@@ -169,7 +179,7 @@ function controls() {
   for (const button of modes) button.disabled = active || pending;
   $('hint').textContent = active ? (preview ? 'Lecture seule, micro fermé.' :
     'Interrompre annule le tour en cours. Raccrocher ferme le micro.') :
-    !canAccess() ? 'Renseigne ta clé d’accès et le nom du compagnon.' :
+    !canAccess() ? (phone ? 'Accès temporaire requis pour tester le micro.' : 'Renseigne ta clé d’accès et le nom du compagnon.') :
     !$('consent').checked ? 'Autorise le traitement audio pour commencer.' :
     !preview && !$('direct').checked && stt === 'off' ? 'Reconnaissance vocale désactivée.' :
     mode !== 'dictation' && !$('voice').value ? 'Aucune voix disponible dans cette langue.' :
@@ -182,7 +192,7 @@ function setMode(next) {
   const dictation = mode === 'dictation', preview = mode === 'preview';
   for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
   $('audition').hidden = !preview;
-  $('diagnostic').hidden = mode !== 'call';
+  $('diagnostic').hidden = !!phone || mode !== 'call';
   $('persona').hidden = $('outChannel').hidden = dictation;
   $('micChannel').hidden = preview;
   $('signalNote').hidden = mode !== 'call';
@@ -200,7 +210,7 @@ function setMode(next) {
     'Délais cumulés depuis la fin de parole détectée. Côté client, le repère est la réception de cette détection.';
   for (const row of document.querySelectorAll('tr[data-field]')) {
     row.cells[2].hidden = !preview;
-    row.hidden = preview ? ['sttMs','firstTokenMs','firstReplyMs','replyToAudioMs','inputToSignalMs'].includes(row.dataset.field) :
+    row.hidden = preview ? ['sttMs','firstTokenMs','firstReplyMs','replyToAudioMs','inputToSignalMs','onsetMs'].includes(row.dataset.field) :
       dictation && row.dataset.field !== 'sttMs';
   }
   for (const option of $('lang').options) {
@@ -476,13 +486,14 @@ function waiting() {
 let firstRender = false, currentEngine = '';
 function event(e) {
   const preview = mode === 'preview';
-  if (!preview && !$('direct').checked &&
+  if (!phone && !preview && !$('direct').checked &&
       ['ready', 'draft', 'final', 'drained', 'barge_in'].includes(e.type)) learning.observe(e);
   const inputToSignalMs = e.type === 'signal' && lastUtterance !== null ? e.atMs-lastUtterance : null;
   if (mode === 'call' && !$('direct').checked && e.type !== 'level' && e.type !== 'phoneme') {
     trace.handle(e.type === 'signal' ? {...e, inputToSignalMs} : e);
   }
-  check.handle(e);
+  const onsetMs = check.handle(e);
+  if (Number.isFinite(onsetMs)) metrics({onsetMs});
   companion?.handle(e);
   if (e.type==='ready') {
     diagnostic?.close();
@@ -529,7 +540,7 @@ function event(e) {
     case 'level': {
       const ch = channels[e.source === 'input' ? 0 : 1];
       ch.next = Math.max(ch.next,e.level);
-      if (e.source === 'input' && inSpeech && e.level >= .015) lastUtterance = e.atMs;
+      if (e.source === 'input' && inSpeech && e.level >= .008) lastUtterance = e.atMs;
       break;
     }
     case 'vad':
@@ -633,13 +644,14 @@ async function start(which) {
   if (mode === 'preview') currentEngine = voice.name + ' · ' + voice.provider;
   let session;
   try {
-    resetCheck();
+    if (!phone) resetCheck();
     companion = createCompanionDriver({
       botId:$('botId').value,profile:visualProfile(),
       onFrame:f=>{ check.frame(f); portrait(f); }
     });
     session = new VoiceClient({
-      ...settings(), voice: voice?.id || '', key:$('key').value.trim(), botId:$('botId').value,
+      ...settings(), voice: voice?.id || '', botId:$('botId').value,
+      ...(phone ? {getTicket:phone.ticket} : {key:$('key').value.trim()}),
       consent:true, mode, direct:$('direct').checked, inputId:$('input').value, outputId:$('output').value,
       onEvent:e => { if (client === session) event(e); }
     });
@@ -804,6 +816,7 @@ navigator.mediaDevices?.addEventListener('devicechange', devices);
 addEventListener('pagehide', () => {
   close();
   $('key').value = '';
+  phone?.hide();
   resetIdentity();
 });
 resetCheck();
@@ -827,8 +840,10 @@ try {
   resetSettings();
   $('health').textContent = 'API disponible';
   $('health').dataset.online = 'true';
+  if (phone) await phone.init();
   if (!catalog.some(v => v.available)) note('Aucune voix disponible. Installe un moteur de synthèse local.');
 } catch {
   $('health').textContent = 'API indisponible';
+  if (phone) $('pairStatus').textContent = 'Serveur de test inaccessible. Vérifie ton réseau puis recharge la page.';
   note('Le catalogue est inaccessible. Vérifie le serveur et recharge cette page.');
 }

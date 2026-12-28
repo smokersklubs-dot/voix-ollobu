@@ -209,7 +209,7 @@ def _nano_start(samples, first_frames):
     return 0
 
 
-def _pcm(samples, nano_frames=0):
+def _pcm(samples, nano_frames=0, *, with_crop=False):
     """Retain a quiet margin around speech. Never infer lip positions from it."""
     import numpy as np
 
@@ -219,8 +219,8 @@ def _pcm(samples, nano_frames=0):
         or not np.isfinite(samples).all()
     ):
         raise ValueError("Signal Kitten invalide")
-    if nano_frames:
-        samples = samples[_nano_start(samples, nano_frames) :]
+    shift = _nano_start(samples, nano_frames) if nano_frames else 0
+    samples = samples[shift:]
     # Keep 50 ms before and 95 ms after energy above -58 dBFS. The model's
     # durations are predictions, so use the waveform itself to protect consonants.
     active = np.flatnonzero(np.abs(samples) > 0.00125)
@@ -238,9 +238,11 @@ def _pcm(samples, nano_frames=0):
             first = start
         if last - stop > 2880 and np.max(np.abs(samples[stop:])) < 0.012:
             last = stop
-    speech = samples[max(0, first - 1200) : last + 2281]
+    offset = int(max(0, first - 1200))
+    speech = samples[offset : last + 2281]
     scale = min(1.0, 0.96 / np.max(np.abs(speech)))
-    return (speech * (scale * 32767)).astype("<i2").tobytes()
+    data = (speech * (scale * 32767)).astype("<i2").tobytes()
+    return (data, shift + offset) if with_crop else data
 
 
 def speak(base, text, voice, speed, threads):
@@ -258,6 +260,10 @@ def speak(base, text, voice, speed, threads):
     text = re.sub(r"[<>\[\]\x00-\x1f]+", " ", text)
     ipa = " ".join(phones.phonemize([text], strip=True))
     style = bank[profile["sources"][0]]
+    from .alignment import PredictedAudio, predict
+
+    symbols = {index: c for c, index in vocab.items()}
+    alignment = []
     pcm = bytearray()
     for ids in _groups(ipa, vocab):
         feed = {
@@ -265,11 +271,19 @@ def speak(base, text, voice, speed, threads):
             "style": style[ids.size - 1 : ids.size],
             "speed": np.asarray([speed], dtype=np.float32),
         }
-        if pack == "nano":
-            samples, times = session.run(["waveform", "durations"], feed)
-            pcm.extend(_pcm(samples, int(times[0])))
-        else:
-            pcm.extend(_pcm(session.run(["waveform"], feed)[0]))
+        outputs = session.run(["waveform", "durations"], feed)
+        samples = outputs[0]
+        times = outputs[1] if len(outputs) == 2 else None
+        first = (
+            int(times[0]) if pack == "nano" and times is not None and times.size else 0
+        )
+        data, crop = _pcm(samples, first, with_crop=True)
+        start = len(pcm) // 2
+        for a, b, phone in predict(ids[0], times, symbols, len(samples), data, crop):
+            alignment.append((start + a, start + b, phone))
+        pcm.extend(data)
         if len(pcm) > 8_000_000:
             raise ValueError("Signal Kitten trop long")
-    return bytes(pcm)
+    result = PredictedAudio(pcm)
+    result.alignment = tuple(alignment)
+    return result

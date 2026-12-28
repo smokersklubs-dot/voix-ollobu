@@ -22,6 +22,34 @@
 
   <main>
     <section class="primary">
+      <section id="pairing" class="card" hidden>
+        <div class="row"><h2>Test sur téléphone</h2><button class="link danger" id="revoke" hidden>Déconnecter</button></div>
+        <div id="pairEntry">
+          <p>Ouvre ce lien dans Safari sur ton iPhone ou dans Chrome sur ton Samsung. Saisis le code affiché sur ton ordinateur.</p>
+          <label for="pairCode">Code à usage unique</label>
+          <div class="row">
+            <input id="pairCode" inputmode="numeric" autocomplete="off" placeholder="8 chiffres" maxlength="8" pattern="[0-9]{8}" required>
+            <button type="button" id="pairButton" disabled>Associer</button>
+          </div>
+          <p class="note">Aucun mot de passe demandé. Le micro reste fermé tant que tu ne démarres pas l’appel ou la dictée.</p>
+        </div>
+        <p id="pairStatus" role="status"></p>
+        <div id="pairGranted" hidden>
+          <p>Le son est traité par le serveur de test. Utilise des phrases fictives.</p>
+          <div id="pairConsent"></div>
+          <details>
+            <summary>Comment tester mon téléphone ?</summary>
+            <ol>
+              <li>Choisis ta voix dans les réglages. Lance l’appel, attends « Micro confirmé » et pose une question.</li>
+              <li>Coupe la réponse en parlant, puis teste le bouton Interrompre pendant une autre réponse.</li>
+              <li>Essaie le casque, le retour après verrouillage et une brève coupure réseau. Vérifie que le micro reprend.</li>
+              <li>Raccroche. Passe en dictée et corrige ton brouillon. Rien ne sera envoyé comme message.</li>
+              <li>Note ce que tu as réellement vérifié puis exporte les mesures avant de quitter cette page.</li>
+            </ol>
+          </details>
+        </div>
+        <a id="pairReport" href="#deviceReport" hidden>Observations et export JSON</a>
+      </section>
       <nav aria-label="Mode du studio">
         <button data-mode="call" aria-pressed="true">Conversation</button>
         <button data-mode="dictation" aria-pressed="false">Dictée</button>
@@ -172,9 +200,10 @@
             <tr data-field="localMs"><th>Rendu Web Audio côté client</th><td>—</td><td hidden>—</td></tr>
             <tr data-field="signalMs"><th>Premier signal non nul</th><td>—</td><td hidden>—</td></tr>
             <tr data-field="inputToSignalMs"><th>Du dernier son du micro au signal de sortie</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="onsetMs"><th>Du micro à la voix rendue</th><td>—</td><td hidden>—</td></tr>
           </tbody>
         </table>
-        <p class="note" id="signalNote">La dernière ligne inclut le délai de détection du silence. Elle part de la dernière trame du tour dont le niveau RMS atteint 0,015.</p>
+        <p class="note" id="signalNote">Les deux dernières lignes incluent le silence de fin de tour. La dernière mesure va de la dernière trame du micro à 0,008 RMS ou plus à la première trame de sortie à 0,015 RMS ou plus. Elle apparaît après confirmation du rendu.</p>
         <p class="note">Le rendu logiciel et son accusé ne mesurent pas la sortie physique du haut-parleur. Un tiret indique une valeur indisponible.</p>
         <div id="deviceReport">
           <details id="review">

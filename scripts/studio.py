@@ -40,6 +40,10 @@ def main():
         VOICE_WARM_CONTROLS="1",
         VOICE_WARM_STATUS=os.getenv("VOICE_WARM_STATUS", "0"),
         VOICE_QWEN="1",
+        VOICE_LLM_THREADS=os.getenv(
+            "VOICE_LLM_THREADS", os.getenv("MODEL_THREADS", "3")
+        ),
+        VOICE_LOW_LATENCY=os.getenv("VOICE_LOW_LATENCY", "0"),
         VOICE_DEVICE=os.getenv("VOICE_DEVICE", "cpu"),
         WHISPER_FILE="ggml-base.bin",
         MODEL_DIR="models",

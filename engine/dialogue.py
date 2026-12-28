@@ -47,7 +47,15 @@ GUIDE = {
 }
 
 
-def instruction(lang, style):
+LIVE_FR = (
+    "Réponds en français. À l'oral, donne tout de suite la réponse sans répéter la question. "
+    "Une phrase très courte. /no_think"
+)
+
+
+def instruction(lang, style, *, live=False):
+    if live and lang == "fr" and style == "neutral":
+        return LIVE_FR
     return PERSONA[lang][style] + GUIDE[lang] + " /no_think"
 
 
@@ -90,7 +98,7 @@ _ARITH = re.compile(
     r"combien font (\d{1,4} (?:plus|moins|fois) \d{1,4})\s*\?", re.IGNORECASE
 )
 _SUBJECT = re.compile(
-    r"quelle? est ((?:la |le |l['’])[\w'’ -]{4,60}?)\s*\?", re.IGNORECASE
+    r"quel(?:le)? est ((?:la |le |l['’])[\w'’ -]{4,60}?)\s*\?", re.IGNORECASE
 )
 
 
@@ -109,6 +117,69 @@ def short_fact(text, lang):
             re.IGNORECASE,
         )
     )
+
+
+def follow_up(text, history):
+    """Expand a French noun ellipsis only when the last heard topic is explicit."""
+    if (
+        len(history) < 2
+        or history[-2].get("role") != "user"
+        or history[-1].get("role") != "assistant"
+    ):
+        return None
+    match = re.fullmatch(
+        r"et (celui|celle) ((?:du |de |d['’])[\w'’ -]{1,48}?)\s*[.?]", text, re.I
+    )
+    previous = history[-2]["content"]
+    if not match or not short_fact(previous, "fr"):
+        return None
+    base = _SUBJECT.fullmatch(previous)
+    if base is None:
+        return None
+    topic = re.fullmatch(
+        r"(le|la) ([\w-]+(?: [\w-]+)?) (?:du |de |d['’]).+", base[1], re.I
+    )
+    if not topic or topic[1].casefold() != (
+        "la" if match[1].casefold() == "celle" else "le"
+    ):
+        return None
+    article = "Quelle est la" if topic[1].casefold() == "la" else "Quel est le"
+    expanded = f"{article} {topic[2]} {match[2]} ?"
+    return expanded if short_fact(expanded, "fr") else None
+
+
+def model_turn(text, history):
+    """Project heard turns for the local French decoder without editing history."""
+    recent = []
+    pivot = 0
+    for message in history[-6:]:
+        if message.get("role") == "user" and (
+            expanded := follow_up(message["content"], recent)
+        ):
+            pivot = len(recent)
+            message = {"role": "user", "content": expanded}
+        recent.append(message)
+    if expanded := follow_up(text, recent):
+        return expanded, []
+    if pivot and not re.search(
+        r"\b(deux|compare|différence|premi[eè]re?|précédent[e]?s?|ensemble|autre|avant|plutôt)\b",
+        text,
+        re.I,
+    ):
+        # The compact decoder can confuse two similarly worded subjects.
+        # Keep the new topic until the speaker refers back to the earlier one.
+        recent = recent[pivot:]
+    return text, recent
+
+
+def spoken_prefix(question):
+    """Only prime a grammatical echo. Qwen still supplies the whole answer."""
+    if not short_fact(question, "fr"):
+        return ""
+    subject = _SUBJECT.fullmatch(question)
+    if subject:
+        return subject[1][0].upper() + subject[1][1:] + " est"
+    return _ARITH.fullmatch(question)[1] + " est égal à"
 
 
 def lead_with_result(question, phrase):

@@ -21,12 +21,18 @@ async key => {
   async function run(voice,cut) {
     const done=Promise.withResolvers(), rendered=new Set(), played=new Set();
     const timer=setTimeout(()=>done.reject(Error('No playback proof')),18000);
-    let interrupted=false, sent=false, motion=0, last=-1, accents=0, bad=false;
+    let interrupted=false, sent=false, motion=0, last=-1, accents=0, bad=false, hints=0, marks=0;
+    const poses=new Set();
     const gesture=cut?'celebrate':'question';
     const driver=createCompanionDriver({botId:voice,profile:'gentle',reducedMotion:false,onFrame(f) {
+      if (f.predicted) {
+        ++hints;
+        poses.add(f.viseme);
+        if (f.evidence!=='phoneme'||!f.viseme||!rendered.has(f.id)||f.level<=.018||interrupted) bad=true;
+      }
       if (!f.mouthOpen) return;
       if (interrupted || !rendered.has(f.id) || !Number.isFinite(f.contextTime) ||
-          f.contextTime<last || f.evidence!=='energy' || f.viseme!==null ||
+          f.contextTime<last || (!f.predicted && (f.evidence!=='energy' || f.viseme!==null)) ||
           f.gesture!==gesture) bad=true;
       if (f.accent>.05) accents++;
       last=f.contextTime;
@@ -36,6 +42,10 @@ async key => {
         style:cut?'lively':'warm', onEvent(e){
       if (e.type==='rendered') rendered.add(e.id);
       if (e.type==='played') played.add(e.id);
+      if (e.type==='phoneme') {
+        if (!e.predicted || !rendered.has(e.id) || e.endMs<=e.positionMs || interrupted) bad=true;
+        ++marks;
+      }
       driver.handle(e);
       if (e.type==='notice'||e.type==='error'||e.type==='listening') done.reject(Error(e.type));
       if (e.type==='interrupted') interrupted=true;
@@ -52,8 +62,8 @@ async key => {
       client.preview(cut?'Bravo, tu as réussi du premier coup !':'Tu veux que je te montre les deux versions ?');
       await done.promise;
       if (bad || !motion || !accents || driver.current().mouthOpen || interrupted!==cut ||
-          (!cut && rendered.size!==played.size)) throw Error('Motion and rendered sound disagree');
-      return {voice,gesture,interrupted,rendered:rendered.size,played:played.size,motion,accents};
+          (!cut && (rendered.size!==played.size || hints<4 || !marks || poses.size<3))) throw Error('Motion and rendered sound disagree');
+      return {voice,gesture,interrupted,rendered:rendered.size,played:played.size,motion,accents,hints,marks,poses:[...poses]};
     } finally {clearTimeout(timer);client.close();driver.dispose();}
   }
   const results=[];

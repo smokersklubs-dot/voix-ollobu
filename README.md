@@ -1,4 +1,16 @@
-# Voix-Ollobu · V6 en qualification
+# Voix-Ollobu · V7 en qualification
+
+[Conversation libre et contrôles](docs/v7/qualification.md) · [Essai iPhone et Android](docs/v7/telephones.md) · [Écoute comparative](docs/v7/emotions.md) · [Synchronisation des lèvres](docs/v7/visemes.md)
+
+**La cible de 800 ms en conversation libre reste ouverte.** Sur seize tours synthétiques, le délai médian du micro à la première trame vocale rendue passe de **1 715 à 1 295 ms**. Le profil rapide fournit 3 départs sous 800 ms. Le temps de rendu seul ne permet pas de compter ces départs comme des réponses utiles.
+
+Après [installation locale](#installation-locale-vérifiable-sans-docker) et ajout du pack Pico, ouvrir le studio sur le poste de test. Choisir **Appel**, **Français** et Amélie ou Théo. La ligne **Du micro à la voix rendue** inclut la détection du silence. Le profil rapide est facultatif. Pour un téléphone, suivre le [guide du banc HTTPS](docs/v7/telephones.md).
+
+```sh
+VOICE_LOW_LATENCY=1 VOICE_KITTEN_FR=pico WHISPER_THREADS=6 VOICE_LLM_THREADS=6 MODEL_THREADS=3 python appel_vocal.py --studio
+```
+
+## Références de la V6
 
 [Mesures et limites VOIX-13 à VOIX-22](docs/qualification-v6.md) · [Activer le suivi de commande et les missions](docs/v6/entreprises.md) · [Voix et animations](docs/v6/emotions.md) · [Recette mobile](docs/device-check.md) · [Pont Asterisk](docs/telephonie-v6.md)
 

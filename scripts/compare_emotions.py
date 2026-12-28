@@ -53,7 +53,7 @@ async def compare(out):
 
             # Neural runs vary even with the same seed. Replay exactly the
             # same PCM into both renderers whenever the utterance is identical.
-            def replay():
+            def replay(raw=raw):
                 s = asyncio.StreamReader()
                 s.feed_data(raw)
                 s.feed_eof()
@@ -67,14 +67,23 @@ async def compare(out):
             ]
 
             @asynccontextmanager
-            async def paired(phrase, selected, speed):
-                if (phrase, selected, speed) != (spoken, voice, rate):
+            async def paired(
+                phrase, selected, speed, *, style=None, expected=(spoken, voice, rate)
+            ):
+                if (phrase, selected, speed) != expected:
                     raise ValueError("Entrée de comparaison différente")
                 yield replay(), hz
 
+            @asynccontextmanager
+            async def legacy(phrase, selected, speed, *, style=None):
+                # Suppress the optional Kitten alignment and pitch-v1 protocol
+                # so the V6 streaming contour remains reproducible.
+                async with worker(phrase, selected, speed) as response:
+                    yield response
+
             same = slug != "pause"
             with (
-                patch.object(tts, "_kokoro", paired if same else worker),
+                patch.object(tts, "_kokoro", paired if same else legacy),
                 patch.dict(os.environ, {"VOICE_BREATH": "1"}),
             ):
                 v6 = [part async for part in tts.synthesize(text, voice, style=style)]
