@@ -433,3 +433,130 @@ class PcPool(unittest.IsolatedAsyncioTestCase):
         await self.restart()
         self.assertEqual(await self.api("GET", "pc"), {"paired": False})
         await self.denied_socket(link["token"])
+
+    async def sound_setup(self, *, consent=True, gpu=False):
+        self.enterContext(patch.dict(os.environ, VOICE_PC_AUDIO="1"))
+        await self.restart()
+        link = await self.pair()
+        ws = await self.client.ws_connect("/v1/pc/ws", headers=auth(link["token"]))
+        await ws.send_json(
+            dict(type="state", ready=gpu, model="qwen3:4b", services=["stt", "tts"])
+        )
+        async with asyncio.timeout(2):
+            while not self.pool.peers.get("one") or not self.pool.peers[
+                "one"
+            ].available("stt"):
+                await asyncio.sleep(0.002)
+        ticket = await self.ticket(pcId=link["pcId"], pcAudio=consent)
+        client = await self.hello(ticket, pcAudio=not consent)
+        self.assertEqual((await client.receive_json(timeout=2))["type"], "ready")
+        (call,) = self.pool.state.clients["one"]
+        self.assertEqual(call.pc.audio, consent)
+        self.enterContext(patch.object(pc, "AUDIO_HEDGE", 1))
+        return ws, call
+
+    async def test_audio_disabled_without_separate_grant(self):
+        link = await self.pair()
+        await self.ticket(pcAudio=True, status=400)
+        await self.ticket(pcId=link["pcId"], pcAudio="true", status=400)
+        await self.ticket(pcId=link["pcId"], pcAudio=True, status=403)
+        await self.api("DELETE", "pc")
+        ws, call = await self.sound_setup(consent=False)
+        with patch.object(
+            call.providers, "transcribe", return_value=("VPS", "fr")
+        ) as f:
+            self.assertEqual(await call.recognize(b"x" * 6000, "fr"), ("VPS", "fr"))
+            f.assert_awaited_once()
+        self.assertIsNone(self.pool.peers["one"].work)
+        self.assertEqual((await self.api("GET", "pc"))["counts"], {})
+        self.assertFalse(ws.closed)
+
+    async def test_audio_only_no_gpu_and_no_cross_account_transfer(self):
+        from engine.pc_wire import decode
+
+        ws, call = await self.sound_setup()
+        state = await self.api("GET", "pc")
+        self.assertEqual(state["services"], ["stt", "tts"])
+        self.assertFalse(state["ready"])
+        await self.ticket("two", pcId=state["pcId"], pcAudio=True, status=403)
+        pcm = b"\x1c\x05" * 36000
+        task = asyncio.create_task(call.recognize(pcm, "fr"))
+        job = await ws.receive_json(timeout=2)
+        self.assertEqual(set(job), {"id", "type", "lang", "pcm"})
+        self.assertEqual(decode(job["pcm"]), pcm)
+        await ws.send_json(
+            dict(
+                type="result",
+                id=job["id"],
+                task="stt",
+                lang="fr",
+                text="Bonjour",
+                uncertain=False,
+            )
+        )
+        result = await task
+        self.assertEqual(tuple(result), ("Bonjour.", "fr"))
+        self.assertEqual(result.pc_route, "answer")
+        self.assertEqual(await self.ask(call.pc), ["Sur le", " VPS."])
+        self.assertEqual(call.pc.reason, "offline")
+
+    async def test_uncertain_transcript_and_sensitive_hints_stay_on_vps(self):
+        ws, call = await self.sound_setup()
+        with patch.object(
+            call.providers, "transcribe", return_value=("VPS", "fr")
+        ) as cpu:
+            for opts in (dict(glossary="privé"), dict(short_read=True)):
+                await call.recognize(b"x" * 5800, "fr", **opts)
+            await call.recognize(b"x" * 6000, "auto")
+            self.assertEqual(cpu.await_count, 3)
+            task = asyncio.create_task(call.recognize(b"x" * 6000, "fr"))
+            job = await ws.receive_json(timeout=2)
+            await ws.send_json(
+                dict(
+                    type="result",
+                    id=job["id"],
+                    task="stt",
+                    lang="fr",
+                    text="Erreur",
+                    uncertain=True,
+                )
+            )
+            self.assertEqual(await task, ("VPS", "fr"))
+            self.assertEqual(cpu.await_count, 4)
+        self.assertEqual((await self.api("GET", "pc"))["counts"]["pc_stt_requests"], 1)
+
+    async def test_incomplete_or_corrupt_audio_switches_before_playback(self):
+        ws, call = await self.sound_setup()
+
+        async def cpu():
+            yield b"fallback1"
+            yield b"fallback2"
+
+        async def consume(trace):
+            job = dict(type="tts", text="Bonjour.", voice="ff_siwis", speed=1)
+            return [x async for x in call.pc.dispatch(job, cpu, trace)]
+
+        trace = {}
+        task = asyncio.create_task(consume(trace))
+        packet = await ws.receive_json(timeout=2)
+        await ws.send_json(
+            dict(type="result", id=packet["id"], task="tts", pcm="!not-pcm")
+        )
+        self.assertEqual(await task, [b"fallback1", b"fallback2"])
+        self.assertEqual(trace, {"pcTTS": "unavailable"})
+        self.assertIsNone(self.pool.peers["one"].work)
+
+    async def test_alternate_model_matching_and_mismatch(self):
+        ws, call = await self.sound_setup(gpu=True)
+        self.assertEqual((await self.api("GET", "pc"))["model"], "qwen3:4b")
+        self.cpu_gate.clear()
+        task = self.start_turn(call.pc)
+        packet = await ws.receive_json(timeout=2)
+        await reply(ws, packet, "Bonjour.", model="qwen3:4b")
+        self.assertEqual(await task, ["Bonjour."])
+        self.assertEqual(call.pc.model, "qwen3:4b")
+        task = self.start_turn(call.pc)
+        packet = await ws.receive_json(timeout=2)
+        await reply(ws, packet, "Interdit.", model="qwen3:0.6b")
+        self.cpu_gate.set()
+        self.assertEqual(await task, ["Sur le", " VPS."])

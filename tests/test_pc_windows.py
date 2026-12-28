@@ -270,6 +270,27 @@ class LocalTransport(unittest.IsolatedAsyncioTestCase):
 
 
 class LocalBenchmark(unittest.IsolatedAsyncioTestCase):
+    async def test_config_without_reading_account_or_network(self):
+        with tempfile.TemporaryDirectory() as home:
+            folder = Path(home)
+            (folder / "Runtime").mkdir()
+            with (
+                patch.object(agent, "user_directory", return_value=folder),
+                patch.object(agent, "path", side_effect=AssertionError),
+                patch.object(agent.sys, "platform", "win32"),
+                redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(agent.options(), (agent.MODEL, False))
+                self.assertEqual(agent.configure("qwen3:4b", True), 0)
+                self.assertEqual(agent.options(), ("qwen3:4b", True))
+                with self.assertRaises(ValueError):
+                    agent.configure("http://server", True)
+                agent.settings_file().write_text(
+                    '{"model":"qwen3:0.6b","audio":"true"}'
+                )
+                with self.assertRaises(ValueError):
+                    agent.options()
+
     async def test_no_association_no_microphone_no_response_logs(self):
         class Fixture:
             async def warm(self):

@@ -467,7 +467,7 @@ class Session:
         # Only bounded turns with an explicit language and two separate permissions.
         # Keep partials, dictation and vocabulary/mission-specific decodes on the VPS.
         if (
-            self.pc is None
+            getattr(self, "pc", None) is None
             or not self.pc.audio
             or self.mode != "call"
             or lang not in pc_wire.LANGUAGES

@@ -39,10 +39,14 @@ def origin(raw):
     return raw.rstrip("/")
 
 
-def path():
+def user_directory():
     if sys.platform != "win32":
         raise RuntimeError("Le stockage utilisateur exige Windows")
-    return Path(os.environ["LOCALAPPDATA"]) / "Ollobu" / "VoiceAgent" / "link.json"
+    return Path(os.environ["LOCALAPPDATA"]) / "Ollobu" / "VoiceAgent"
+
+
+def path():
+    return user_directory() / "link.json"
 
 
 def protect(content, *, decode=False):
@@ -238,7 +242,7 @@ async def benchmark(gpu):
 
 
 def settings_file():
-    return path().parent / "Runtime" / "compute.json"
+    return user_directory() / "Runtime" / "compute.json"
 
 
 def options():

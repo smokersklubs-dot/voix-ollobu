@@ -129,3 +129,27 @@ jobs:
       - name: Installer et tester les poids CPU réels · FR et EN
         shell: pwsh
         run: ./tests/pc-audio-win.ps1
+
+  qwen-cpu:
+    if: github.ref == 'refs/heads/codex/voix-v6-13-22' && github.event.deleted != true && contains(github.event.head_commit.message, '[banc-qwen]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Installer le moteur CPU du banc
+        run: |
+          python -m pip install -c constraints-linux.txt -r requirements-pc.txt numpy==2.3.5 https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.19/llama_cpp_python-0.3.19-cp312-cp312-linux_x86_64.whl
+      - name: Comparer sur une seule machine les trois modèles du registre
+        run: |
+          for model in qwen3:0.6b qwen3:1.7b qwen3:4b
+          do
+            python -m scripts.compare_pc_cpu --model "$model" --download
+          done
