@@ -108,5 +108,6 @@ jobs:
         shell: powershell
         run: ./tests/pc-win.ps1
       - name: Installation et retrait · PowerShell 7
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: ./tests/pc-win.ps1

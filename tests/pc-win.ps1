@@ -48,12 +48,18 @@ try {
     Push-Location -LiteralPath $App
     try {
         # The real CLI must reject an unpaired start, before any model download.
-        $Proc = Start-Process -FilePath $Py -ArgumentList '-E -s -m scripts.pc_agent run' -PassThru -NoNewWindow
+        # Keep the original process handle even on Windows PowerShell 5.
+        $Info = New-Object System.Diagnostics.ProcessStartInfo
+        $Info.FileName = $Py
+        $Info.Arguments = '-E -s -m scripts.pc_agent run'
+        $Info.UseShellExecute = $false
+        $Info.WorkingDirectory = $App
+        $Proc = [System.Diagnostics.Process]::Start($Info)
         if (-not $Proc.WaitForExit(10000)) {
             $Proc.Kill()
             throw 'Unpaired CLI did not return promptly'
         }
-        if ($Proc.ExitCode -ne 2) { throw 'Unexpected result for CLI run without a link' }
+        if ($Proc.ExitCode -ne 2) { throw "Unexpected exit $($Proc.ExitCode) for CLI run without a link" }
         $DPAPITest = @'
 import pathlib
 import secrets
