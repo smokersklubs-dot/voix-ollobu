@@ -34,7 +34,7 @@ def window_pitch(wav):
     }
 
 
-def listening_page(out, report):
+def listening_page(out, report, *, questions=False):
     """Bundle only the synthetic fixtures produced by this run, offline."""
     clips = []
     for row in report:
@@ -49,9 +49,9 @@ def listening_page(out, report):
         clips.append({**row, "peaks": peaks, "wav": base64.b64encode(raw).decode()})
     page = Path(__file__).with_name("listening.html.in").read_text(encoding="utf-8")
     payload = json.dumps(clips, ensure_ascii=False).replace("<", r"\u003c")
-    (out / "Ollobu-Ecoute-PR4.html").write_text(
-        page.replace("/*SAMPLES*/", payload), encoding="utf-8"
-    )
+    name = "Ollobu-Ecoute-V8.html" if questions else "Ollobu-Ecoute-PR4.html"
+    page = page.replace("/*QUESTIONS*/false", "true" if questions else "false")
+    (out / name).write_text(page.replace("/*SAMPLES*/", payload), encoding="utf-8")
 
 
 async def compare(out):
@@ -106,6 +106,7 @@ async def compare(out):
         ),
         patch.object(Models, "speak", paired),
         patch.object(prosody, "render_intonation", trace),
+        patch.object(prosody, "_question_tail", return_value=False),
     ):
         async with TestServer(create()) as server:
             os.environ["VOICE_KOKORO_URL"] = str(server.make_url("/")).rstrip("/")

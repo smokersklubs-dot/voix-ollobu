@@ -98,3 +98,41 @@ test('les canaux simples bloquent les niveaux tardifs et attendent une preuve de
   assert.equal(level,.13);
   send('silence');
 });
+
+test('après un silence ou la fin du tour, les anciens niveaux ne réactivent aucun canal',()=>{
+  let level,shape,speaking;
+  const consume=companionOutput({level:x=>level=x,viseme:x=>shape=x,speaking:x=>speaking=x});
+  const send=(type,id,turn=3)=>consume({type,id,turn,source:'output',level:.12,viseme:'wide'});
+  const checkRest=()=>assert.deepEqual([level,shape,speaking],[0,null,false]);
+  send('rendered',10); send('level',10);
+  assert.equal(shape,'wide');
+  send('silence'); send('level',10); checkRest();
+  send('rendered',10); send('level',10); checkRest();
+  // A local silence between clauses is not the end of the turn.
+  send('rendered',11); send('level',11);
+  assert.equal(shape,'wide');
+  send('drained',11,2);
+  assert.equal(shape,'wide');
+  send('drained',11); send('level',11); checkRest();
+  send('rendered',12,4); send('level',12,4);
+  assert.equal(shape,'wide');
+  send('played',12,4);
+  consume({type:'level',id:12,turn:4,source:'output',level:.11,viseme:'bite'});
+  assert.equal(shape,'wide');
+  send('rendered',13,4);
+  consume({type:'level',id:12,turn:4,source:'output',level:.11,viseme:'bite'});
+  assert.equal(shape,'wide');
+  consume({type:'played',id:13,turn:4,queueEmpty:true});
+  checkRest();
+});
+
+test('les hôtes sans identifiant de fragment conservent le repli sur le niveau',()=>{
+  let speaking;
+  const consume=companionOutput({speaking:x=>speaking=x});
+  for (let i=0;i<2;++i) {
+    consume({type:'level',source:'output',level:.14});
+    assert.equal(speaking,true);
+    consume({type:'silence'});
+    assert.equal(speaking,false);
+  }
+});

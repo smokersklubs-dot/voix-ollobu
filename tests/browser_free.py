@@ -79,6 +79,7 @@ async def run(fixtures):
         VOICE_QUICK_FACTS=os.getenv("VOICE_QUICK_FACTS", "0"),
         MODEL_WARMUP="1",
         WHISPER_THREADS=os.getenv("WHISPER_THREADS", "6"),
+        VOICE_LOCAL_TOOLS=os.getenv("VOICE_LOCAL_TOOLS", "1"),
         VOICE_LOW_LATENCY=os.getenv("VOICE_LOW_LATENCY", "1"),
         VOICE_LLM_THREADS=os.getenv("VOICE_LLM_THREADS", "6"),
         VOICE_LAZY_KOKORO="1",
@@ -161,6 +162,8 @@ async def run(fixtures):
         data = {
             "browser": browser.version,
             "model": "Qwen3 0.6B Q8",
+            "localTools": env["VOICE_LOCAL_TOOLS"] == "1"
+            and env["VOICE_LOW_LATENCY"] == "1",
             "quickFacts": env["VOICE_QUICK_FACTS"] == "1",
             "lowLatency": env["VOICE_LOW_LATENCY"] == "1",
             "threads": {

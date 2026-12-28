@@ -8,7 +8,7 @@ from pathlib import Path
 from aiohttp import web
 
 from .device import layers
-from .dialogue import instruction, spoken_prefix
+from .dialogue import EXPLAIN_FR, instruction, spoken_prefix
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("VOICE_LLM_THREADS", os.getenv("MODEL_THREADS", "3")))
@@ -37,7 +37,7 @@ STOCK = {
     for live in (False, True)
     for lang in ("fr", "en", "zh")
     for style in ("neutral", "calm", "warm", "lively")
-}
+} | {"<|im_start|>system\n" + EXPLAIN_FR}
 
 
 def routes(app, models):

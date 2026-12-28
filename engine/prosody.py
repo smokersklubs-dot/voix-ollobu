@@ -495,6 +495,68 @@ _EXPRESSION = {
 }
 
 
+def _question_tail(source, freq, quality, pitch, level) -> bool:
+    """Anchor a rise to the last periodic sound, even after long frication."""
+    # Search only around the final reliable pitch. Recheck a weakly voiced
+    # low register on a filtered copy. The synthesis retains the source timbre.
+    anchors = np.flatnonzero(quality >= 0.68)
+    last = anchors[-1]
+    begin = max(0, last - 36)
+    stop = min(last + 8, len(freq))
+    register = np.median(freq[anchors])
+    if register >= 150:
+        return False
+    window = np.hanning(61)
+    excerpt = source[begin * 240 : stop * 240 + 720]
+    low = (
+        np.rint(np.convolve(excerpt, window / window.sum(), "same"))
+        .astype("<i2")
+        .tobytes()
+    )
+    _, smooth, confidence = voiced_track(low)
+    # Reject octave jumps and isolated hum. Allow at most two frames
+    # on either side of periodic samples detected in the source.
+    band = slice(begin, stop)
+    same = (quality[band] > 0) & (np.abs(np.log2(smooth / freq[band])) < 0.10)
+    guarded = np.convolve(same.astype(float), [1, 1, 1, 1, 1], "same") >= 2
+    in_register = np.abs(np.log2(smooth / register)) <= 0.78
+    ok = guarded & in_register & (confidence > 0.70) & (confidence > quality[band])
+    chosen = begin + np.flatnonzero(ok)
+
+    voiced = np.union1d(anchors, chosen)
+    # Limit the movement to the last uninterrupted vowel and the last
+    # 240 ms. Keep very short or uncertain endings on the ordinary contour.
+    gaps = np.flatnonzero(np.diff(voiced) > 2)
+    span = voiced[gaps[-1] + 1 :] if gaps.size else voiced
+    span = span[span >= span[-1] - 23]
+    if len(span) < 6:
+        return False
+    start, end = span[0], span[-1]
+    chosen = chosen[chosen >= start]
+    quality[chosen] = confidence[chosen - begin]
+    freq[chosen] = smooth[chosen - begin]
+    onset = np.median(freq[span[:3]])
+    release = np.median(freq[span[-3:]])
+    motion = 1200 * np.log2(release / onset)
+    # Avoid a second full accent when the model already raises the pitch.
+    drop = np.clip(-motion, 0, 320)
+    goal = np.clip(270 - 1.10 * motion, 55, 540)
+    # Smoothstep bends the last voiced span without a discontinuity at
+    # either endpoint. Limit the correction to 4.5 semitones.
+    count = end - start + 1
+    t = np.linspace(0, 1, count)
+    t = t * t * (3 - 2 * t)
+    base = 30 if motion < -75 else 80
+    if start and quality[start - 1] > 0.58:
+        base = pitch[start]
+    pitch[start : end + 1] = base + t * (goal - base)
+    pitch[end + 1 :] = goal
+    gain = level[start] if start and quality[start - 1] > 0.58 else 0.5
+    level[start : end + 1] = gain + t * (2.05 + drop / 178 - gain)
+    level[end + 1 :] = level[end]
+    return True
+
+
 def render_intonation(pcm, text, style):
     """Pitch-synchronous sampling at the worker, without changing PCM length.
 
@@ -516,6 +578,11 @@ def render_intonation(pcm, text, style):
     points = first + pos * (last - first)
     pitch = np.interp(centers, points, cents)
     level = np.interp(centers, points, db)
+    adjusted = kind == "question" and _question_tail(
+        source, freq, quality, pitch, level
+    )
+    if adjusted:
+        reliable = np.flatnonzero(quality >= 0.68)
     ratio = np.exp2(pitch / 1200)
     certainty = np.clip((quality - 0.58) / 0.11, 0, 1)
     # Spread transitions across 20 ms, suppress unstable octave changes.
@@ -532,7 +599,7 @@ def render_intonation(pcm, text, style):
     # sample of such a pause silent, fading to the original over 5 ms.
     edges = np.flatnonzero(np.diff(np.r_[False, source == 0, False])).reshape(-1, 2)
     for start, end in edges[edges[:, 1] - edges[:, 0] >= 960]:
-        if start == 0 or end == len(source):
+        if not adjusted and (start == 0 or end == len(source)):
             continue
         left, right = max(0, start - 120), min(end + 120, len(source))
         weight[left:start] *= np.linspace(1, 0, start - left)

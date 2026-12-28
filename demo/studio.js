@@ -45,7 +45,11 @@ const settings = () => ({
   lang: $('lang').value, speed: Number($('speed').value), style: $('style').value,
   voice: $('voice').value, profile:$('profile').value
 });
-const check = createDeviceCheck();
+const phonePage = location.pathname === '/telephone';
+const check = createDeviceCheck({summarizeCalls:phonePage});
+const phoneReport = phonePage
+  ? (await import('./phone-report.mjs')).mountPhoneReport($,check)
+  : null;
 const reviewNames = {
   physicalDevice:'Appareil physique', permissions:'Permission du micro', speaker:'Haut-parleur',
   headphones:'Écouteurs', naturalness:'Naturel de la voix', pronunciation:'Prononciation',
@@ -81,13 +85,14 @@ function measured(status,text) {
 }
 function resetCheck() {
   check.reset();
+  phoneReport?.reset();
   $('review').open = false;
   $('review').hidden = true;
   for (const field of $('checks').querySelectorAll('select')) field.value='unverified';
   $('export').disabled = true;
   $('exportStatus').textContent = 'Rapport JSON local sans audio ni texte de conversation.';
 }
-const phone = location.pathname === '/telephone'
+const phone = phonePage
   ? phoneSession($, () => {
     close();
     clearTranscript();
@@ -470,6 +475,7 @@ function close() {
   if (old && old.phase !== 'closed') {
     old.close();
     check.handle({type:'status',state:'closed'});
+    phoneReport?.update('status');
   }
   listening = muted = ready = false;
   currentReply = null;
@@ -493,6 +499,7 @@ function event(e) {
     trace.handle(e.type === 'signal' ? {...e, inputToSignalMs} : e);
   }
   const onsetMs = check.handle(e);
+  phoneReport?.update(e.type);
   if (Number.isFinite(onsetMs)) metrics({onsetMs});
   companion?.handle(e);
   if (e.type==='ready') {

@@ -35,10 +35,38 @@ function fresh() {
     review:Object.fromEntries(deviceChecks.map(key=>[key,'unverified']))
   };
 }
-export function createDeviceCheck() {
+// Exact whole-ms distribution for the optional phone view. No timestamps,
+// samples, text, event objects or ordered turn history are added to report().
+function callDistribution() {
+  const bins=new Map();
+  let starts=0,count=0,below800=0,lastMs=null;
+  function valueAt(sorted,rank) {
+    for (const [ms,n] of sorted) {
+      if (rank<=n) return ms;
+      rank-=n;
+    }
+  }
+  return {
+    start(){++starts;},
+    record(ms) {
+      ++count;
+      if (ms<800) ++below800;
+      lastMs=ms;
+      bins.set(ms,(bins.get(ms)??0)+1);
+    },
+    summary(pending) {
+      const pairs=[...bins].sort((a,b)=>a[0]-b[0]);
+      const medianMs=count<2 ? null :
+        (valueAt(pairs,Math.ceil(count/2))+valueAt(pairs,Math.floor(count/2)+1))/2;
+      const p90Ms=count<2 ? null : valueAt(pairs,Math.ceil(.9*count));
+      return {count,below800,lastMs,medianMs,p90Ms,pending,unmeasured:starts-count-Number(pending)};
+    }
+  };
+}
+export function createDeviceCheck({summarizeCalls=false}={}) {
   let data, mode, turn, seen, rendering, pendingManual, pendingVoice;
   const visemes=new Set();
-  let sample;
+  let sample, distribution;
   let callConfirmed, reconnecting, hidden, awaitingForegroundReceipt, network;
   function clearPlayback() {
     rendering=false;
@@ -46,7 +74,10 @@ export function createDeviceCheck() {
     pendingManual=pendingVoice=null;
   }
   function clearRecovery() { callConfirmed=reconnecting=hidden=awaitingForegroundReceipt=network=false; }
-  function reset() { data=fresh(); visemes.clear(); mode=turn=null; seen=new Set(); clearPlayback(); clearRecovery(); }
+  function reset() {
+    distribution=summarizeCalls ? callDistribution() : null;
+    data=fresh(); visemes.clear(); mode=turn=null; seen=new Set(); clearPlayback(); clearRecovery();
+  }
   reset();
   function timing(key,value) {
     if (!mode || !Number.isFinite(value) || value<0 || value>300000) return;
@@ -56,14 +87,19 @@ export function createDeviceCheck() {
     stats.sumMs+=ms;
     stats.minMs=Math.min(ms,stats.minMs);
     stats.maxMs=Math.max(ms,stats.maxMs);
+    return ms;
   }
   // Both endpoints are SDK performance.now() timestamps on the same client.
   // Never mix server times, transcription events or packet arrival with output RMS.
   function observeCall(e) {
     if (mode!=='call') return;
     if (['barge_in','interrupted','suspended','muted','error'].includes(e.type)) sample=null;
+    if ((e.type==='control' && e.name==='stop') ||
+        (e.type==='notice' && e.key!=='call.fallback')) sample=null;
     if (e.type==='vad' && e.speaking===true) {
+      if (sample?.turn===e.turn) return;
       sample=Number.isSafeInteger(e.turn) && e.turn>=0 ? {turn:e.turn} : null;
+      if (sample) distribution?.start();
       return;
     }
     if (!sample) return;
@@ -82,14 +118,17 @@ export function createDeviceCheck() {
       sample.onset??=e.atMs-sample.input;
     }
     if (e.type==='drained' && e.renderConfirmed===true) {
-      timing('onsetMs',sample.onset);
-      const measured=sample.onset;
+      const measured=timing('onsetMs',sample.onset);
+      if (measured!==undefined) distribution?.record(measured);
       if (sample.moved && sample.rest) ++data.animation.restAfterPlayback;
-      return measured;
+      return measured===undefined ? undefined : sample.onset;
     }
   }
   function handle(e) {
     if (!e) return;
+    // A delayed completion from the previous turn must not erase the next one.
+    if (sample && Number.isSafeInteger(e.turn) && e.turn<sample.turn &&
+        ['vad','played','rendered','drained','control','notice'].includes(e.type)) return;
     const measured=observeCall(e);
     const {state,capture,playback,recovery}=data;
     switch(e.type) {
@@ -207,6 +246,19 @@ export function createDeviceCheck() {
       throw RangeError('Observation de recette invalide.');
     data.review[key]=status;
   }
+  function callSummary() {
+    if (!distribution) return null;
+    return {
+      ...distribution.summary(Boolean(sample)),
+      platform:data.platform,
+      confirmedCuts:data.state.confirmedCuts,
+      speechCuts:data.state.speechCuts,
+      visemes:data.animation.distinctVisemes,
+      mouthRest:data.animation.restAfterPlayback,
+      resumes:data.recovery.resumedCalls,
+      drafts:data.capture.drafts
+    };
+  }
   function report() { return JSON.parse(JSON.stringify(data)); }
   function download() {
     const blob=new Blob([JSON.stringify(report(),null,2)],{type:'application/json'});
@@ -218,5 +270,5 @@ export function createDeviceCheck() {
     try { anchor.click(); }
     finally { anchor.remove(); setTimeout(()=>URL.revokeObjectURL(url),5000); }
   }
-  return {handle,frame,review,reset,report,download};
+  return {handle,frame,review,reset,report,download,callSummary};
 }

@@ -163,3 +163,42 @@ test('la piste est copiée, bornée à la durée décodée et jamais réanimée 
   assert.equal(shapeAt(cues,90),'rest');
   assert.equal(cuesFor({...raw,cues:[{startMs:90,endMs:92,shape:'mid'}]},90.1),null);
 });
+
+test('un indice phonétique disparaît au premier bloc silencieux et à la fin du fragment',()=>{
+  const {start,output,send,last}=bench();
+  start();
+  send('phoneme',{id:1,turn:1,phoneme:'u',contextTime:10});
+  output(10);
+  assert.equal(last().viseme,'pucker');
+  output(10.02,{level:0});
+  assert.deepEqual([last().mouthOpen,last().lipWidth,last().viseme],[0,1,null]);
+  output(10.04);
+  assert.deepEqual([last().evidence,last().viseme],['energy',null]);
+
+  send('played',{id:1,turn:1,contextTime:10.06});
+  const final=last();
+  output(10.08,{viseme:'bite'});
+  assert.equal(last(),final);
+  send('rendered',{id:2,turn:1,contextTime:10.09});
+  output(10.09,{id:2,viseme:'wide'});
+  assert.equal(last().viseme,'wide');
+  send('played',{id:2,turn:1,contextTime:10.11,queueEmpty:true});
+  assert.equal(last().mouthOpen,0);
+});
+
+test('la largeur des lèvres est indépendante du tour précédent',()=>{
+  const current=bench(), fresh=bench();
+  current.start();
+  current.output(10,{predictedPhone:'u'});
+  for (const {start,output} of [current,fresh]) {
+    start(2,2);
+    output(10.03,{turn:2,id:2,predictedPhone:'a'});
+  }
+  assert.equal(current.last().lipWidth,fresh.last().lipWidth);
+});
+
+test('la fin arrondie du WAV ne prolonge jamais une pose au-delà du dernier échantillon',()=>{
+  const cues=cuesFor({version:1,durationMs:90,cues:[{startMs:0,endMs:90,shape:'wide'}]},89.7);
+  assert.equal(shapeAt(cues,88),'wide');
+  assert.equal(shapeAt(cues,89.7),'rest');
+});

@@ -43,6 +43,7 @@ def main():
         VOICE_LLM_THREADS=os.getenv(
             "VOICE_LLM_THREADS", os.getenv("MODEL_THREADS", "3")
         ),
+        VOICE_LOCAL_TOOLS=os.getenv("VOICE_LOCAL_TOOLS", "1"),
         VOICE_LOW_LATENCY=os.getenv("VOICE_LOW_LATENCY", "0"),
         VOICE_DEVICE=os.getenv("VOICE_DEVICE", "cpu"),
         WHISPER_FILE="ggml-base.bin",

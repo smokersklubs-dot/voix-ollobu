@@ -47,6 +47,23 @@ GUIDE = {
 }
 
 
+EXPLAIN_FR = "Tu réponds en français. Une réponse de trois à huit mots. Donne la réponse seule. /no_think"
+
+
+def input_echo(text, part):
+    from .controls import normalize
+
+    words = normalize(text)
+    return (
+        len(words) >= 12
+        and not re.search(
+            r"\b(répète|répéter|répétez|redis|traduis|traduire|prononce|dicte|épelle|dis)\b",
+            words,
+        )
+        and words == normalize(part)
+    )
+
+
 LIVE_FR = (
     "Réponds en français. À l'oral, donne tout de suite la réponse sans répéter la question. "
     "Une phrase très courte. /no_think"

@@ -57,11 +57,14 @@ async def test_device(browser, profile, origin, code, sample, voice):
         await page.goto(origin + "/telephone")
         await expect(page.locator("#pairButton")).to_be_enabled()
         await expect(page.locator("#key")).not_to_be_visible()
+        await expect(page.locator("#phoneReport")).not_to_be_visible()
         assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         await page.fill("#pairCode", code)
         await page.click("#pairButton")
         await expect(page.locator("#pairGranted")).to_be_visible()
         await expect(page.locator("#key")).to_have_value("")
+        await expect(page.locator("#phoneReport")).to_be_visible()
+        await expect(page.locator("#copyPhoneReport")).to_be_disabled()
         assert not await page.evaluate("document.cookie")
         assert code not in page.url
         await page.check("#consent")
@@ -74,6 +77,12 @@ async def test_device(browser, profile, origin, code, sample, voice):
         await expect(page.locator("#callTrace")).to_have_attribute(
             "data-state", "confirmed", timeout=35000
         )
+        await expect(page.locator("#phoneCount")).to_have_text("1 tour mesuré")
+        await expect(page.locator("#phoneMedian")).to_have_text("—")
+        await page.click("#phoneDetails summary")
+        await expect(page.locator("#phoneRest")).to_have_text("1")
+        assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        await page.click("#phoneDetails summary")
         if sample:
             await expect(page.locator("#history")).to_contain_text("Paris")
         await page.click("#start")
@@ -88,6 +97,10 @@ async def test_device(browser, profile, origin, code, sample, voice):
         await expect(page.locator("#pairStatus")).to_contain_text("révoqué")
         await expect(page.locator("#draft")).to_have_value("")
         await expect(page.locator("#start")).to_be_disabled()
+        await expect(page.locator("#phoneReport")).to_be_visible()
+        await expect(page.locator("#phoneCount")).to_have_text("1 tour mesuré")
+        await expect(page.locator("#phoneDrafts")).to_have_text("1")
+        await expect(page.locator("#copyPhoneReport")).to_be_enabled()
         revoked = not await ctx.cookies()
         assert revoked
         assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -112,7 +125,15 @@ async def test_device(browser, profile, origin, code, sample, voice):
         assert result["capture"]["receipts"] == 2
         onset = result["timings"]["call"]["onsetMs"]
         assert onset["count"] == 1 and onset["minMs"] == onset["maxMs"] > 0
+        last = await page.locator("#phoneLast").inner_text()
+        assert int("".join(c for c in last if c.isdigit())) == onset["minMs"]
+        await expect(page.locator("#phoneFast")).to_have_text(
+            "1 / 1" if onset["minMs"] < 800 else "0 / 1"
+        )
         animation = result["animation"]
+        await expect(page.locator("#phoneVisemes")).to_have_text(
+            str(animation["distinctVisemes"])
+        )
         assert animation["restAfterPlayback"] == 1
         assert 0 <= animation["distinctVisemes"] <= 8
         check = await asyncio.to_thread(

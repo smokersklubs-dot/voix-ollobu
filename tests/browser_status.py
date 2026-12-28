@@ -49,7 +49,7 @@ async ({key,voice,clip,clips})=>{
    const elapsed=Math.round(t-end);
    if(type==='vad'&&!e.speaking)result.vadMs=elapsed;
    if(type==='final'){result.sttMs=elapsed;result.recognized=e.text}
-   if(type==='reply'){result.replyMs??=elapsed;result.answer=[result.answer,e.text].filter(Boolean).join(' ')}
+   if(type==='reply'){if(e.source) result.source??=e.source;result.replyMs??=elapsed;result.answer=[result.answer,e.text].filter(Boolean).join(' ')}
    if(type==='signal')result.signalMs??=elapsed;
    if(type==='level'&&e.source==='output'&&e.level>=.015){
      result.onsetMs??=elapsed;

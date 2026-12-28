@@ -317,7 +317,7 @@ tr[data-field="inputToSignalMs"] th { font-weight: 600; color: var(--ink) }
 body[data-phone] .access, body[data-phone] #desk, body[data-phone] #learning,
 body[data-phone] #forget { display:none }
 body[data-phone="pair"] aside, body[data-phone="pair"] .primary > :not(#pairing) { display:none }
-body[data-phone="report"] aside, body[data-phone="report"] .primary > :not(#pairing,#timing),
+body[data-phone="report"] aside, body[data-phone="report"] .primary > :not(#pairing,#phoneReport,#timing),
 body[data-phone="report"] #timing > :not(#deviceReport) { display:none }
 body[data-phone="pair"] main, body[data-phone="report"] main { display:block; max-width:32rem }
 #pairing { order:-6; border-color:#a1cebc }
@@ -330,3 +330,22 @@ body[data-phone="pair"] main, body[data-phone="report"] main { display:block; ma
 #pairStatus { font-variant-numeric:tabular-nums }
 #pairing ol { padding-left:1.15rem }
 #pairing li { margin-bottom:.4rem }
+
+#phoneReport { order:-2; font-variant-numeric:tabular-nums }
+#phoneReport .row { flex-wrap:wrap }
+#phoneCount { color:var(--jade); font-size:.86rem; font-weight:600 }
+#phoneReport .responses { grid-template-columns:repeat(2,minmax(0,1fr)); margin:.85rem 0 .45rem }
+#phoneReport .responses div { border-radius:12px; padding:.65rem .8rem; background:var(--paper) }
+#phoneReport .responses div:first-child { background:#e2f6e8 }
+#phoneReport .responses dd { text-align:left; font-size:clamp(1.05rem,4.7vw,1.35rem);
+  font-weight:640; line-height:1.55; letter-spacing:-.03em }
+#phoneReport .responses div:first-child dd { color:var(--jade) }
+#phoneReport summary { cursor:pointer; padding:.8rem 0; font-weight:600; color:var(--jade); font-size:.93rem }
+#phoneReport .observations { grid-template-columns:1fr auto; margin:0 0 .8rem }
+#phoneReport .observations dd { font-weight:650 }
+#phoneReport .row:last-of-type { border-top:1px solid var(--line); padding-top:.7rem; margin-top:.4rem }
+#phoneReport a, #copyPhoneReport { font-size:.9rem; font-weight:630; color:var(--jade) }
+#phoneReport a { padding:.65rem 0; text-underline-offset:.2rem }
+#phoneCopyText { margin-top:.7rem }
+#phoneCopyStatus:empty { margin:0 }
+body[data-phone="report"] #phoneReport { margin:1rem 0 }

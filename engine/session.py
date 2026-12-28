@@ -7,11 +7,11 @@ import secrets
 import time
 from collections import OrderedDict
 
-from . import controls
+from . import controls, local_answers
 from .anticipation import Draft, persona
 from .anticipation import eligible as may_overlap
 from .audio import Endpoint, pcm_info
-from .dialogue import Delivery, lead_with_result, short_fact, unfinished
+from .dialogue import Delivery, input_echo, lead_with_result, short_fact, unfinished
 from .host import FinalTurn, VoiceHost
 from .providers import sentences
 from .service_intents import consultation
@@ -116,6 +116,7 @@ class Session:
         self.private_tasks = set()
         self.cache = OrderedDict()
         self.history = []
+        self.unclear_topic = False
         self.times = {}
         self.origin = None
 
@@ -182,7 +183,10 @@ class Session:
 
     def commit_heard(self):
         if self.delivery is not None:
+            previous = self.history[-1] if self.history else None
             self.delivery.remember(self.history)
+            if self.history and self.history[-1] is not previous:
+                self.unclear_topic = False
             self.delivery = None
 
     def _glossary(self, lang):
@@ -347,6 +351,20 @@ class Session:
                     self.cancel_draft()
                     await self.emit("notice", key="call.noSpeech")
 
+    def read_only(self, text, lang):
+        if (
+            self.vad.accelerate
+            and self.mode == "call"
+            and self.host is None
+            and self.snapshot is None
+            and lang == "fr"
+            and getattr(self.providers, "local_tools", False) is True
+        ):
+            if self.unclear_topic and local_answers.asks_about_last_place(text):
+                return ("clarification", "De quel pays parles-tu ?")
+            return local_answers.resolve(text, self.history)
+        return None
+
     async def prepare(self, epoch, data, lang):
         # Only the bundled, tool-free decoder may privately precompute text.
         # No client output, persistence, approval, synthesis or host call here.
@@ -368,7 +386,11 @@ class Session:
                     return None
                 if self.vad.speaking and asyncio.current_task() is self.prepared:
                     self.vad.extra = 18 if unfinished(text, language) else 0
-                    if (
+                    if getattr(result, "uncertain", False):
+                        return result, start, time.monotonic()
+                    if self.read_only(text, language):
+                        self.vad.read_ready = True
+                    elif (
                         getattr(result, "local_draft", False)
                         and may_overlap(text, language)
                         and self.state.permit(self.account, "draft")
@@ -409,6 +431,8 @@ class Session:
                         self.vad.extra = 0
                         self.vad.read_ready = True
                     return candidate, start, time.monotonic()
+            # A brief follow-up needs the normal encoder window. Reducing
+            # context here can turn an elliptical subject into a different word.
             result = await self.providers.transcribe(data, lang, **hints)
             text, language = result
         except Exception:
@@ -618,6 +642,20 @@ class Session:
                     else:
                         self.delivery = Delivery(text)
 
+                    local = source = None
+                    if self.vad.accelerate and not intent and lang == "fr":
+                        if getattr(result, "uncertain", False):
+                            local = (
+                                "clarification",
+                                "Peux-tu répéter un peu plus lentement ?",
+                            )
+                        else:
+                            local = self.read_only(text, lang)
+                        source = local[0] if local else "llm"
+                        if source == "clarification":
+                            self.unclear_topic = True
+                            self.delivery = None
+
                     async def tokens():
                         nonlocal receipt
                         if intent:
@@ -653,6 +691,12 @@ class Session:
                             receipt = (request, answer, member)
                             self.stamp("hostMs")
                             yield answer.strip()
+                            return
+
+                        if local:
+                            self.cancel_draft()
+                            self.stamp("localAnswerMs")
+                            yield local[1]
                             return
 
                         def ordinary():
@@ -699,7 +743,11 @@ class Session:
                             stage = "call.hostFailed"
                         async for part in sentences(
                             gen,
-                            live=self.vad.accelerate and lang == "fr" and not intent,
+                            live=self.vad.accelerate
+                            and lang == "fr"
+                            and not intent
+                            and not local,
+                            question=text,
                         ):
                             if epoch != self.turn:
                                 return
@@ -707,13 +755,23 @@ class Session:
                             if (
                                 (self.quick_facts or self.vad.accelerate)
                                 and not parts
+                                and not local
                                 and lang == "fr"
                                 and not intent
                             ):
                                 part = lead_with_result(text, part)
+                            if source == "llm" and not parts and input_echo(text, part):
+                                part = "Peux-tu préciser ta demande ?"
+                                source = "clarification"
+                                self.unclear_topic = True
+                                self.delivery = None
                             parts.append(part)
                             await self.emit(
-                                "reply", text=part, lang=lang, style=opts["style"]
+                                "reply",
+                                text=part,
+                                lang=lang,
+                                style=opts["style"],
+                                **({"source": source} if source else {}),
                             )
                             stage = "call.ttsFailed"
                             await self.speak(epoch, part, lang, opts)
@@ -721,6 +779,8 @@ class Session:
                                 return
                             if self.delivery:
                                 self.delivery.seal(part, self.seq)
+                            if source == "clarification" and not local:
+                                break
                             stage = (
                                 "call.hostFailed"
                                 if self.host is not None

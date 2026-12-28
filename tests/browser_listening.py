@@ -26,6 +26,12 @@ def verify(page):
             raise AssertionError(expression)
 
         p.goto(page.resolve().as_uri())
+        if p.evaluate("clips.some(clip=>clip.version==='v8')"):
+            versions = ["V7", "V8"]
+            intents = ["Choix", "Reprise", "Horaire", "Confirmation"]
+        else:
+            versions = ["V6", "V7"]
+            intents = ["Féliciter", "Rassurer", "Questionner", "Hésiter"]
         for width in (1024, 390, 320):
             p.set_viewport_size({"width": width, "height": 844})
             assert p.evaluate("document.body.scrollWidth <= innerWidth")
@@ -33,12 +39,12 @@ def verify(page):
         titles = p.locator(".playerHead b")
         assert titles.all_text_contents() == ["A", "B"]
         p.get_by_role("button", name="Révéler").click()
-        assert sorted(x[-2:] for x in titles.all_text_contents()) == ["V6", "V7"]
+        assert sorted(x[-2:] for x in titles.all_text_contents()) == versions
         p.get_by_role("button", name="Mélanger").click()
         for voice in ["Amélie", "Théo"]:
             p.get_by_role("button", name=voice).click()
-            for intent in ["Féliciter", "Rassurer", "Questionner", "Hésiter"]:
-                p.get_by_role("button", name=intent).click()
+            for intent in intents:
+                p.get_by_role("button", name=intent, exact=True).click()
                 for idx in (0, 1):
                     p.locator(".play").nth(idx).click()
                     wait(
@@ -47,7 +53,7 @@ def verify(page):
                     )
                 p.locator(".play").nth(1).click()
                 wait("players.every(p=>p.paused)", timeout=2000)
-        p.get_by_role("button", name="Féliciter").click()
+        p.get_by_role("button", name=intents[0], exact=True).click()
         assert p.locator("#export").is_disabled()
         for i in [0, 1]:
             p.locator(".play").nth(i).click()
@@ -59,7 +65,7 @@ def verify(page):
         assert result["format"] == "ollobu-preferences/1"
         assert len(result["votes"]) == 1
         vote = result["votes"][0]
-        assert vote["blind"] and vote["preferred"] in ("v6", "v7")
+        assert vote["blind"] and vote["preferred"].upper() in versions
         assert set(vote) == {"voice", "intention", "blind", "preferred"}
         p.locator("#clear").click()
         assert p.locator("#export").is_disabled()

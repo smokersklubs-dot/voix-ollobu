@@ -88,6 +88,37 @@
       <p id="notice" role="alert" hidden></p>
       <div id="limit" class="subtle" hidden></div>
 
+      <section id="phoneReport" class="card" hidden aria-labelledby="phoneTitle">
+        <div class="row"><h2 id="phoneTitle">Bilan de la session</h2><span id="phoneCount"></span></div>
+        <dl class="responses">
+          <div><dt>Dernier délai</dt><dd id="phoneLast">—</dd></div>
+          <div><dt>Sous 800 ms</dt><dd id="phoneFast">—</dd></div>
+          <div><dt>Médiane</dt><dd id="phoneMedian">—</dd></div>
+          <div><dt>P90</dt><dd id="phoneP90">—</dd></div>
+        </dl>
+        <p id="phonePending" class="note" role="status"></p>
+        <details id="phoneDetails">
+          <summary>Interruptions, bouche et reprise</summary>
+          <dl class="observations">
+            <dt>Tours hors mesure</dt><dd id="phoneSkipped">0</dd>
+            <dt>Coupures par la voix</dt><dd id="phoneSpeech">0</dd>
+            <dt>Coupures par bouton</dt><dd id="phoneButton">0</dd>
+            <dt>Formes de bouche distinctes</dt><dd id="phoneVisemes">0</dd>
+            <dt>Retours au repos</dt><dd id="phoneRest">0</dd>
+            <dt>Appels repris</dt><dd id="phoneResumes">0</dd>
+            <dt>Brouillons de dictée</dt><dd id="phoneDrafts">0</dd>
+          </dl>
+          <p class="note">Du dernier son du micro à la première trame vocale rendue, silence compris. Les tours coupés ou sans mesure complète sont exclus. Le P90 indique le délai dans lequel démarrent au moins 90 % des réponses mesurées.</p>
+          <p class="note">Ces mesures logicielles ne prouvent ni le son au haut-parleur, ni la justesse de la réponse, ni la précision des lèvres. Les formes de bouche peuvent être estimées.</p>
+        </details>
+        <div class="row">
+          <button type="button" id="copyPhoneReport" disabled>Copier le bilan</button>
+          <a href="#deviceReport">Observations et JSON</a>
+        </div>
+        <textarea id="phoneCopyText" hidden readonly rows="5" aria-label="Résumé à copier"></textarea>
+        <p class="note" id="phoneCopyStatus" role="status"></p>
+      </section>
+
       <details class="card" id="callTrace" open>
         <summary>Les 7 étapes du tour <span role="status">En attente d’un appel</span></summary>
         <ol aria-label="Étapes observées pendant le dernier tour"></ol>

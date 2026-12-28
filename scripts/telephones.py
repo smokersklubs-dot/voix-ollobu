@@ -70,6 +70,7 @@ def configure(origin):
         if name.startswith("VOICE_") and name not in (
             "VOICE_KITTEN_FR",
             "VOICE_LOW_LATENCY",
+            "VOICE_LOCAL_TOOLS",
             "VOICE_LLM_THREADS",
             "VOICE_BREATH",
         ):

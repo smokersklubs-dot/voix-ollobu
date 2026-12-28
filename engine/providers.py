@@ -10,7 +10,7 @@ from datetime import datetime
 import aiohttp
 
 from .audio import pcm_info, wav
-from .dialogue import instruction, model_turn
+from .dialogue import EXPLAIN_FR, instruction, model_turn
 from .glossary import HEADER, prompt
 from .local import local_url
 
@@ -72,6 +72,7 @@ class Transcript(tuple):
         obj.glossary_applied = (
             glossary is not None and reply.get("glossary") == glossary
         )
+        obj.uncertain = reply.get("uncertain") is True
         obj.local_draft = reply.get("draft") == "qwen-local-v1"
         obj.timings = {}
         for source, field in (("queueMs", "sttQueueMs"), ("computeMs", "sttComputeMs")):
@@ -110,6 +111,9 @@ class Providers:
             and self.stt_url.split("://", 1)[1].rsplit(":", 1)[0]
             in ("127.0.0.1", "localhost", "[::1]", "models")
         )
+        self.local_tools = (
+            self.low_latency and os.getenv("VOICE_LOCAL_TOOLS", "1") == "1"
+        )
         self.parallel = asyncio.Semaphore(3)
 
     async def audio_answer(self, pcm):
@@ -145,12 +149,22 @@ class Providers:
         glossary=None,
         short_read=False,
         conversational=False,
+        refine=False,
     ):
         if not self.stt_url:
             raise RuntimeError("STT unavailable")
         headers = {"X-Ollobu-Partial": "1"} if preview else {}
         if conversational and self.low_latency and not preview and not glossary:
             headers["X-Ollobu-Conversation"] = "1"
+        elif (
+            refine
+            and self.low_latency
+            and lang == "fr"
+            and not preview
+            and not glossary
+            and not short_read
+        ):
+            headers["X-Ollobu-Refine"] = "1"
         if short_read and not preview:
             headers["X-Ollobu-Short-Read"] = "1"
         if prompt(glossary, lang):
@@ -181,7 +195,7 @@ class Providers:
         result = json.loads(buf)
         if "X-Ollobu-Conversation" in headers and result.get("refine") is True:
             # One retry on the regular model. Do not retain the rejected text.
-            candidate = await self.transcribe(pcm, lang)
+            candidate = await self.transcribe(pcm, lang, refine=True)
             for k, ms in Transcript("", lang, result).timings.items():
                 candidate.timings[k] = round(candidate.timings.get(k, 0) + ms, 1)
             return candidate
@@ -213,10 +227,18 @@ class Providers:
                 r"^(qui|comment|pourquoi|explique|décris|détaille)\b", text, re.I
             ):
                 live = False
+        system = instruction(lang, style, live=live)
+        if (
+            self.low_latency
+            and lang == "fr"
+            and style == "neutral"
+            and re.match(r"^(pourquoi|explique|décris)\b", text, re.IGNORECASE)
+        ):
+            system = EXPLAIN_FR
         messages = [
             {
                 "role": "system",
-                "content": instruction(lang, style, live=live),
+                "content": system,
             },
             *history[-6:],
             {"role": "user", "content": text},
@@ -282,7 +304,19 @@ def onset_cut(buf):
     return None
 
 
-async def sentences(tokens, *, live=False):
+async def sentences(tokens, *, live=False, question=None):
+    # Don't count a repeated premise as the first audible explanation.
+    # Match the entire premise and a causal linker across token boundaries.
+    cause = None
+    if live and question:
+        match = re.fullmatch(
+            r"pourquoi ([\w'’ -]{4,120}?)\s*[?.]?", question, re.IGNORECASE
+        )
+        if match:
+            cause = re.compile(
+                r"^\s*" + re.escape(match[1]) + r" (car |parce que |parce qu['’])",
+                re.IGNORECASE,
+            )
     buf = ""
     length = 0
     async for token in tokens:
@@ -292,6 +326,10 @@ async def sentences(tokens, *, live=False):
                 continue
             buf = buf.split("</think>", 1)[1]
         buf = buf.replace("</think>", "")
+        if cause and (echo := cause.match(buf)):
+            linker = echo[1].capitalize()
+            buf = linker + buf[echo.end() :]
+            cause = None
         while True:
             m = re.search(
                 r"[。！？]|(?<=...)[，；]|[.!?](?=\s)|\n|(?<=.{12})[,，；;](?=\s|[\u3400-\u9fff])",
@@ -302,6 +340,7 @@ async def sentences(tokens, *, live=False):
                 break
             cut = m.end() if m else early or max(120, buf.rfind(" ", 120, 200))
             piece, buf = buf[:cut].strip(), buf[cut:].lstrip()
+            cause = None
             if any(c.isalnum() for c in piece):
                 length += len(piece)
                 if length > 900:

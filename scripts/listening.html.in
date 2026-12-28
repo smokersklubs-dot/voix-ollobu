@@ -113,13 +113,30 @@ details{margin-top:16px}details p{font-size:13px}
 <script>
 const clips=/*SAMPLES*/;
 const $=id=>document.getElementById(id);
+const questions=/*QUESTIONS*/false;
 const notes={
+choix:'Écoutez la fin de « versions » après le son « s ».',
+reprise:'Écoutez si la question courte reste naturelle.',
+horaire:'Comparez le mouvement de la voix sur « demain matin ».',
+confirmation:'Écoutez la fin du mot « message » avant la consonne.',
 joie:'Écoutez l’élan sur « Bravo », puis la façon dont la voix retombe.',
 confort:'Sur « Prends ton temps », comparez la douceur de l’attaque et le souffle final.',
 question:'Écoutez la variation de hauteur sur « les deux versions ».',
 pause:'Repérez le silence après « Je comprends » et la reprise de la voix.'
 };
 let voice='ff_amelie',slug='joie',blind=false,revealed=false,order=[],players=[],epoch=0;
+if(questions){
+ voice='fm_theo';slug='choix';
+ document.querySelector('h1').innerHTML='La question <i>sonne juste ?</i>';
+ document.querySelector('h1+p').textContent='Comparez les fins de phrase de Théo et d’Amélie, sur les mêmes enregistrements synthétiques.';
+ document.querySelector('details p').textContent='Les 16 extraits proviennent de KittenTTS 2 Pico. La V8 affine l’intonation dans le registre grave. Quand la voix est plus aiguë ou la finale trop brève, les deux extraits restent identiques et servent de témoin. Les hauteurs peuvent varier à durée constante.';
+ const rail=document.querySelector('.rail');
+ rail.setAttribute('aria-label','Questions');
+ const buttons=rail.querySelectorAll('button');
+ Object.entries({choix:'Choix',reprise:'Reprise',horaire:'Horaire',confirmation:'Confirmation'}).forEach(([id,label],i)=>{
+    buttons[i].dataset.slug=id;buttons[i].textContent=label;
+ });
+}
 const icon=on=>'<svg width="23" height="23" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="'+(on?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3.5v17L21 12z')+'"/></svg>';
 const sec=val=>val.toFixed(2).replace('.',',')+' s';
 const votes=new Map(), heard=new Set();
@@ -142,7 +159,7 @@ function refresh(){
 $('clear').onclick=()=>{votes.clear();refresh()};
 $('export').onclick=()=>{
  const link=document.createElement('a'),raw=JSON.stringify({format:'ollobu-preferences/1',votes:[...votes.values()]},null,2);
- link.download='Ollobu-Preferences-PR4.json';link.href='data:application/json;charset=utf-8,'+encodeURIComponent(raw);
+ link.download=questions?'Ollobu-Preferences-V8.json':'Ollobu-Preferences-PR4.json';link.href='data:application/json;charset=utf-8,'+encodeURIComponent(raw);
  document.body.append(link);link.click();link.remove();
 };
 function show(remix=true){
@@ -159,9 +176,9 @@ function show(remix=true){
   for(const node of document.querySelectorAll('[data-slug]'))node.setAttribute('aria-pressed',node.dataset.slug===slug);
   $('blind').setAttribute('aria-pressed',blind);$('reveal').hidden=!blind;$('reveal').textContent=revealed?'Mélanger':'Révéler';
   $('phrase').textContent='« '+order[0].text+' »';
-  $('note').textContent=hide?'Les versions sont mélangées. Écoutez A et B avant de révéler leur ordre.':notes[slug];
+  $('note').textContent=hide?'Les versions sont mélangées. Écoutez A et B avant de révéler leur ordre.':questions&&order[0].sha256===order[1].sha256?'Paire témoin · Les deux fichiers sont identiques.':notes[slug];
   order.forEach((clip,i)=>{
-    const label=(i?'B':'A')+(hide?'':clip.version==='v6'?' · V6':' · V7');
+    const label=(i?'B':'A')+(hide?'':' · '+clip.version.toUpperCase());
     const card=document.createElement('article');
     const tone=i?'#007361':'#a94729';
     card.style.setProperty('--tone',tone);

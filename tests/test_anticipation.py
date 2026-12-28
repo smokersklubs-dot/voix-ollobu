@@ -242,7 +242,96 @@ class Overlap(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.called)
         await ws.close()
 
+    async def test_only_final_local_answer_reaches_the_normal_player(self):
+        self.back.local_tools = True
+        self.input = "Combien font 17 fois 6 ?"
+        ws = await self.open()
+        await self.put(ws, base.AUDIO * 65 + base.QUIET * 5)
+        await asyncio.wait_for(self.stt.wait(), 1)
+        self.assertFalse(self.called)
+        self.assertFalse(self.drafts)
+        await self.put(ws, base.QUIET * 30)
+        events = await self.collect(ws, "drained")
+        names = [e["type"] for e in events]
+        self.assertLess(names.index("final"), names.index("reply"))
+        self.assertLess(names.index("reply"), names.index("audio"))
+        self.assertEqual(
+            [(e["source"], e["text"]) for e in events if e["type"] == "reply"],
+            [("arithmetic", "102.")],
+        )
+        times = [e for e in events if e["type"] == "metrics"]
+        self.assertTrue(any("localAnswerMs" in e for e in times))
+        self.assertFalse(any("firstTokenMs" in e for e in times))
+        self.assertFalse(self.full)
+        self.assertFalse(self.drafts)
+        await ws.close()
+
+    async def test_low_confidence_blocks_even_a_calculation(self):
+        self.back.local_tools = True
+
+        async def low_score(_pcm, lang, *args, **kwargs):
+            return Transcript("Combien font 12 plus 7 ?", lang, {"uncertain": True})
+
+        self.back.transcribe = low_score
+        ws = await self.open()
+        await self.put(ws, base.AUDIO * 65 + base.QUIET * 35)
+        events = await self.collect(ws, "drained")
+        self.assertEqual(
+            [e["source"] for e in events if e["type"] == "reply"], ["clarification"]
+        )
+        self.assertFalse(self.drafts)
+        self.assertFalse(self.full)
+        self.assertFalse(any("19" in e["text"] for e in events if e["type"] == "reply"))
+        await ws.close()
+
+    async def test_an_echo_does_not_send_the_next_clause_or_enter_memory(self):
+        self.input = "Quelle météo demain ?"
+
+        async def echo(text, lang, history, **kwargs):
+            self.assertFalse(history)
+            yield "Quelle météo demain !"
+            yield " Et la suite."
+
+        self.back.answer = echo
+        ws = await self.open()
+        for _ in range(2):
+            await self.put(ws, base.AUDIO * 25 + base.QUIET * 35)
+            events = await self.collect(ws, "drained")
+            self.assertEqual(
+                [(e["source"], e["text"]) for e in events if e["type"] == "reply"],
+                [("clarification", "Peux-tu préciser ta demande ?")],
+            )
+        await ws.close()
+
+    async def test_control_and_dictation_keep_priority(self):
+        self.back.local_tools = True
+        self.input = "Combien font 17 fois 6 ?"
+        ws = await self.open("dictation")
+        await self.put(ws, base.AUDIO * 65 + base.QUIET * 35)
+        events = await self.collect(ws, "draft")
+        self.assertEqual(events[-1]["text"], self.input)
+        self.assertFalse(self.called)
+        await ws.close()
+        ws = await self.open()
+        self.input = "Attends."
+        await self.put(ws, base.AUDIO * 65 + base.QUIET * 35)
+        events = await self.collect(ws, "control")
+        self.assertEqual(events[-1]["name"], "stop")
+        self.assertFalse(self.called)
+        await ws.close()
+
+    async def test_local_answers_can_be_disabled(self):
+        self.back.local_tools = False
+        self.input = "Combien font 17 fois 6 ?"
+        ws = await self.open()
+        await self.put(ws, base.AUDIO * 65 + base.QUIET * 35)
+        events = await self.collect(ws, "drained")
+        self.assertEqual([e["source"] for e in events if e["type"] == "reply"], ["llm"])
+        await ws.close()
+
     async def test_learning_and_dictation_never_anticipate(self):
+        self.back.local_tools = True
+        self.input = "Combien font 17 fois 6 ?"
         ws = await self.open("dictation")
         await self.put(ws, base.AUDIO * 65 + base.QUIET * 35)
         await self.collect(ws, "draft")

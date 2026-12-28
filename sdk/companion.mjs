@@ -13,7 +13,8 @@ export function cuesFor(track, durationMs) {
     if (!Number.isInteger(c?.startMs) || !Number.isInteger(c?.endMs) ||
         c.startMs < previous || c.startMs >= durationMs || c.startMs >= c.endMs ||
         c.endMs > durationMs + 25 || !shapes.has(c.shape)) return null;
-    const endMs=Math.min(c.endMs,Math.round(durationMs));
+    // Integer cues must end inside the decoded sound, even after resampling.
+    const endMs=Math.min(c.endMs,Math.floor(durationMs));
     if (endMs<=c.startMs) return null;
     verified.push({startMs:c.startMs,endMs,shape:c.shape});
     previous = c.endMs;
@@ -49,7 +50,8 @@ export function phonesFor(phones, durationMs) {
 
 // Adapt to the bot-scoped channels already owned by Ollobu. Never change the rig.
 export function companionOutput({ level, viseme, listening, speaking, hearing }) {
-  let timeout, held=null, lastTurn=-1, blocked=-1, awaitingRender=false;
+  let timeout, held=null, fragment=null, lastTurn=-1, blocked=-1, awaitingRender=false;
+  const matches=e=>!fragment || (e.id===fragment.id && e.turn===fragment.turn);
   const reset = () => {
     clearTimeout(timeout);
     level?.(0);
@@ -59,11 +61,19 @@ export function companionOutput({ level, viseme, listening, speaking, hearing })
   return e => {
     switch (e.type) {
       case 'rendered':
+        if (fragment && fragment.turn===e.turn && Number.isSafeInteger(e.id) &&
+            Number.isSafeInteger(fragment.id) && e.id<=fragment.id) break;
         if (Number.isSafeInteger(e.turn)) {
           if (e.turn<=blocked || e.turn<lastTurn) break;
           lastTurn=e.turn;
         }
+        fragment={id:e.id,turn:e.turn};
         awaitingRender=false;
+        break;
+      case 'played':
+        if (!matches(e)) break;
+        if (fragment) awaitingRender=true;
+        if (e.queueEmpty===true) reset();
         break;
       case 'playbackPaused':
         held={id:e.id,turn:e.turn};
@@ -73,7 +83,7 @@ export function companionOutput({ level, viseme, listening, speaking, hearing })
         if (held?.id===e.id && held?.turn===e.turn) held=null;
         break;
       case 'level':
-        if (e.source === 'output' && !held && !awaitingRender) {
+        if (e.source === 'output' && !held && !awaitingRender && matches(e)) {
           if (Number.isSafeInteger(e.turn)) {
             if (e.turn<=blocked || e.turn<lastTurn) break;
             lastTurn=e.turn;
@@ -96,6 +106,7 @@ export function companionOutput({ level, viseme, listening, speaking, hearing })
       case 'suspended':
       case 'error':
         lastTurn=blocked=-1;
+        fragment=null;
         awaitingRender=true;
         held=null;
         listening?.(false);
@@ -117,6 +128,10 @@ export function companionOutput({ level, viseme, listening, speaking, hearing })
         break;
       case 'drained':
       case 'silence':
+        if (Number.isSafeInteger(e.turn) && e.turn<lastTurn) break;
+        // Wait for the next clause when the host provides rendered events.
+        // Energy-only hosts have no fragment identity and retain their fallback.
+        if (fragment) awaitingRender=true;
         held=null;
         reset();
         break;

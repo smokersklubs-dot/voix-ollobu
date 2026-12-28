@@ -1,0 +1,182 @@
+"""Small, read-only French answers. Only public CLDR metadata is shared."""
+
+import re
+import unicodedata
+from functools import lru_cache
+
+from babel import Locale
+from babel.languages import get_official_languages
+
+_NUMBERS = {
+    word: n
+    for n, word in enumerate(
+        [
+            "zéro",
+            "un",
+            "deux",
+            "trois",
+            "quatre",
+            "cinq",
+            "six",
+            "sept",
+            "huit",
+            "neuf",
+            "dix",
+            "onze",
+            "douze",
+            "treize",
+            "quatorze",
+            "quinze",
+            "seize",
+        ]
+    )
+}
+_OPERAND = r"(0|[1-9][0-9]{0,3}|[a-zé]+)"
+_CALCULATION = re.compile(
+    r"(?:combien (?:font|fait|ça fait)|que (?:font|fait)|ça fait combien) "
+    + _OPERAND
+    + r"(?: (plus|moins|fois|multiplié par|divisé par|x|-) | *([+×÷*/−]|(?<=[0-9])[x-](?=[0-9])) *)"
+    + _OPERAND
+)
+_LANGUAGE = re.compile(
+    r"(?:quelles? langues? (?:parle[ -]t[ -]on|on parle)|on parle quelles? langues?"
+    r"|quelle est la langue(?: officielle)?|quelles sont les langues(?: officielles)?) (.+)"
+)
+_TOPIC = re.compile(
+    r"quelle est la (?:capitale|population|superficie|monnaie|langue(?: officielle)?) (.+)"
+)
+_PLACE = re.compile(r"(de l'|de la |du |des |d'|de |en |au |aux |à )(.+)")
+_REFERENCE = {
+    "dans ce pays",
+    "de ce pays",
+    "dans ce territoire",
+    "de ce territoire",
+    "là-bas",
+}
+
+
+def _normalize(text):
+    if not isinstance(text, str) or len(text) > 180:
+        return ""
+    text = (
+        unicodedata.normalize("NFC", text)
+        .casefold()
+        .replace("’", "'")
+        .replace("‑", "-")
+    )
+    return re.sub(r" *[?.]$", "", " ".join(text.split()))
+
+
+def _calculate(match):
+    left, word, symbol, right = match.groups()
+    a, b = (int(s) if s.isdecimal() else _NUMBERS.get(s) for s in (left, right))
+    if a is None or b is None:
+        return None
+    operator = word or symbol
+    if operator in ("plus", "+"):
+        return a + b
+    if operator in ("moins", "-", "−"):
+        return a - b
+    if operator in ("fois", "multiplié par", "x", "×", "*"):
+        return a * b
+    if operator in ("divisé par", "÷", "/") and b and a % b == 0:
+        return a // b
+    return None
+
+
+@lru_cache(maxsize=1)
+def _catalogue():
+    fr = Locale.parse("fr")
+    places = {}
+    for code, label in fr.territories.items():
+        if len(code) == 2 and code.isalpha():
+            key = _normalize(label).replace("-", " ")
+            places[key] = (code, label) if key not in places else None
+    return places, fr.languages
+
+
+def _place(complement):
+    match = _PLACE.fullmatch(complement)
+    if not match:
+        return None
+    prefix, name = match.groups()
+    entry = _catalogue()[0].get(name.replace("-", " "))
+    if entry:
+        code, label = entry
+        return code, prefix.replace("'", "’") + label
+    return None
+
+
+def _question(pair):
+    if len(pair) != 2 or not all(isinstance(item, dict) for item in pair):
+        return ""
+    user, assistant = pair
+    answer = assistant.get("content")
+    if (
+        user.get("role") != "user"
+        or assistant.get("role") != "assistant"
+        or not isinstance(answer, str)
+        or not answer.strip()
+    ):
+        return ""
+    return _normalize(user.get("content"))
+
+
+def _last_place(history):
+    # Only the last played user question can establish a location. Never mine
+    # assistant prose or skip an intervening topic to recover a stale country.
+    if not history:
+        return None
+    question = _question(history[-2:])
+    match = _TOPIC.fullmatch(question) or _LANGUAGE.fullmatch(question)
+    if match:
+        return _place(match[1])
+    if question.startswith("et celle "):
+        previous = _TOPIC.fullmatch(_question(history[-4:-2]))
+        if previous and _place(previous[1]):
+            return _place(question.removeprefix("et celle "))
+    return None
+
+
+def _languages(place):
+    code, complement = place
+    labels = _catalogue()[1]
+    names = []
+    tags = dict.fromkeys(tag.split("_")[0] for tag in get_official_languages(code))
+    for tag in tags:
+        # Script variants of one language are a single spoken name.
+        label = labels.get(tag)
+        if not label:
+            return None
+        vowel = unicodedata.normalize("NFD", label)[0] in "aeiou" or label.startswith(
+            "hé"
+        )
+        names.append(("l’" if vowel else "le ") + label)
+    if not names:
+        return None
+    if len(names) == 1:
+        phrase = f"{names[0]} est une langue officielle {complement}."
+    else:
+        listing = ", ".join(names[:-1]) + " et " + names[-1]
+        phrase = f"{listing} sont des langues officielles {complement}."
+    return "cldr", phrase[0].upper() + phrase[1:]
+
+
+def asks_about_last_place(text):
+    question = _LANGUAGE.fullmatch(_normalize(text))
+    return bool(question and question[1] in _REFERENCE)
+
+
+def resolve(text, history) -> tuple[str, str] | None:
+    """Resolve a complete question or defer. The caller supplies one call's played pairs."""
+    question = _normalize(text)
+    calculation = _CALCULATION.fullmatch(question)
+    if calculation:
+        result = _calculate(calculation)
+        return ("arithmetic", f"{result}.") if result is not None else None
+    language = _LANGUAGE.fullmatch(question)
+    if not language:
+        return None
+    complement = language[1]
+    place = _last_place(history) if complement in _REFERENCE else _place(complement)
+    return _languages(place) if place else None

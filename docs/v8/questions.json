@@ -1,0 +1,612 @@
+[
+  {
+    "file": "fm_theo-choix-v7.wav",
+    "voice": "fm_theo",
+    "style": "warm",
+    "text": "Tu veux que je te montre les deux versions ?",
+    "slug": "choix",
+    "version": "v7",
+    "sourceSha256": "856d38a200a7b1909c8ff2e8024852ddaaff4460ddfaa2e3e05ed5b1bb893a7d",
+    "samplesBeforePause": 51291,
+    "predictedMarks": 24,
+    "durationMs": 2182.8,
+    "firstSignalMs": 57.0,
+    "trailingQuietMs": 165.0,
+    "rateHz": 24000,
+    "peakDbfs": -7.94,
+    "rmsDbfs": -25.45,
+    "samplesAtLimit": 0,
+    "sha256": "efbf196bd12aa983e04f12ff85fd38b680f144a40909f5b2560d8fb0c8a01c37",
+    "terminalF0": [
+      null,
+      {
+        "centersMs": [
+          1930,
+          1940,
+          1950,
+          1960,
+          1970
+        ],
+        "hz": 97.5
+      }
+    ]
+  },
+  {
+    "file": "fm_theo-choix-v8.wav",
+    "voice": "fm_theo",
+    "style": "warm",
+    "text": "Tu veux que je te montre les deux versions ?",
+    "slug": "choix",
+    "version": "v8",
+    "sourceSha256": "856d38a200a7b1909c8ff2e8024852ddaaff4460ddfaa2e3e05ed5b1bb893a7d",
+    "samplesBeforePause": 51291,
+    "predictedMarks": 24,
+    "durationMs": 2182.8,
+    "firstSignalMs": 57.0,
+    "trailingQuietMs": 165.0,
+    "rateHz": 24000,
+    "peakDbfs": -7.94,
+    "rmsDbfs": -25.43,
+    "samplesAtLimit": 0,
+    "sha256": "d0ca83159dfebbfebb22373ca0d60cdabd488f3c4dd43a63a1f503298efef805",
+    "terminalF0": [
+      null,
+      {
+        "centersMs": [
+          1930,
+          1940,
+          1950,
+          1960,
+          1970
+        ],
+        "hz": 107.8
+      }
+    ]
+  },
+  {
+    "file": "fm_theo-reprise-v7.wav",
+    "voice": "fm_theo",
+    "style": "warm",
+    "text": "On reprend ?",
+    "slug": "reprise",
+    "version": "v7",
+    "sourceSha256": "55c3e40219ccaf795dfc1c965c4551bc18f859259ba9fd227dac2cc1c7197a3d",
+    "samplesBeforePause": 19588,
+    "predictedMarks": 6,
+    "durationMs": 850.8,
+    "firstSignalMs": 53.0,
+    "trailingQuietMs": 165.0,
+    "rateHz": 24000,
+    "peakDbfs": -6.96,
+    "rmsDbfs": -25.31,
+    "samplesAtLimit": 0,
+    "sha256": "2412c1a375b9a98706b78ae026fd3764a595c18e0405b586b0ae210d53b5281d",
+    "terminalF0": [
+      {
+        "centersMs": [
+          510,
+          520,
+          530,
+          540
+        ],
+        "hz": 107.3
+      },
+      {
+        "centersMs": [
+          600,
+          610,
+          620
+        ],
+        "hz": 138.8
+      }
+    ]
+  },
+  {
+    "file": "fm_theo-reprise-v8.wav",
+    "voice": "fm_theo",
+    "style": "warm",
+    "text": "On reprend ?",
+    "slug": "reprise",
+    "version": "v8",
+    "sourceSha256": "55c3e40219ccaf795dfc1c965c4551bc18f859259ba9fd227dac2cc1c7197a3d",
+    "samplesBeforePause": 19588,
+    "predictedMarks": 6,
+    "durationMs": 850.8,
+    "firstSignalMs": 53.0,
+    "trailingQuietMs": 165.0,
+    "rateHz": 24000,
+    "peakDbfs": -6.96,
+    "rmsDbfs": -25.31,
+    "samplesAtLimit": 0,
+    "sha256": "2412c1a375b9a98706b78ae026fd3764a595c18e0405b586b0ae210d53b5281d",
+    "terminalF0": [
+      {
+        "centersMs": [
+          510,
+          520,
+          530,
+          540
+        ],
+        "hz": 107.3
+      },
+      {
+        "centersMs": [
+          600,
+          610,
+          620
+        ],
+        "hz": 138.8
+      }
+    ]
+  },
+  {
+    "file": "fm_theo-horaire-v7.wav",
+    "voice": "fm_theo",
+    "style": "calm",
+    "text": "La réunion est toujours prévue pour demain matin ?",
+    "slug": "horaire",
+    "version": "v7",
+    "sourceSha256": "467de15be93c6458224bde558765133c7dfa845561b2807c0f0e74c9ff203034",
+    "samplesBeforePause": 68379,
+    "predictedMarks": 30,
+    "durationMs": 2942.6,
+    "firstSignalMs": 58.1,
+    "trailingQuietMs": 210.0,
+    "rateHz": 24000,
+    "peakDbfs": -7.91,
+    "rmsDbfs": -25.64,
+    "samplesAtLimit": 0,
+    "sha256": "0d030ab734b9626a11190ad49ce2146dd0f81f3b1cd0cddc205801bb8bbdb143",
+    "terminalF0": [
+      {
+        "centersMs": [
+          2590,
+          2600,
+          2620
+        ],
+        "hz": 101.2
+      },
+      {
+        "centersMs": [
+          2660,
+          2670
+        ],
+        "hz": 98.3
+      }
+    ]
+  },
+  {
+    "file": "fm_theo-horaire-v8.wav",
+    "voice": "fm_theo",
+    "style": "calm",
+    "text": "La réunion est toujours prévue pour demain matin ?",
+    "slug": "horaire",
+    "version": "v8",
+    "sourceSha256": "467de15be93c6458224bde558765133c7dfa845561b2807c0f0e74c9ff203034",
+    "samplesBeforePause": 68379,
+    "predictedMarks": 30,
+    "durationMs": 2942.6,
+    "firstSignalMs": 58.1,
+    "trailingQuietMs": 210.0,
+    "rateHz": 24000,
+    "peakDbfs": -7.91,
+    "rmsDbfs": -25.63,
+    "samplesAtLimit": 0,
+    "sha256": "baf80fc563a0012e1248930e90a5f459601b975390c0e4d1a773258875577056",
+    "terminalF0": [
+      {
+        "centersMs": [
+          2590,
+          2600,
+          2620
+        ],
+        "hz": 98.7
+      },
+      {
+        "centersMs": [
+          2660,
+          2670
+        ],
+        "hz": 108.2
+      }
+    ]
+  },
+  {
+    "file": "fm_theo-confirmation-v7.wav",
+    "voice": "fm_theo",
+    "style": "lively",
+    "text": "Tu as bien reçu le message ?",
+    "slug": "confirmation",
+    "version": "v7",
+    "sourceSha256": "62e6e9181098ba4c53edf4a1f89bf38da66e52a11b63f34328dff583928f837d",
+    "samplesBeforePause": 38497,
+    "predictedMarks": 17,
+    "durationMs": 1604.0,
+    "firstSignalMs": 51.2,
+    "trailingQuietMs": 124.8,
+    "rateHz": 24000,
+    "peakDbfs": -8.31,
+    "rmsDbfs": -25.64,
+    "samplesAtLimit": 0,
+    "sha256": "2b52cda91d072d3110fc4e1e5579f9577599a0abd0af6cf78cb7574ad82018f4",
+    "terminalF0": [
+      {
+        "centersMs": [
+          1220,
+          1230
+        ],
+        "hz": 107.3
+      },
+      {
+        "centersMs": [
+          1260,
+          1270
+        ],
+        "hz": 91.9
+      }
+    ]
+  },
+  {
+    "file": "fm_theo-confirmation-v8.wav",
+    "voice": "fm_theo",
+    "style": "lively",
+    "text": "Tu as bien reçu le message ?",
+    "slug": "confirmation",
+    "version": "v8",
+    "sourceSha256": "62e6e9181098ba4c53edf4a1f89bf38da66e52a11b63f34328dff583928f837d",
+    "samplesBeforePause": 38497,
+    "predictedMarks": 17,
+    "durationMs": 1604.0,
+    "firstSignalMs": 51.2,
+    "trailingQuietMs": 124.8,
+    "rateHz": 24000,
+    "peakDbfs": -8.31,
+    "rmsDbfs": -25.59,
+    "samplesAtLimit": 0,
+    "sha256": "a35178f700e8b9062984e11d16468b00d1b0bd9af770ba0319b0335c5090d4ea",
+    "terminalF0": [
+      {
+        "centersMs": [
+          1220,
+          1230
+        ],
+        "hz": 99.6
+      },
+      {
+        "centersMs": [
+          1260,
+          1270
+        ],
+        "hz": 108.4
+      }
+    ]
+  },
+  {
+    "file": "ff_amelie-choix-v7.wav",
+    "voice": "ff_amelie",
+    "style": "warm",
+    "text": "Tu veux que je te montre les deux versions ?",
+    "slug": "choix",
+    "version": "v7",
+    "sourceSha256": "3f3462a7befec9aefcc0f2cd3804afa991bda7e33451e4dac4455eb2203a7bf3",
+    "samplesBeforePause": 50128,
+    "predictedMarks": 24,
+    "durationMs": 2146.5,
+    "firstSignalMs": 50.4,
+    "trailingQuietMs": 165.0,
+    "rateHz": 24000,
+    "peakDbfs": -11.41,
+    "rmsDbfs": -26.0,
+    "samplesAtLimit": 0,
+    "sha256": "a3da8280b24f018478fb1603d01cd8d4a77be7dec313a6c15e9394898c4d0025",
+    "terminalF0": [
+      {
+        "centersMs": [
+          1840,
+          1850,
+          1860,
+          1870,
+          1880
+        ],
+        "hz": 171.1
+      },
+      {
+        "centersMs": [
+          1910,
+          1920,
+          1930,
+          1940,
+          1950
+        ],
+        "hz": 179.4
+      }
+    ]
+  },
+  {
+    "file": "ff_amelie-choix-v8.wav",
+    "voice": "ff_amelie",
+    "style": "warm",
+    "text": "Tu veux que je te montre les deux versions ?",
+    "slug": "choix",
+    "version": "v8",
+    "sourceSha256": "3f3462a7befec9aefcc0f2cd3804afa991bda7e33451e4dac4455eb2203a7bf3",
+    "samplesBeforePause": 50128,
+    "predictedMarks": 24,
+    "durationMs": 2146.5,
+    "firstSignalMs": 50.4,
+    "trailingQuietMs": 165.0,
+    "rateHz": 24000,
+    "peakDbfs": -11.41,
+    "rmsDbfs": -26.0,
+    "samplesAtLimit": 0,
+    "sha256": "a3da8280b24f018478fb1603d01cd8d4a77be7dec313a6c15e9394898c4d0025",
+    "terminalF0": [
+      {
+        "centersMs": [
+          1840,
+          1850,
+          1860,
+          1870,
+          1880
+        ],
+        "hz": 171.1
+      },
+      {
+        "centersMs": [
+          1910,
+          1920,
+          1930,
+          1940,
+          1950
+        ],
+        "hz": 179.4
+      }
+    ]
+  },
+  {
+    "file": "ff_amelie-reprise-v7.wav",
+    "voice": "ff_amelie",
+    "style": "warm",
+    "text": "On reprend ?",
+    "slug": "reprise",
+    "version": "v7",
+    "sourceSha256": "465eb175d4801aeb36c60502d56d30f672fd47cbb0b9a01691730c59c8d995cf",
+    "samplesBeforePause": 15907,
+    "predictedMarks": 6,
+    "durationMs": 710.0,
+    "firstSignalMs": 50.7,
+    "trailingQuietMs": 165.0,
+    "rateHz": 24000,
+    "peakDbfs": -13.06,
+    "rmsDbfs": -27.55,
+    "samplesAtLimit": 0,
+    "sha256": "d202cc9cc04f510b218a0913eda9bc189b000b059ab6d4c1a71ef4628259da82",
+    "terminalF0": [
+      {
+        "centersMs": [
+          420,
+          430,
+          440,
+          450,
+          460
+        ],
+        "hz": 195.5
+      },
+      {
+        "centersMs": [
+          490,
+          500,
+          510,
+          520,
+          530
+        ],
+        "hz": 256.1
+      }
+    ]
+  },
+  {
+    "file": "ff_amelie-reprise-v8.wav",
+    "voice": "ff_amelie",
+    "style": "warm",
+    "text": "On reprend ?",
+    "slug": "reprise",
+    "version": "v8",
+    "sourceSha256": "465eb175d4801aeb36c60502d56d30f672fd47cbb0b9a01691730c59c8d995cf",
+    "samplesBeforePause": 15907,
+    "predictedMarks": 6,
+    "durationMs": 710.0,
+    "firstSignalMs": 50.7,
+    "trailingQuietMs": 165.0,
+    "rateHz": 24000,
+    "peakDbfs": -13.06,
+    "rmsDbfs": -27.55,
+    "samplesAtLimit": 0,
+    "sha256": "d202cc9cc04f510b218a0913eda9bc189b000b059ab6d4c1a71ef4628259da82",
+    "terminalF0": [
+      {
+        "centersMs": [
+          420,
+          430,
+          440,
+          450,
+          460
+        ],
+        "hz": 195.5
+      },
+      {
+        "centersMs": [
+          490,
+          500,
+          510,
+          520,
+          530
+        ],
+        "hz": 256.1
+      }
+    ]
+  },
+  {
+    "file": "ff_amelie-horaire-v7.wav",
+    "voice": "ff_amelie",
+    "style": "calm",
+    "text": "La réunion est toujours prévue pour demain matin ?",
+    "slug": "horaire",
+    "version": "v7",
+    "sourceSha256": "7b5e6145c0893c206d85d081a97a61faff16014430e695e9f8c9dc493d2b5925",
+    "samplesBeforePause": 66847,
+    "predictedMarks": 30,
+    "durationMs": 2893.7,
+    "firstSignalMs": 50.7,
+    "trailingQuietMs": 207.5,
+    "rateHz": 24000,
+    "peakDbfs": -11.51,
+    "rmsDbfs": -26.13,
+    "samplesAtLimit": 0,
+    "sha256": "1cdc3301b0e707a470fbcc107c8701917e979109a867544f7a3e702500ed9ca6",
+    "terminalF0": [
+      {
+        "centersMs": [
+          2560,
+          2570,
+          2580,
+          2590,
+          2600
+        ],
+        "hz": 171.4
+      },
+      {
+        "centersMs": [
+          2630,
+          2640,
+          2650,
+          2660,
+          2670
+        ],
+        "hz": 189.9
+      }
+    ]
+  },
+  {
+    "file": "ff_amelie-horaire-v8.wav",
+    "voice": "ff_amelie",
+    "style": "calm",
+    "text": "La réunion est toujours prévue pour demain matin ?",
+    "slug": "horaire",
+    "version": "v8",
+    "sourceSha256": "7b5e6145c0893c206d85d081a97a61faff16014430e695e9f8c9dc493d2b5925",
+    "samplesBeforePause": 66847,
+    "predictedMarks": 30,
+    "durationMs": 2893.7,
+    "firstSignalMs": 50.7,
+    "trailingQuietMs": 207.5,
+    "rateHz": 24000,
+    "peakDbfs": -11.51,
+    "rmsDbfs": -26.13,
+    "samplesAtLimit": 0,
+    "sha256": "1cdc3301b0e707a470fbcc107c8701917e979109a867544f7a3e702500ed9ca6",
+    "terminalF0": [
+      {
+        "centersMs": [
+          2560,
+          2570,
+          2580,
+          2590,
+          2600
+        ],
+        "hz": 171.4
+      },
+      {
+        "centersMs": [
+          2630,
+          2640,
+          2650,
+          2660,
+          2670
+        ],
+        "hz": 189.9
+      }
+    ]
+  },
+  {
+    "file": "ff_amelie-confirmation-v7.wav",
+    "voice": "ff_amelie",
+    "style": "lively",
+    "text": "Tu as bien reçu le message ?",
+    "slug": "confirmation",
+    "version": "v7",
+    "sourceSha256": "6944b086d994a79ea7d3c2ca678f7ed68f24ba9ce88505f67591e7719e3956e9",
+    "samplesBeforePause": 36768,
+    "predictedMarks": 17,
+    "durationMs": 1532.0,
+    "firstSignalMs": 50.2,
+    "trailingQuietMs": 105.9,
+    "rateHz": 24000,
+    "peakDbfs": -10.57,
+    "rmsDbfs": -25.68,
+    "samplesAtLimit": 0,
+    "sha256": "6bbf2769dc4bbda5096959c32fc8e4213b973e215debb9082eb6c16c4e2a1dc0",
+    "terminalF0": [
+      {
+        "centersMs": [
+          1200,
+          1210,
+          1220,
+          1230,
+          1240
+        ],
+        "hz": 167.0
+      },
+      {
+        "centersMs": [
+          1270,
+          1280,
+          1290,
+          1300,
+          1310
+        ],
+        "hz": 182.3
+      }
+    ]
+  },
+  {
+    "file": "ff_amelie-confirmation-v8.wav",
+    "voice": "ff_amelie",
+    "style": "lively",
+    "text": "Tu as bien reçu le message ?",
+    "slug": "confirmation",
+    "version": "v8",
+    "sourceSha256": "6944b086d994a79ea7d3c2ca678f7ed68f24ba9ce88505f67591e7719e3956e9",
+    "samplesBeforePause": 36768,
+    "predictedMarks": 17,
+    "durationMs": 1532.0,
+    "firstSignalMs": 50.2,
+    "trailingQuietMs": 105.9,
+    "rateHz": 24000,
+    "peakDbfs": -10.57,
+    "rmsDbfs": -25.68,
+    "samplesAtLimit": 0,
+    "sha256": "6bbf2769dc4bbda5096959c32fc8e4213b973e215debb9082eb6c16c4e2a1dc0",
+    "terminalF0": [
+      {
+        "centersMs": [
+          1200,
+          1210,
+          1220,
+          1230,
+          1240
+        ],
+        "hz": 167.0
+      },
+      {
+        "centersMs": [
+          1270,
+          1280,
+          1290,
+          1300,
+          1310
+        ],
+        "hz": 182.3
+      }
+    ]
+  }
+]

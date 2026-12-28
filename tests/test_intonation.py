@@ -36,6 +36,47 @@ class Contour(unittest.TestCase):
             for audio in (question, comfort, joy):
                 self.assertEqual(len(audio), len(original))
 
+    def test_question_after_frication_keeps_timing_and_silence(self):
+        # A low ending after 200 ms of aperiodic material. Measure the final
+        # periods independently from the autocorrelation used by the renderer.
+        start = tone(110)[:48000]
+        noise = (
+            np.random.default_rng(42)
+            .integers(-2500, 2500, size=4800, dtype="<i2")
+            .tobytes()
+        )
+        silence = bytes(7200)
+        boundary = len(start) + len(noise)
+
+        def movement(data):
+            x = np.frombuffer(data[boundary : -len(silence)], "<i2")
+            marks = np.flatnonzero((x[:-1] < 0) & (x[1:] >= 0))
+            pitch = 24000 / np.diff(marks)
+            return np.median(pitch[:4]), np.median(pitch[-5:-1])
+
+        for onset, release in [(98, 84), (110, 134)]:
+            phase = np.cumsum(np.linspace(onset, release, 4560)) * (2 * np.pi / 24000)
+            last = (9000 * np.sin(phase)).astype("<i2").tobytes()
+            original = start + noise + last + silence
+            rendered = render_intonation(original, "Tu reprends ?", "warm")
+            self.assertEqual(len(rendered), len(original))
+            self.assertEqual(rendered[-len(silence) :], silence)
+            middle = slice(len(start) + 2400, boundary - 2400)
+            self.assertEqual(rendered[middle], original[middle])
+            first, final = movement(rendered)
+            self.assertGreater(final, first + 8)
+            # Do not double an existing rise.
+            if release > onset:
+                self.assertLess(final, 1.07 * release)
+
+    def test_high_register_matches_the_previous_question(self):
+        original = tone(198)
+        with patch("engine.prosody._question_tail", return_value=False):
+            previous = render_intonation(original, "Tu veux essayer ?", "calm")
+        self.assertEqual(
+            render_intonation(original, "Tu veux essayer ?", "calm"), previous
+        )
+
     def test_preserve_neutral_weak_short_and_long(self):
         data = tone(180)
         noise = (
@@ -44,8 +85,10 @@ class Contour(unittest.TestCase):
             .tobytes()
         )
         self.assertIs(render_intonation(data, "Bravo !", "neutral"), data)
+        self.assertIs(render_intonation(data, "Tu reprends ?", "neutral"), data)
         for raw in (bytes(len(data)), data[:9000], data * 7, noise):
             self.assertIs(render_intonation(raw, "Bravo !", "lively"), raw)
+            self.assertIs(render_intonation(raw, "Tu reprends ?", "warm"), raw)
 
     def test_gap_and_peak(self):
         part = tone(150, 32000)
@@ -92,6 +135,12 @@ class Worker(unittest.IsolatedAsyncioTestCase):
             return res
 
     async def test_preserves_markers_and_dry_source(self):
+        for text, voice in [("Bravo !", "ff_amelie"), ("Tu reprends ?", "fm_theo")]:
+            with self.subTest(text=text):
+                self.payload.update(input=text, voice=voice)
+                await self.check_alignment(text)
+
+    async def check_alignment(self, text):
         with patch.object(Models, "speak", return_value=self.source):
             async with self.client.post(
                 "/v1/audio/speech", json=self.payload, headers=self.headers
@@ -106,9 +155,7 @@ class Worker(unittest.IsolatedAsyncioTestCase):
                     reader.take(0, len(output) // 2),
                     [{"startMs": 0, "endMs": 1000, "phoneme": "a", "predicted": True}],
                 )
-                self.assertEqual(
-                    output, render_intonation(self.source, "Bravo !", "lively")
-                )
+                self.assertEqual(output, render_intonation(self.source, text, "lively"))
                 self.assertNotEqual(output, self.source)
                 self.assertEqual(self.source, tone(135))
 

@@ -50,6 +50,7 @@ class Models:
         glossary=None,
         short_read=False,
         conversational=False,
+        refine=False,
     ):
         # Previews are disposable. Do not feed stale work to the single native
         # context while another client is already waiting for a final result.
@@ -62,6 +63,8 @@ class Models:
             kwargs = {"glossary": glossary} if glossary is not None else {}
             if conversational:
                 kwargs["conversational"] = True
+            if refine:
+                kwargs["refine"] = True
             if short_read:
                 kwargs["short_read"] = True
             result = self.decode(raw, lang, True, preview, **kwargs)
@@ -85,6 +88,7 @@ class Models:
         glossary=None,
         short_read=False,
         conversational=False,
+        refine=False,
     ):
         hint = prompt(glossary, lang)
         short_read = (
@@ -151,6 +155,10 @@ class Models:
             ctx = 160 if len(x) <= 40960 else 224 if len(x) <= 57600 else 288
         if french_final:
             ctx = 192 if len(x) <= 54400 else 256 if len(x) <= 71200 else 512
+        compact = refine and french_final and not hint and len(x) <= 40960
+        if compact:
+            # At 50 encoder frames/s retain at least 23 frames of headroom.
+            ctx = 128 if len(x) <= 33600 else 160
         if preview and lang == "fr" and len(x) <= 54400 and ctx == 512:
             ctx = 192
         if len(x) < 32000:
@@ -174,17 +182,25 @@ class Models:
         if re.search(r"(.{2,48}?)\1{7,}", text):
             # Reject a decoder loop instead of sending it to the agent.
             text = ""
-        if conversational and with_language:
+        if compact and (not text or "[" in text or "♪" in text):
+            # A shortened window can loop. Retry once with the normal context.
+            return self.decode(raw, lang, with_language, preview)
+        if (conversational or (refine and french_final and not hint)) and with_language:
             import _pywhispercpp as pw
 
-            # This score gates the cheap path only. Never present it as a
-            # calibrated probability of correct transcription.
+            # A decoder score is a heuristic, not calibrated word confidence.
+            # Only look at this request's tokens on the serial native lane.
             c = recognizer._ctx
             probs = [
                 pw.whisper_full_get_token_p(c, j, k)
                 for j in range(pw.whisper_full_n_segments(c))
                 for k in range(1, pw.whisper_full_n_tokens(c, j) - 1)
             ]
+            if not conversational:
+                uncertain = not probs or (
+                    sum(probs) / len(probs) < 0.67 and min(probs) < 0.14
+                )
+                return {"text": text, "language": lang, "uncertain": uncertain}
             if (
                 not text
                 or not probs
@@ -330,6 +346,12 @@ def create():
             and r.headers.get("X-Ollobu-Conversation") == "1"
         ):
             options["conversational"] = True
+        elif (
+            os.getenv("VOICE_LOW_LATENCY") == "1"
+            and os.getenv("VOICE_QWEN") == "1"
+            and r.headers.get("X-Ollobu-Refine") == "1"
+        ):
+            options["refine"] = True
         elif r.headers.get("X-Ollobu-Short-Read") == "1":
             options["short_read"] = True
         result = await m.recognize(

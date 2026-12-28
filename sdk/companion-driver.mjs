@@ -210,7 +210,7 @@ export function createCompanionDriver({botId, profile='auto', onFrame,
       wasInterrupted=false;
       lastId=e.id;
       const sameTurn=active && active.turn===e.turn;
-      if (!sameTurn) { lastSound=null; mouth=accent=previousStrength=0; }
+      if (!sameTurn) { lastSound=null; mouth=accent=previousStrength=0; lipWidth=1; }
       const gesture=e.text==='' && sameTurn ? active.gesture : gestureFor(e.text);
       active={id:e.id,turn:e.turn,origin:e.contextTime,gesture};
       phone=null;
@@ -218,8 +218,17 @@ export function createCompanionDriver({botId, profile='auto', onFrame,
       arm(staleMs,rest);
       return;
     }
-    if (!active || wasInterrupted || e.id!==active.id || e.turn!==active.turn ||
+    if (!active || active.played || wasInterrupted || e.id!==active.id || e.turn!==active.turn ||
         !Number.isFinite(e.contextTime) || e.contextTime<active.origin) return;
+    if (e.type==='played') {
+      if (e.contextTime<lastPosition) return;
+      // Seal this fragment against late frames. Keep the last pose across
+      // adjacent WAVs until new output, a real silence or the stale timer.
+      active.played=true;
+      phone=null;
+      if (e.queueEmpty===true) reset(rest());
+      return;
+    }
     if (e.type==='phoneme') {
       if (e.predicted) return; // bounded by the current rendered block below
       if (e.contextTime<lastPosition || (phone && e.contextTime<phone.at)) return;
@@ -237,6 +246,7 @@ export function createCompanionDriver({botId, profile='auto', onFrame,
     }
     const measured=typeof e.viseme==='string' && Object.hasOwn(aperture,e.viseme) ? e.viseme : null;
     const end=Number.isFinite(e.contextEndTime) ? e.contextEndTime : e.contextTime;
+    if (e.level<=floor && phone && phone.at<=end) phone=null;
     const hinted=phone && phone.at<=end && end-phone.at<=.18 ? phone.shape : null;
     const predicted=phonemeHint(e.predictedPhone);
     emit(e.level>floor?'speaking':rest(),{
