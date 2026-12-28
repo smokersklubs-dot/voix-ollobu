@@ -4,7 +4,7 @@ services:
   cerveau:
     image: ollama/ollama
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"
     volumes:
       - ollama-modeles:/root/.ollama
     environment:
@@ -16,7 +16,7 @@ services:
   oreilles:
     image: ghcr.io/ggml-org/whisper.cpp:main
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ${WHISPER_MODELE:-./modeles}:/modeles:ro
     command: >
@@ -27,7 +27,7 @@ services:
   voix:
     image: rhasspy/wyoming-piper
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     command: --voice fr_FR-siwis-medium
 
 volumes:

@@ -11,7 +11,7 @@ services:
     image: ghcr.io/ggml-org/whisper.cpp:main
     command: ["--host", "0.0.0.0", "--port", "8080", "-m", "/models/ggml-small.bin", "-l", "auto"]
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - "${WHISPER_MODELE:?Chemin du fichier ggml-small.bin requis}:/models/ggml-small.bin:ro"
     restart: "on-failure:3"
@@ -20,5 +20,5 @@ services:
     image: rhasspy/wyoming-piper:latest
     command: ["--voice", "fr_FR-siwis-medium", "--uri", "tcp://0.0.0.0:5000"]
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     restart: "on-failure:3"

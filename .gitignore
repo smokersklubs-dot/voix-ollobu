@@ -5,3 +5,9 @@ voix_profils.json
 *.mp3
 *.wav
 *.bin
+clients.json
+comptes.json
+consentements.json
+voix_clients.json
+apprentissage.json
+donnees/
