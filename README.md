@@ -1,14 +1,18 @@
-# Voix-Ollobu · V7 en qualification
+# Voix-Ollobu · V8 en qualification
 
-[Conversation libre et contrôles](docs/v7/qualification.md) · [Essai iPhone et Android](docs/v7/telephones.md) · [Écoute comparative](docs/v7/emotions.md) · [Synchronisation des lèvres](docs/v7/visemes.md)
+[Rapport V8](docs/v8/qualification.md) · [Test iPhone et Samsung](docs/v8/mobile.md) · [Écoute comparative](docs/v8/intonation.md) · [Synchronisation des lèvres](docs/v8/visemes.md) · [Contrôles GitHub](docs/v8/ci.md)
 
-**La cible de 800 ms en conversation libre reste ouverte.** Sur seize tours synthétiques, le délai médian du micro à la première trame vocale rendue passe de **1 715 à 1 295 ms**. Le profil rapide fournit 3 départs sous 800 ms. Le temps de rendu seul ne permet pas de compter ces départs comme des réponses utiles.
+**Six démarrages sous 800 ms sur les seize tours de référence.** Le délai médian de rendu passe de 1 295 à 966 ms. Sur les douze réponses générées par Qwen, quatre passent sous ce seuil et la médiane vaut 1 115,5 ms. Deux outils locaux traitent le calcul et les langues officielles. Deux tours ont demandé une précision. Le seuil en conversation libre et les essais sur appareils physiques restent ouverts.
 
-Après [installation locale](#installation-locale-vérifiable-sans-docker) et ajout du pack Pico, ouvrir le studio sur le poste de test. Choisir **Appel**, **Français** et Amélie ou Théo. La ligne **Du micro à la voix rendue** inclut la détection du silence. Le profil rapide est facultatif. Pour un téléphone, suivre le [guide du banc HTTPS](docs/v7/telephones.md).
+Après [installation locale](#installation-locale-vérifiable-sans-docker) et ajout du pack Pico, ouvrir le studio sur le poste de test. Choisir **Appel**, **Français** et Amélie ou Théo. La ligne **Du micro à la voix rendue** inclut la détection du silence. Le profil rapide est facultatif. Pour un téléphone, suivre le [guide du banc HTTPS](docs/v8/mobile.md).
 
 ```sh
 VOICE_LOW_LATENCY=1 VOICE_KITTEN_FR=pico WHISPER_THREADS=6 VOICE_LLM_THREADS=6 MODEL_THREADS=3 python appel_vocal.py --studio
 ```
+
+## Références de la V7
+
+[Dialogue local et résultats](docs/v7/qualification.md) · [Mise en route HTTPS](docs/v7/telephones.md) · [Expression](docs/v7/emotions.md) · [Repères phonétiques](docs/v7/visemes.md)
 
 ## Références de la V6
 

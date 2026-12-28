@@ -44,7 +44,23 @@ FOLLOW_UP = (
 )
 
 
-async def generate(directory):
+# Additional cases fixed after implementation. Keep them out of the V7 pair.
+TRANSFER = (
+    "Que veut dire le mot fragile ?",
+    "Donne une idée de slogan pour une boîte de thé.",
+    "Traduis merci en anglais.",
+    "Quel est le contraire de froid ?",
+    "À quoi sert un code barre ?",
+    "Combien font douze plus cinq ?",
+)
+TRANSFER_DIALOGUE = (
+    "Quelle est la capitale du Portugal ?",
+    "Et celle de la Belgique ?",
+    "Quelles langues parle-t-on dans ce pays ?",
+)
+
+
+async def generate(directory, questions=QUESTIONS, follow_up=FOLLOW_UP):
     # Keep the stimulus generator out of the resident inference process.
     from engine.audio import wav
     from engine.inference import Models
@@ -58,7 +74,7 @@ async def generate(directory):
         return wav(models.speak(text, "ff_siwis", 1.0), 24000)
 
     try:
-        for i, q in enumerate(QUESTIONS + FOLLOW_UP):
+        for i, q in enumerate(questions + follow_up):
             sample = await models.run("tts", synthesize, q)
             with (directory / f"q-{i}.wav").open("xb") as f:
                 f.write(sample)
@@ -67,7 +83,7 @@ async def generate(directory):
             pool.shutdown(wait=True)
 
 
-async def run(fixtures):
+async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
     key = secrets.token_urlsafe(32)
     worker = "http://127.0.0.1:8784"
     env = {
@@ -120,9 +136,9 @@ async def run(fixtures):
                     ],
                 )
                 try:
-                    groups = [(i,) for i in range(len(QUESTIONS))]
+                    groups = [(i,) for i in range(len(questions))]
                     groups.append(
-                        tuple(range(len(QUESTIONS), len(QUESTIONS + FOLLOW_UP)))
+                        tuple(range(len(questions), len(questions + follow_up)))
                     )
                     for indices in groups:
                         samples = [
@@ -147,7 +163,7 @@ async def run(fixtures):
                             indices, samples, results, strict=True
                         ):
                             row.update(
-                                question=(QUESTIONS + FOLLOW_UP)[i],
+                                question=(questions + follow_up)[i],
                                 sha256=hashlib.sha256(sample).hexdigest(),
                                 voice=voice,
                                 call=indices[0] + 1,
@@ -186,5 +202,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixtures", type=Path)
     parser.add_argument("--generate", action="store_true")
+    parser.add_argument(
+        "--transfer",
+        action="store_true",
+        help="Nine additional questions in a separate directory",
+    )
     args = parser.parse_args()
-    asyncio.run(generate(args.fixtures) if args.generate else run(args.fixtures))
+    corpus = (TRANSFER, TRANSFER_DIALOGUE) if args.transfer else (QUESTIONS, FOLLOW_UP)
+    if args.transfer:
+        args.fixtures = args.fixtures / "transfer"
+    asyncio.run((generate if args.generate else run)(args.fixtures, *corpus))

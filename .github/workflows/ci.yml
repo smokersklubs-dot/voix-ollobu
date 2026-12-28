@@ -40,6 +40,16 @@ jobs:
           python -m pip check
       - name: Moteur et API
         run: python -W error -m unittest discover -v
+      - name: Vérifier les mesures V7 et V8 publiées
+        run: |
+          python -m scripts.score_v8 docs/v7/conversation.json docs/v8/conversation.json > "$RUNNER_TEMP/score.json"
+          diff -u docs/v8/bilan.json "$RUNNER_TEMP/score.json"
+          {
+            echo "### Conversation synthétique sur le banc local"
+            echo "Recalcul sur les mesures publiées. Aucune inférence de modèle sur ce runner."
+            jq -r '.candidate.all | "Médiane **\(.p50Ms) ms**, P90 **\(.p90Ms) ms**, **\(.below800)/\(.attempts)** sous 800 ms."' "$RUNNER_TEMP/score.json"
+            jq -r 'if .require800Met then "Critère temporel atteint, pertinence à vérifier." else "**Objectif de 800 ms non atteint.**" end' "$RUNNER_TEMP/score.json"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: SDK et lecteur
         run: node --test tests/sdk*.mjs
       - name: Configurations Docker Compose

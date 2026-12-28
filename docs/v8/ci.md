@@ -16,6 +16,7 @@ Le job utilise un seul environnement Ubuntu 24.04 standard. Il est limité à do
 | --- | --- |
 | Dépendances | Installation du studio avec les contraintes Linux et vérification des dépendances Python. |
 | Moteur et API | Tests unitaires et d’intégration de la suite Python. Le test téléphonique qui exige `models/ggml-base.bin` se déclare ignoré si le modèle est absent. |
+| Mesures publiées | Recalcul V7 et V8 sur les 16 paires. Le job échoue si les entrées ne correspondent pas ou si le bilan diffère du calcul. Le résumé affiche le verdict de latence séparément. |
 | SDK et lecteur | Tests Node des événements, du traitement audio, des interruptions et de la reprise. |
 | Docker | Validation des configurations Compose principale et CPU, construction de la cible `studio`, puis contrôle des modules et ressources dans le conteneur en lecture seule avec réseau désactivé. |
 | Chromium | Un appel en boucle locale utilise un micro synthétique et une voix Flite. La transcription et la réponse sont simulées. Le test examine la progression, les délais affichés, l’interruption et trois largeurs d’écran. |
