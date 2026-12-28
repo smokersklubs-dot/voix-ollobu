@@ -71,7 +71,7 @@ function Install-OllobuRuntime {
         $Interpreter = $PythonExe
         $Version = @()
     } else {
-        $Interpreter = (Get-Command py.exe -CommandType Application -ErrorAction Stop).Source
+        $Interpreter = (Get-Command py.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
         $Version = @('-3.12')
     }
     & $Interpreter @Version -I -c 'import sys; sys.exit(0 if sys.version_info[:2]==(3,12) and sys.maxsize>2**32 else 1)'
@@ -134,7 +134,7 @@ function Invoke-OllobuAction {
     Assert-OllobuRuntime
     switch ($Choice) {
         'Model' {
-            $Ollama = (Get-Command ollama.exe -CommandType Application -ErrorAction Stop).Source
+            $Ollama = (Get-Command ollama.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
             $OldHost = $env:OLLAMA_HOST
             try {
                 $env:OLLAMA_HOST = 'http://127.0.0.1:11434'

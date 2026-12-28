@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Windows required' }
 $Installer = Join-Path $PSScriptRoot '..\scripts\windows\agent\Ollobu.ps1'
 $Original = @{ LOCALAPPDATA=$env:LOCALAPPDATA; APPDATA=$env:APPDATA }
-$Python = (Get-Command python.exe -CommandType Application).Source
+$Python = (Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $Root = Join-Path ([IO.Path]::GetTempPath()) ('Ollobu win ' + [guid]::NewGuid().ToString('N').Substring(0,8))
 $Local = Join-Path $Root 'local'
 $Roaming = Join-Path $Root 'roaming'

@@ -85,6 +85,9 @@ def main():
                 raise SystemExit("Le chargement des modèles a dépassé le délai.")
             env.update(
                 VOICE_STT_URL=base,
+                VOICE_ORIGINS=os.getenv(
+                    "VOICE_ORIGINS", "http://localhost:8765,http://127.0.0.1:8765"
+                ),
                 VOICE_PC_AGENT=os.getenv("VOICE_PC_AGENT", "0"),
                 VOICE_REQUIRE_SCOPE="1",
                 VOICE_KOKORO_URL=base,
