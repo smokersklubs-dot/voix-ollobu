@@ -15,6 +15,20 @@ Avec ton outil complet, on branche son agent, puis le vrai modèle IA.
 from appel_vocal import AppelVocal, cerveau_demo
 from dictee import nettoyer_transcription
 from apprentissage import Apprentissage
+from cerveau_local import reflechir
+
+
+def cerveau_compagnon(texte, historique=None, langue="fr"):
+    """Cerveau du compagnon : modèle local d'abord, démo en repli.
+
+    Confidentialité d'abord, choix de Bernard : le modèle local sur
+    le serveur répond. S'il est injoignable, repli propre sur le
+    cerveau de démonstration, jamais de silence.
+    """
+    reponse, etat = reflechir(texte, historique=historique, langue=langue)
+    if reponse:
+        return reponse
+    return cerveau_demo(texte)
 
 
 class AppelCompagnon:
@@ -22,7 +36,11 @@ class AppelCompagnon:
 
     def __init__(self, cerveau=None, profil="bernard", client="bernard",
                  langue="fr", apprentissage=None):
-        self.appel = AppelVocal(profil=profil, cerveau=cerveau or cerveau_demo)
+        self.langue_cerveau = langue
+        self.appel = AppelVocal(
+            profil=profil,
+            cerveau=cerveau or (lambda texte: cerveau_compagnon(
+                texte, langue=self.langue_cerveau)))
         self.client = client
         self.langue = langue
         self.apprentissage = apprentissage or Apprentissage()

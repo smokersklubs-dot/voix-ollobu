@@ -131,4 +131,8 @@ assert nom_modele()
 assert "Cerveau local" in etat_cerveau()
 assert "marge" in FICHE_POSTE and "accord" in FICHE_POSTE
 
+from compagnon import cerveau_compagnon
+_reponse_cerveau = cerveau_compagnon("bonjour compagnon")
+assert _reponse_cerveau and "Bonjour" in _reponse_cerveau
+
 print("Tous les tests du moteur vocal passent.")
