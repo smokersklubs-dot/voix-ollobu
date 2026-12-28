@@ -3,6 +3,8 @@
 Décisions de Bernard, 28 décembre 2026 :
 - Confidentialité d'abord, modèle local
 - Des dizaines de clients au démarrage
+- Pas de GPU hébergé : Qwen3 8B quantifié en CPU, repli Qwen3 4B
+  pour la voix si la latence est trop haute
 
 ## La recommandation
 

@@ -34,7 +34,8 @@ def adresse_modele():
 
 
 def nom_modele():
-    return os.environ.get("MODELE_LOCAL_NOM", "qwen3")
+    # Choix de Bernard, 28 décembre 2026 : Qwen3 8B en CPU, sans GPU
+    return os.environ.get("MODELE_LOCAL_NOM", "qwen3:8b")
 
 
 def etat_cerveau():

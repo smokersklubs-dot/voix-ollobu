@@ -1,0 +1,34 @@
+# Pile Ollobu sans GPU : tout en CPU, confidentiel, dizaines de clients
+# Cerveau Qwen3 8B quantifié, choix de Bernard le 28 décembre 2026
+services:
+  cerveau:
+    image: ollama/ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-modeles:/root/.ollama
+    environment:
+      - OLLAMA_NUM_PARALLEL=4
+    # Après le premier démarrage, télécharger le modèle :
+    #   docker compose -f docker-compose.cpu.yml exec cerveau ollama pull qwen3:8b
+    # Repli voix rapide si latence trop haute : ollama pull qwen3:4b
+
+  oreilles:
+    image: ghcr.io/ggml-org/whisper.cpp:main
+    ports:
+      - "8080:8080"
+    volumes:
+      - ${WHISPER_MODELE:-./modeles}:/modeles:ro
+    command: >
+      /app/build/bin/whisper-server
+      --model /modeles/ggml-small.bin
+      --host 0.0.0.0 --port 8080 --language auto
+
+  voix:
+    image: rhasspy/wyoming-piper
+    ports:
+      - "5000:5000"
+    command: --voice fr_FR-siwis-medium
+
+volumes:
+  ollama-modeles:
