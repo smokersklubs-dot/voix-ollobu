@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu','Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall')]
+    [ValidateSet('Menu','Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall','Benchmark')]
     [string] $Action = 'Menu',
     [string] $Server,
     [string] $Device,
@@ -154,6 +154,7 @@ function Invoke-OllobuAction {
             Invoke-OllobuCli @('pair','--server',$Address.TrimEnd('/'),'--device',$Name)
         }
         'Run' { Invoke-OllobuControl 'run' }
+        'Benchmark' { Invoke-OllobuCli @('benchmark') }
         'Stop' { Invoke-OllobuControl 'stop' }
         'Status' {
             Invoke-OllobuControl 'state'
@@ -181,7 +182,7 @@ if ($Action -ne 'Menu') {
     return
 }
 
-$Options = @('Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall')
+$Options = @('Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall','Benchmark')
 while ($true) {
     Write-Host ''
     Write-Host 'Ollobu  |  Agent vocal Windows' -ForegroundColor Cyan
@@ -195,10 +196,11 @@ while ($true) {
     Write-Host ' 8  Désactiver le démarrage à la connexion Windows'
     Write-Host ' 9  Dissocier ce PC'
     Write-Host '10  Désinstaller et dissocier'
+    Write-Host '11  Mesurer le modèle sur ce PC sans compte ni micro'
     Write-Host ' 0  Fermer ce menu'
     $Answer = Read-Host 'Choix'
     if ($Answer -eq '0') { break }
-    if ($Answer -notmatch '^(10|[1-9])$') { continue }
+    if ($Answer -notmatch '^(11|10|[1-9])$') { continue }
     if ($Answer -in @('9','10') -and (Read-Host 'Effacer le lien sur ce PC ? Tapez OUI') -ne 'OUI') { continue }
     try { Invoke-OllobuAction $Options[[int]$Answer - 1] }
     catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }

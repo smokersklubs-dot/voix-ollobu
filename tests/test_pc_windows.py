@@ -267,3 +267,35 @@ class LocalTransport(unittest.IsolatedAsyncioTestCase):
                 },
             ],
         )
+
+
+class LocalBenchmark(unittest.IsolatedAsyncioTestCase):
+    async def test_no_association_no_microphone_no_response_logs(self):
+        class Fixture:
+            async def warm(self):
+                return True
+
+            async def tokens(self, messages, draft):
+                self.calls += 1
+                yield "Private marker."
+                if self.calls == 2:
+                    raise RuntimeError("Private error.")
+
+        gpu = Fixture()
+        gpu.calls = 0
+        output = io.StringIO()
+        with (
+            patch.object(agent, "OllamaGPU", return_value=gpu),
+            patch.object(agent, "path", side_effect=AssertionError),
+            patch.object(sys, "argv", ["agent", "benchmark"]),
+            redirect_stdout(output),
+        ):
+            self.assertEqual(await agent.main(), 2)
+        self.assertEqual(gpu.calls, 6)
+        self.assertNotIn("Private", output.getvalue())
+        self.assertIn("1 échec", output.getvalue())
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(await agent.benchmark(gpu), 0)
+            self.assertEqual(
+                await agent.benchmark(AsyncMock(warm=AsyncMock(return_value=False))), 2
+            )

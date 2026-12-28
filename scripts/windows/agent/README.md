@@ -10,14 +10,18 @@ Cet agent prend en charge le modèle de dialogue local. Les clients gardent chac
 - L’adresse HTTPS du serveur vocal Ollobu de confiance, avec prise en charge des connexions WebSocket et de l’association d’un PC.
 - Une copie complète du dépôt sur la branche contenant cet agent. Extraire entièrement le ZIP dans un dossier court, par exemple `C:\Ollobu`. Ne pas lancer un fichier isolé depuis l’archive. Si Windows ou la politique de l’entreprise refuse le script, faire vérifier et signer la copie avant exécution. Le lanceur ne modifie aucune politique.
 
+## Vérifier sa carte et le trajet de la réponse
+
+[Configurer le serveur et le studio](../../../docs/v15/agent-windows.md) avant l’association. Pour une mesure indépendante du serveur, après les choix **1** et **2**, arrêter l’agent et choisir **11**. Le modèle reçoit six questions publiques. Le test donne le délai du premier texte et celui de la réponse entière. Aucun secret d’association ni micro n’est nécessaire. La limite du calcul distant est de 550 ms, réseau compris en appel réel. Vérifier la vitesse de bout en bout séparément dans le studio.
+
 ## Premier essai
 
 Ouvrir `scripts\windows\agent\Ollobu.cmd` depuis la copie du dépôt. Le menu s’exécute dans le compte courant. Ne pas l’ouvrir en tant qu’administrateur.
 
 1. Choisir **Installer**. L’assistant crée un environnement Python local et installe les dépendances du client. L’installation ne lance pas l’agent. Elle laisse les modèles intacts.
 2. Choisir **Télécharger le modèle** pour préparer `qwen3:0.6b` si nécessaire. Cette action est manuelle. Seul Ollama contacte son registre. L’agent vérifie ensuite la version du modèle prévue par le serveur. Un poids modifié ou un déchargement partiel sur CPU peut laisser la machine indisponible.
-3. Demander un code d’association sur son propre compte. Choisir **Associer**. Saisir l’adresse HTTPS du service, un nom de PC court comme **Bureau** et enfin le code dans l’invite masquée. Ne jamais transmettre de clé de compte, de mot de passe ni de fichier de liaison. Le code expire rapidement et ne sert qu’une fois.
-4. Choisir **Démarrer**. Laisser cette fenêtre ouverte. Dans une deuxième fenêtre, choisir **Statut**. La présence d’un processus actif sur le PC ne prouve pas qu’il traite un appel. Vérifier également l’état du PC côté serveur et les compteurs d’utilisation.
+3. Dans le studio en mode appel, ouvrir **Utiliser mon PC Windows** puis **Créer un code** sur son propre compte. Choisir **Associer**. Saisir l’adresse HTTPS du service, un nom de PC court comme **Bureau** et enfin le code dans l’invite masquée. Ne jamais transmettre de clé de compte, de mot de passe ni de fichier de liaison. Le code expire rapidement et ne sert qu’une fois.
+4. Choisir **Démarrer**. Laisser cette fenêtre ouverte. Dans une deuxième fenêtre, choisir **Statut**. La présence d’un processus actif sur le PC ne prouve pas qu’il traite un appel. Dans le studio, choisir **Actualiser**, vérifier le nom du PC et autoriser l’envoi du texte pour cet appel seulement. Vérifier également l’état du PC côté serveur et les compteurs d’utilisation.
 5. Pour mesurer la bascule, démarrer une conversation de test autorisée puis sélectionner **Arrêter** dans le second menu. Confirmer sur le serveur que les tours suivants empruntent le CPU. Remettre ensuite l’agent en marche. La latence dépend aussi du réseau et de la charge GPU.
 
 ## Arrêter ou retirer un appareil
@@ -35,6 +39,7 @@ Depuis la racine du dépôt, ces commandes correspondent aux actions du menu. Ex
 $agent = '.\scripts\windows\agent\Ollobu.ps1'
 & $agent -Action Install
 & $agent -Action Model
+& $agent -Action Benchmark
 & $agent -Action Pair -Server 'https://voix.example.org' -Device 'Bureau'
 & $agent -Action Run
 & $agent -Action Status

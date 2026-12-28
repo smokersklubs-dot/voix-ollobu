@@ -89,7 +89,7 @@ export function mountPC($, canAccess) {
   };
   return {
     reset,
-    enable(flag) { enabled = flag && window.isSecureContext; reset(); },
+    enable(flag) { enabled = flag && globalThis.isSecureContext; reset(); },
     controls(call, busy) {
       eligible = call;
       locked = busy;

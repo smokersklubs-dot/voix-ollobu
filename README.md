@@ -1,4 +1,12 @@
-# Voix Ollobu · V9 à V14 en qualification
+# Voix Ollobu · V15 en qualification
+
+**Agent Windows facultatif pour le dialogue.** Un utilisateur peut associer son PC et consentir au calcul pour un appel. Le serveur conserve la reconnaissance, la synthèse et une génération de secours sur CPU. Le studio affiche le trajet des réponses et les délais de rendu séparément. Option inactive par défaut, réservée au dialogue Qwen local du pilote.
+
+[Configuration du VPS et association](docs/v15/agent-windows.md) · [Menu Windows](scripts/windows/agent/README.md) · [Essais du repli et latence](docs/v15/latence.md)
+
+**Mesures** — Sur le banc CPU avec entrée synthétique, 4 tours sur 16 passent sous 800 ms, pour une médiane de 1 025 ms. Les deux appels de quatre tours utilisent un substitut au calcul GPU et le vrai moteur vocal pour la reprise CPU. La RTX 4060, le réseau client et la sortie acoustique restent à mesurer.
+
+## V9 à V14
 
 [Installation des voix et résultats](docs/v9/qualification.md) · [Délais](docs/v11/qualification.md) · [Adaptateur Ollobu](docs/v12/integration-mobile.md) · [iPhone et Samsung](docs/v13/mobile.md) · [Usage par entreprise](docs/v14/commerce.md)
 

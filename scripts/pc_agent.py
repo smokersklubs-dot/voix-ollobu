@@ -16,7 +16,8 @@ from urllib.parse import urlsplit
 
 import aiohttp
 
-from engine.pc import ID, LABEL, MODEL, TOKEN, valid_text
+from engine.dialogue import instruction
+from engine.pc import DEADLINE, ID, LABEL, MODEL, TOKEN, valid_text
 from engine.pc_ollama import OllamaGPU
 
 
@@ -159,23 +160,86 @@ async def unlink_pc(http, link):
         return response.status == 200
 
 
+async def complete(gpu, messages, draft):
+    started = time.perf_counter()
+    first = None
+    chunks = []
+    size = 0
+    async with (
+        asyncio.timeout(3),
+        aclosing(gpu.tokens(messages, draft)) as tokens,
+    ):
+        async for text in tokens:
+            if first is None and text.strip():
+                first = time.perf_counter()
+            size += len(text)
+            if size > 1500:
+                raise ValueError("Taille de la réponse")
+            chunks.append(text)
+    answer = "".join(chunks).strip()
+    if not valid_text(answer) or first is None:
+        raise ValueError("Réponse vide ou invalide")
+    return answer, first - started, time.perf_counter() - started
+
+
+async def benchmark(gpu):
+    """Fixed public input. No link, account data, microphone or remote API."""
+    if not await gpu.warm():
+        report("Test impossible. Vérifiez le modèle et la mémoire GPU dans Ollama.")
+        return 2
+    probes = (
+        ("fr", "Quelle est la capitale du Japon ?"),
+        ("fr", "Propose un nom pour une marque de café."),
+        ("fr", "Donne une idée de petit déjeuner."),
+        ("en", "What is the capital of Italy?"),
+        ("zh", "法国的首都是哪里？"),
+        ("fr", "Quel fruit me conseilles-tu pour une tarte ?"),
+    )
+    fast = 0
+    failures = 0
+    for i, (lang, question) in enumerate(probes, 1):
+        try:
+            _, first, total = await complete(
+                gpu,
+                [
+                    {
+                        "role": "system",
+                        "content": instruction(lang, "neutral", live=True),
+                    },
+                    {"role": "user", "content": question},
+                ],
+                False,
+            )
+        except (
+            TimeoutError,
+            ValueError,
+            TypeError,
+            RuntimeError,
+            KeyError,
+            aiohttp.ClientError,
+            OSError,
+        ):
+            report(f"{i} · {lang} · génération non confirmée")
+            failures += 1
+            continue
+        report(
+            f"{i} · {lang} · premier texte {first * 1000:.1f} ms · réponse complète {total * 1000:.1f} ms"
+        )
+        fast += total < DEADLINE
+    report(
+        f"{fast}/{len(probes)} sous {DEADLINE * 1000:.0f} ms pour le modèle seul, {failures} échec(s)."
+    )
+    report(
+        "Le réseau, la transcription et le son ne sont pas inclus. Mesurez aussi dans le studio."
+    )
+    return 2 if failures else 0
+
+
 async def compute(ws, gpu, job):
     result = {"type": "failed", "id": job["id"]}
     try:
-        chunks = []
-        size = 0
-        async with (
-            asyncio.timeout(3),
-            aclosing(gpu.tokens(job["messages"], job["draft"])) as tokens,
-        ):
-            async for text in tokens:
-                size += len(text)
-                if size > 1500:
-                    raise ValueError("Taille de la réponse")
-                chunks.append(text)
-        answer = "".join(chunks).strip()
-        if valid_text(answer):
-            result.update(type="result", text=answer, model=MODEL)
+        answer, _, _ = await complete(gpu, job["messages"], job["draft"])
+        result.update(type="result", text=answer, model=MODEL)
     except (
         TimeoutError,
         ValueError,
@@ -316,9 +380,14 @@ async def main():
     pair = sub.add_parser("pair")
     pair.add_argument("--server", required=True)
     pair.add_argument("--device", required=True)
-    for name in ("status", "run", "unpair"):
+    for name in ("status", "run", "unpair", "benchmark"):
         sub.add_parser(name)
     args = parser.parse_args()
+    if args.action == "benchmark":
+        async with aiohttp.ClientSession(
+            cookie_jar=aiohttp.DummyCookieJar(), trust_env=False
+        ) as local:
+            return await benchmark(OllamaGPU(local))
     where = path()
     if args.action == "pair":
         if where.exists() or sys.stdin is None or not sys.stdin.isatty():

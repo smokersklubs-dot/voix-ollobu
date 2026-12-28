@@ -66,3 +66,9 @@ Les quatre lectures ont été confirmées. Après une expiration du délai au to
 Deux exécutions de développement ont révélé un défaut de reprise après annulation. Le canal réutilisait une tâche déjà annulée et la quatrième requête ne parvenait pas au moteur du PC. Après remise à zéro de cette tâche dans l’agent, le parcours complet a réussi. Le script exige désormais le retour de l’agent sur ce même canal, le passage par Qwen aux tours 2 et 3, ainsi que l’annulation du traitement lent.
 
 Pour reproduire cet essai avec l’environnement du banc précédent, lancer `python -m tests.browser_pc ../essais/v7/stimuli --out ../essais/v15/pc.json`.
+
+### Deuxième exécution du même appel
+
+Après intégration de la mesure de génération dans le client, le [second relevé](pc-reprise.json) confirme les quatre lectures dans un même appel. Le PC déconnecté, le rendu de « Tokyo » commence après **761 ms** avec Qwen CPU. Sur la question ouverte, le CPU devance cette fois l’échéance du PC. Sa réponse est rendue après **1 310 ms**. Le traitement distant ralenti est annulé. Le PC répond de nouveau au quatrième tour. Les deux marqueurs du PC restent exclus. Ce résultat sur une question courte ne démontre ni une amélioration statistique, ni une génération sur GPU.
+
+Pour une mesure avec le matériel du client, suivre la [recette Windows et VPS](agent-windows.md). Le choix 11 mesure Ollama seul. Le studio exige une lecture confirmée pour comparer les délais de restitution selon la route.
