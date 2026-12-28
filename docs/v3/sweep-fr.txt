@@ -1,0 +1,36 @@
+ggml-base.bin 192 1285 1820 Est-ce que tu montes ton ?
+ggml-base.bin 192 238 1980 Est-ce que le micro fonctionne ?
+ggml-base.bin 192 226 3060 Bonjour, sur quoi vous voulez vous travailler aujourd'hui.
+ggml-base.bin 192 213 2500 Quelles sont les plus grandes villes de France ?
+ggml-base.bin 192 231 2500 Attends quelle est la capitale de la France ?
+ggml-base.bin 192 281 2620 J'aimerais une tasse de café s'il vous plaît.
+ggml-base.bin 256 259 1820 Est-ce que tu montons ?
+ggml-base.bin 256 306 1980 Est-ce que le micro fonctionne ?
+ggml-base.bin 256 262 3060 Bonjour, sur quoi vous voulez vous travailler aujourd'hui.
+ggml-base.bin 256 227 2500 Quelles sont les plus grandes villes de France ?
+ggml-base.bin 256 270 2500 Attends quelle est la capitale de la France ?
+ggml-base.bin 256 248 2620 J'aimerais une tasse de café s'il vous plaît.
+ggml-base.bin 512 447 1820 Est-ce que tu montes ton ?
+ggml-base.bin 512 546 1980 Est-ce que le micro fonctionne ?
+ggml-base.bin 512 513 3060 Bonjour, sur quoi vous voulez vous travailler aujourd'hui.
+ggml-base.bin 512 525 2500 Quelles sont les plus grandes villes de France ?
+ggml-base.bin 512 541 2500 Attends qu'elle est la capitale de la France.
+ggml-base.bin 512 604 2620 J'aimerais une tasse de café s'il vous plaît.
+ggml-small-q5_1.bin 192 1203 1820 Est-ce que tu m'entends ?
+ggml-small-q5_1.bin 192 630 1980 Est-ce que le micro fonctionne ?
+ggml-small-q5_1.bin 192 714 3060 Bonjour sur quoi voulez vous travailler aujourd'hui.
+ggml-small-q5_1.bin 192 690 2500 Quels sont les plus grandes villes de France ?
+ggml-small-q5_1.bin 192 722 2500 Attends quelle est la capitale de la France.
+ggml-small-q5_1.bin 192 755 2620 J'aimerais une tasse de café s'il vous plaît.
+ggml-small-q5_1.bin 256 772 1820 Est-ce que tu m'entends ?
+ggml-small-q5_1.bin 256 769 1980 Est-ce que le micro fonctionne ?
+ggml-small-q5_1.bin 256 831 3060 Bonjour sur quoi voulez vous travailler aujourd'hui.
+ggml-small-q5_1.bin 256 897 2500 Quels sont les plus grandes villes de France ?
+ggml-small-q5_1.bin 256 803 2500 Attends quelle est la capitale de la France.
+ggml-small-q5_1.bin 256 817 2620 J'aimerais une tasse de café s'il vous plaît.
+ggml-small-q5_1.bin 320 1081 1820 Est-ce que tu m'entends ?
+ggml-small-q5_1.bin 320 1072 1980 est ce que le micro fonctionne
+ggml-small-q5_1.bin 320 1168 3060 Bonjour sur quoi voulez vous travaillez aujourd'hui
+ggml-small-q5_1.bin 320 2623 2500 qu'elles sont les plus grande ville de France c'est un moment de la
+ggml-small-q5_1.bin 320 1452 2500 attendez, quelle est la capitale de la France ?
+ggml-small-q5_1.bin 320 1597 2620 j'aimerais une tas de café s'il vous plaid

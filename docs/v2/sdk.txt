@@ -1,0 +1,52 @@
+✔ mono 20 ms sans dérive à 16000 Hz, sans retour micro (37.035489ms)
+✔ mono 20 ms sans dérive à 44100 Hz, sans retour micro (32.039512ms)
+✔ mono 20 ms sans dérive à 48000 Hz, sans retour micro (36.518335ms)
+✔ mono 20 ms sans dérive à 96000 Hz, sans retour micro (57.842903ms)
+✔ rejet antirepliement et purge de la trame partielle entre micros (14.190446ms)
+✔ lecture contiguë à la frontière des WAV et arrêt sans faux acquittement (7.605992ms)
+✔ atténuation locale au troisième bloc fort, sans perte de parole (13.817756ms)
+✔ visèmes acoustiques, phonèmes fournis et neutralisation du compagnon (1.131854ms)
+✔ premier échantillon de signal après un bloc de silence (7.078428ms)
+✔ écho corrélé sur sortie réelle 16000 Hz, retard 8 ms, gain 0.35 (80.562311ms)
+ℹ RMS résiduel maximal sur 4 trames après amorçage 0.000071
+✔ écho corrélé sur sortie réelle 44100 Hz, retard 80 ms, gain 0.23 (102.075569ms)
+ℹ RMS résiduel maximal sur 4 trames après amorçage 0.000071
+✔ écho corrélé sur sortie réelle 48000 Hz, retard 57.5 ms, gain 0.51 (119.490631ms)
+ℹ RMS résiduel maximal sur 4 trames après amorçage 0.000071
+✔ écho corrélé sur sortie réelle 48000 Hz, retard 217 ms, gain 0.16 (102.568056ms)
+ℹ RMS résiduel maximal sur 4 trames après amorçage 0.000071
+✔ écho corrélé sur sortie réelle 96000 Hz, retard 120 ms, gain -0.3 (173.442279ms)
+ℹ RMS résiduel maximal sur 4 trames après amorçage 0.000071
+✔ double parole bien audible, PCM intact et atténuation du haut-parleur (39.922781ms)
+✔ la référence de rendu ne traverse ni interruption, ni changement de route, ni changement de micro (37.308224ms)
+✔ aucune référence inventée hors fenêtre ou avec une entrée indépendante (135.597042ms)
+✔ une attaque courte survit à la soustraction du signal corrélé (8.602192ms)
+✔ permission refusée et consentement manquant, aucune ouverture réseau (5.831651ms)
+✔ fin pendant la demande d’autorisation, libération du micro tardif (6.91325ms)
+✔ écoute seulement après trame et accusé, coupure, changement des deux périphériques (3.233048ms)
+✔ aperçu sans micro, acquittements après le rendu, phonème et visème au bon instant (3.343775ms)
+✔ interruption en plein décodage, barge-in spontané et vieux événements refusés (2.398221ms)
+✔ dictée séparée, brouillon seulement (2.030737ms)
+✔ reconnexion sans rejeu et rotation du ticket, fermeture définitive sur révocation (564.223749ms)
+✔ Ollobu natif avec cookie, aucun ticket et seul played sur le fil (1.954583ms)
+✔ serveur natif ancien, VAD confirmée et distinction des événements produits localement (1.081268ms)
+✔ la déconnexion du micro coupe le canal et interdit les trames tardives (1.011413ms)
+✔ protection écho v1 locale et purge du microphone à la fermeture (0.888638ms)
+✔ flux inchangé pour {"mode":"dictation"} (0.908187ms)
+✔ flux inchangé pour {"native":true} (1.242922ms)
+✔ flux inchangé pour {"echoGuard":false} (0.834176ms)
+✔ deux voix Flite et VAD Python, suppression d’une fausse interruption par écho (1625.034895ms)
+ℹ {"baseline":{"vad":[400],"subtracted":0,"packets":263},"echo":{"vad":[],"subtracted":178,"packets":263},"caller":{"vad":[1220],"subtracted":0,"packets":263},"overlap":{"vad":[1220],"subtracted":107,"packets":263}}
+✔ retient le résultat jusqu’à la fin du son confirmé, même entre deux propositions (2.577821ms)
+✔ refuse un résultat d’un autre compte, appel, compagnon ou mode (0.415546ms)
+✔ annule une notification tardive après interruption, sourdine ou fermeture (1.4082ms)
+✔ aucun texte privé en cas de panne ou de résultat trop long (2.135746ms)
+✔ limite les tâches en vol et oublie le résultat annulé (0.637259ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1767.173082

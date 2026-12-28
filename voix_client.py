@@ -1,15 +1,5 @@
-"""Niveau 4 : la voix du client, améliorée avec ses enregistrements.
+"""Registre hors ligne de tests. Aucune synthèse, preuve juridique ou suppression de fichiers."""
 
-Chaque client peut avoir sa propre voix dans Ollobu, clonée depuis
-ses enregistrements consentis, puis améliorée version après version.
-
-Règles non négociables :
-- uniquement sa propre voix, ou une voix avec accord clair écrit
-- consentement enregistré, révocable, suppression sur demande
-- la voix d'un client ne sert jamais à un autre client
-- chaque version est mesurée avant mise en service, retour arrière
-- indiquer clairement quand la voix est générée par le moteur
-"""
 import json
 import os
 from datetime import datetime, timezone
@@ -45,47 +35,57 @@ class VoixClient:
             json.dump(self.voix, f, ensure_ascii=False, indent=2)
 
     def creer(self, client, langue="fr", accord_ecrit=False):
-        if not accord_ecrit:
-            return None, ("Accord écrit requis : uniquement sa propre voix, "
-                          "ou une voix avec accord clair.")
+        if accord_ecrit is not True:
+            return None, (
+                "Accord écrit requis : uniquement sa propre voix, "
+                "ou une voix avec accord clair."
+            )
         self.voix[client] = {
-            "langue": langue, "accord_ecrit": True,
+            "langue": langue,
+            "accord_ecrit": True,
             "date_accord": datetime.now(timezone.utc).isoformat(),
-            "enregistrements": [], "versions": [], "version_active": None,
+            "enregistrements": [],
+            "versions": [],
+            "version_active": None,
         }
         self._sauver()
         return self.voix[client], "ok"
 
     def ajouter_enregistrement(self, client, chemin_audio, texte):
         voix = self.voix.get(client)
-        if not voix or not voix["accord_ecrit"]:
+        if not voix or voix["accord_ecrit"] is not True:
             return None, "Voix inconnue ou accord absent."
-        voix["enregistrements"].append(
-            {"audio": chemin_audio, "texte": texte})
+        voix["enregistrements"].append({"audio": chemin_audio, "texte": texte})
         self._sauver()
         return len(voix["enregistrements"]), "ok"
 
-    def nouvelle_version(self, client, qualite_mesuree):
+    def nouvelle_version(self, client, qualite_mesuree, *, validation=False):
         """Une version améliorée, mesurée avant mise en service."""
         voix = self.voix.get(client)
-        if not voix:
-            return None, "Voix inconnue."
-        version = {"numero": len(voix["versions"]) + 1,
-                   "qualite": qualite_mesuree,
-                   "enregistrements": len(voix["enregistrements"]),
-                   "date": datetime.now(timezone.utc).isoformat()}
+        if not voix or voix.get("accord_ecrit") is not True:
+            return None, "Voix inconnue ou accord absent."
+        if type(qualite_mesuree) not in (int, float) or not 0 <= qualite_mesuree <= 1:
+            raise ValueError("Score attendu entre 0 et 1")
+        version = {
+            "numero": len(voix["versions"]) + 1,
+            "qualite": qualite_mesuree,
+            "enregistrements": len(voix["enregistrements"]),
+            "date": datetime.now(timezone.utc).isoformat(),
+        }
         voix["versions"].append(version)
         precedente = voix["version_active"]
-        if precedente is None or qualite_mesuree > precedente["qualite"]:
+        if validation is not True:
+            resultat = "Proposition enregistrée, en attente de validation."
+        elif precedente is None or qualite_mesuree > precedente["qualite"]:
             voix["version_active"] = version
-            resultat = "Version active, qualité améliorée."
+            resultat = "Version de référence du registre mise à jour."
         else:
             resultat = "Version gardée en réserve, qualité inférieure."
         self._sauver()
         return version, resultat
 
     def revoquer(self, client):
-        """Révocation du consentement : suppression complète de la voix."""
+        """Retirer les métadonnées du registre. Les fichiers sources restent sous le contrôle du titulaire."""
         if client in self.voix:
             del self.voix[client]
             self._sauver()
@@ -97,10 +97,13 @@ class VoixClient:
         if not voix:
             return None
         return {
-            "client": client, "langue": voix["langue"],
+            "client": client,
+            "langue": voix["langue"],
             "enregistrements": len(voix["enregistrements"]),
             "textes_a_enregistrer": TEXTES_ENREGISTREMENT.get(
-                voix["langue"], TEXTES_ENREGISTREMENT["fr"]),
+                voix["langue"], TEXTES_ENREGISTREMENT["fr"]
+            ),
             "version_active": voix["version_active"],
-            "pret_a_cloner": len(voix["enregistrements"]) >= 3,
+            "dossier_renseigne": len(voix["enregistrements"]) >= 3,
+            "pret_a_cloner": False,  # Aucun contrôle des droits et des sources dans ce registre.
         }

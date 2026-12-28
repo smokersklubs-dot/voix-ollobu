@@ -1,0 +1,4 @@
+Jest mobile ciblé, copie temporaire du chantier local
+Deux correctifs appliqués sur copies vérifiées. Exécution en série.
+Suites réussies 1/1. Tests réussis 38/38. Échecs 0. Ignorés 0.
+Périphériques et WebSocket simulés. Aucune qualification physique.

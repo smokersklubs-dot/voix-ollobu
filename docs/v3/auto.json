@@ -1,0 +1,155 @@
+[
+  {
+    "expected": "Quelle est la capitale de la France ?",
+    "voice": "ff_siwis",
+    "lang": "fr",
+    "fr": {
+      "text": "Quel est la capitale de la France ?",
+      "language": "fr",
+      "errors": 1,
+      "units": 7
+    },
+    "auto": {
+      "text": "Quelle est la capitale de la France ?",
+      "language": "fr",
+      "errors": 0,
+      "units": 7
+    }
+  },
+  {
+    "expected": "What is the capital of France?",
+    "voice": "am_michael",
+    "lang": "en",
+    "en": {
+      "text": "What is the capital of France?",
+      "language": "en",
+      "errors": 0,
+      "units": 6
+    },
+    "auto": {
+      "text": "What is the capital of France?",
+      "language": "en",
+      "errors": 0,
+      "units": 6
+    }
+  },
+  {
+    "expected": "法国的首都在哪里？",
+    "voice": "zm_yunxi",
+    "lang": "zh",
+    "zh": {
+      "text": "法國的首都在哪裡?",
+      "language": "zh",
+      "errors": 2,
+      "units": 8
+    },
+    "auto": {
+      "text": "法國的首都在哪裡?",
+      "language": "zh",
+      "errors": 2,
+      "units": 8
+    }
+  },
+  {
+    "expected": "Bonjour, comment allez-vous aujourd’hui ?",
+    "voice": "ff_siwis",
+    "lang": "fr",
+    "fr": {
+      "text": "Bonjour, comment allez-vous aujourd'hui ?",
+      "language": "fr",
+      "errors": 0,
+      "units": 6
+    },
+    "auto": {
+      "text": "Bonjour, comment allez-vous aujourd'hui ?",
+      "language": "fr",
+      "errors": 0,
+      "units": 6
+    }
+  },
+  {
+    "expected": "Hello, how are you today?",
+    "voice": "am_michael",
+    "lang": "en",
+    "en": {
+      "text": "Hello, how are you today?",
+      "language": "en",
+      "errors": 0,
+      "units": 5
+    },
+    "auto": {
+      "text": "Hello, how are you today?",
+      "language": "en",
+      "errors": 0,
+      "units": 5
+    }
+  },
+  {
+    "expected": "你好，你今天过得怎么样？",
+    "voice": "zf_xiaobei",
+    "lang": "zh",
+    "zh": {
+      "text": "你好,你今天過得怎麼樣?",
+      "language": "zh",
+      "errors": 3,
+      "units": 10
+    },
+    "auto": {
+      "text": "你好,你今天過得怎麼樣?",
+      "language": "zh",
+      "errors": 3,
+      "units": 10
+    }
+  },
+  {
+    "expected": "Je voudrais un café avec du lait.",
+    "voice": "ff_siwis",
+    "lang": "fr",
+    "fr": {
+      "text": "Je voudrais en café avec du lait.",
+      "language": "fr",
+      "errors": 1,
+      "units": 7
+    },
+    "auto": {
+      "text": "Je voudrais en café avec du lait.",
+      "language": "fr",
+      "errors": 1,
+      "units": 7
+    }
+  },
+  {
+    "expected": "I would like a cup of coffee.",
+    "voice": "am_michael",
+    "lang": "en",
+    "en": {
+      "text": "I would like a cup of coffee.",
+      "language": "en",
+      "errors": 0,
+      "units": 7
+    },
+    "auto": {
+      "text": "I would like a cup of coffee.",
+      "language": "en",
+      "errors": 0,
+      "units": 7
+    }
+  },
+  {
+    "expected": "我想喝一杯咖啡。",
+    "voice": "zf_xiaobei",
+    "lang": "zh",
+    "zh": {
+      "text": "我想喝一杯咖啡。",
+      "language": "zh",
+      "errors": 0,
+      "units": 7
+    },
+    "auto": {
+      "text": "我想喝一杯咖啡。",
+      "language": "zh",
+      "errors": 0,
+      "units": 7
+    }
+  }
+]

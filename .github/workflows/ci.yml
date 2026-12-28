@@ -1,0 +1,25 @@
+name: Contrôles voix
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: sudo apt-get update && sudo apt-get install --no-install-recommends -y ffmpeg libseccomp2 jq
+      - run: python -m pip install -c constraints-linux.txt -r requirements.txt
+      - run: python -W error -m unittest discover -v
+      - run: node --test tests/sdk*.mjs
+      - run: VOICE_KEYS_JSON='{}' docker compose config --quiet
+      - run: docker build --target studio -t voix-studio:test .

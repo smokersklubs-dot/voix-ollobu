@@ -1,0 +1,86 @@
+[
+  {
+    "chromium": "158.0.8127.0",
+    "ackDelayMs": 320,
+    "runs": [
+      {
+        "localBargeIn": false,
+        "finals": 2,
+        "secondPlayed": true,
+        "firstOutputAfterCut": 0,
+        "lateBefore": 1,
+        "lateAfter": 0,
+        "pauseAfterFirstInputEventMs": null,
+        "confirmationAfterFirstInputEventMs": 386,
+        "maxOutputRmsFrom110msToConfirmation": 0.027734943952945762
+      },
+      {
+        "localBargeIn": true,
+        "finals": 2,
+        "secondPlayed": true,
+        "firstOutputAfterCut": 0,
+        "lateBefore": 0,
+        "lateAfter": 0,
+        "pauseAfterFirstInputEventMs": 62,
+        "confirmationAfterFirstInputEventMs": 386,
+        "maxOutputRmsFrom110msToConfirmation": 0
+      }
+    ]
+  },
+  {
+    "chromium": "158.0.8127.0",
+    "ackDelayMs": 320,
+    "runs": [
+      {
+        "localBargeIn": false,
+        "finals": 2,
+        "secondPlayed": true,
+        "firstOutputAfterCut": 0,
+        "lateBefore": 1,
+        "lateAfter": 0,
+        "pauseAfterFirstInputEventMs": null,
+        "confirmationAfterFirstInputEventMs": 429,
+        "maxOutputRmsFrom110msToConfirmation": 0.027734943952945762
+      },
+      {
+        "localBargeIn": true,
+        "finals": 2,
+        "secondPlayed": true,
+        "firstOutputAfterCut": 0,
+        "lateBefore": 0,
+        "lateAfter": 0,
+        "pauseAfterFirstInputEventMs": 41,
+        "confirmationAfterFirstInputEventMs": 382,
+        "maxOutputRmsFrom110msToConfirmation": 0
+      }
+    ]
+  },
+  {
+    "chromium": "158.0.8127.0",
+    "ackDelayMs": 320,
+    "runs": [
+      {
+        "localBargeIn": false,
+        "finals": 2,
+        "secondPlayed": true,
+        "firstOutputAfterCut": 0,
+        "lateBefore": 1,
+        "lateAfter": 0,
+        "pauseAfterFirstInputEventMs": null,
+        "confirmationAfterFirstInputEventMs": 384,
+        "maxOutputRmsFrom110msToConfirmation": 0.027734943952945762
+      },
+      {
+        "localBargeIn": true,
+        "finals": 2,
+        "secondPlayed": true,
+        "firstOutputAfterCut": 0,
+        "lateBefore": 0,
+        "lateAfter": 0,
+        "pauseAfterFirstInputEventMs": 40,
+        "confirmationAfterFirstInputEventMs": 380,
+        "maxOutputRmsFrom110msToConfirmation": 0
+      }
+    ]
+  }
+]

@@ -1,0 +1,85 @@
+{
+  "trace": [
+    {
+      "event": "lookupReady",
+      "turn": 1,
+      "ms": 152
+    },
+    {
+      "event": "lastInput",
+      "ms": 2478
+    },
+    {
+      "event": "vad",
+      "ms": 2979,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "final",
+      "ms": 3308,
+      "turn": 1,
+      "text": "Bonjour sur quoi voulez-vous travailler aujourd'hui."
+    },
+    {
+      "event": "rendered",
+      "ms": 4758,
+      "turn": 1,
+      "text": "Bonjour, je peux t’aider à rédiger,"
+    },
+    {
+      "event": "signal",
+      "ms": 4758,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "rendered",
+      "ms": 6718,
+      "turn": 1,
+      "text": "expliquer ou organiser ce que tu veux."
+    },
+    {
+      "event": "drained",
+      "ms": 8890,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "deferredNotice",
+      "ms": 8981,
+      "text": "4 timbres français configurés"
+    }
+  ],
+  "metrics": [
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 337.4,
+      "sttWorkMs": 666.3,
+      "sttMs": 328.9,
+      "firstTokenMs": 579.5,
+      "firstReplyMs": 869.3,
+      "firstAudioMs": 1770,
+      "renderAckMs": 1780.2
+    },
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 337.4,
+      "sttWorkMs": 666.3,
+      "sttMs": 328.9,
+      "firstTokenMs": 579.5,
+      "firstReplyMs": 869.3,
+      "firstAudioMs": 1770,
+      "renderAckMs": 1780.2
+    }
+  ],
+  "input": [
+    "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?"
+  ],
+  "caller": "ff_siwis",
+  "agent": "ff_siwis",
+  "chromium": "141.0.7390.37",
+  "sha256": "3e7aacaec42f986138360e408911a003262bc105e80bad268f40be07e4eeadd9"
+}

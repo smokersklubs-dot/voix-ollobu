@@ -1,0 +1,91 @@
+{
+  "trace": [
+    {
+      "event": "lookupReady",
+      "turn": 1,
+      "ms": 149
+    },
+    {
+      "event": "lastInput",
+      "ms": 2476
+    },
+    {
+      "event": "vad",
+      "ms": 2997,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "final",
+      "ms": 3180,
+      "turn": 1,
+      "text": "Bonjour, sur quoi vous voulez vous travailler aujourd'hui."
+    },
+    {
+      "event": "rendered",
+      "ms": 4516,
+      "turn": 1,
+      "text": "Bonjour!"
+    },
+    {
+      "event": "signal",
+      "ms": 4516,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "rendered",
+      "ms": 5986,
+      "turn": 1,
+      "text": "Je peux vous aider à résoudre des problèmes ou à planifier une journée."
+    },
+    {
+      "event": "rendered",
+      "ms": 9776,
+      "turn": 1,
+      "text": "Voulez-vous me dire ce que vous avez en tête ?"
+    },
+    {
+      "event": "drained",
+      "ms": 12127,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "deferredNotice",
+      "ms": 12218,
+      "text": "4 timbres français configurés"
+    }
+  ],
+  "metrics": [
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.2,
+      "sttWorkMs": 523.2,
+      "sttMs": 183.1,
+      "firstTokenMs": 795.1,
+      "firstReplyMs": 857.7,
+      "firstAudioMs": 1511.8,
+      "renderAckMs": 1520.7
+    },
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.2,
+      "sttWorkMs": 523.2,
+      "sttMs": 183.1,
+      "firstTokenMs": 795.1,
+      "firstReplyMs": 857.7,
+      "firstAudioMs": 1511.8,
+      "renderAckMs": 1520.7
+    }
+  ],
+  "input": [
+    "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?"
+  ],
+  "caller": "ff_siwis",
+  "agent": "ff_siwis",
+  "chromium": "141.0.7390.37",
+  "sha256": "062ac1b962e77878be85e3dc4a354f03a0353b14d2abd6b68138ce4d690a26c9"
+}

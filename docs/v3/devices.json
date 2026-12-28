@@ -1,0 +1,90 @@
+{
+  "hardwareVerified": false,
+  "excluded": 0,
+  "rows": [
+    {
+      "platform": "ios",
+      "received": 0,
+      "failed": [],
+      "unresolved": [
+        "physicalDevice",
+        "permissions",
+        "speaker",
+        "headphones",
+        "naturalness",
+        "pronunciation",
+        "mouthSync",
+        "echo",
+        "doubleTalk",
+        "reconnect",
+        "background",
+        "stop",
+        "dictation"
+      ],
+      "status": "incomplete"
+    },
+    {
+      "platform": "android",
+      "received": 0,
+      "failed": [],
+      "unresolved": [
+        "physicalDevice",
+        "permissions",
+        "speaker",
+        "headphones",
+        "naturalness",
+        "pronunciation",
+        "mouthSync",
+        "echo",
+        "doubleTalk",
+        "reconnect",
+        "background",
+        "stop",
+        "dictation"
+      ],
+      "status": "incomplete"
+    },
+    {
+      "platform": "windows",
+      "received": 0,
+      "failed": [],
+      "unresolved": [
+        "physicalDevice",
+        "permissions",
+        "speaker",
+        "headphones",
+        "naturalness",
+        "pronunciation",
+        "mouthSync",
+        "echo",
+        "doubleTalk",
+        "reconnect",
+        "background",
+        "stop",
+        "dictation"
+      ],
+      "status": "incomplete"
+    },
+    {
+      "platform": "macos",
+      "received": 0,
+      "failed": [],
+      "unresolved": [
+        "physicalDevice",
+        "permissions",
+        "speaker",
+        "headphones",
+        "naturalness",
+        "pronunciation",
+        "mouthSync",
+        "echo",
+        "doubleTalk",
+        "reconnect",
+        "background",
+        "stop",
+        "dictation"
+      ],
+      "status": "incomplete"
+    }
+  ]
+}
