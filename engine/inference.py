@@ -15,7 +15,7 @@ from aiohttp import web
 from .alignment import MIME, prefix
 from .audio import pcm_info, wav
 from .catalogue import MODEL_LANG as LANG
-from .catalogue import installed, style_vector
+from .catalogue import EXTRA_VOICES, extra_languages, installed, style_vector
 from .controls import DEFAULTS, RESPONSES
 from .device import policy, speech_providers
 from .glossary import HEADER, prompt, pronounce
@@ -23,6 +23,7 @@ from .isolate import offline
 from .kitten import KITTEN_FR
 from .kitten import enabled as kitten_packs
 from .kitten import speak as kitten_speak
+from .levels import balance, voice_gain
 from .prosody import french
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
@@ -335,7 +336,7 @@ def create():
                 field.extend(chunk)
             post[part.name] = bytes(field)
         lang = post.get("language", b"auto").decode("ascii")
-        if lang not in {"fr", "en", "zh", "auto"}:
+        if lang not in {"fr", "en", "zh", "auto"} and lang not in extra_languages():
             raise web.HTTPBadRequest()
         raw, _ = pcm_info(post["file"], 16000)
         glossary = glossary_for(r, lang)
@@ -374,6 +375,7 @@ def create():
         fmt = body.get("response_format", "wav")
         if (
             voice not in LANG
+            or (voice in EXTRA_VOICES and EXTRA_VOICES[voice][1] not in extra_languages())
             or (voice in KITTEN_FR and KITTEN_FR[voice]["pack"] not in kitten_packs())
             or not 0.25 <= speed <= 4
             or fmt not in ("pcm", "wav")
@@ -392,9 +394,20 @@ def create():
             text = french(text)
             if not text or len(text) > 1600:
                 raise ValueError("expanded text")
+        # Legacy aligned streams and the studio balance after prosody. The
+        # application's standard Kokoro client consumes PCM or WAV directly.
+        # A legacy contour-only request also expects unmodified PCM if the
+        # service cannot supply its requested alignment format.
+        client_levels = (
+            r.headers.get("X-Ollobu-Level") == "client-v1"
+            or "X-Ollobu-Contour" in r.headers
+        )
+        gain = None if client_levels else voice_gain(voice)
         if fmt == "wav" or not body.get("stream", False):
             pcm = await m.run("tts", m.speak, text, voice, speed)
+            pcm = balance(pcm, gain)
             return web.Response(
+                headers={"Cache-Control": "no-store"},
                 body=wav(pcm, 24000) if fmt == "wav" else pcm,
                 content_type="audio/wav" if fmt == "wav" else "audio/pcm",
             )
@@ -437,7 +450,7 @@ def create():
                     await out.prepare(r)
                 if aligned:
                     await out.write(prefix(audio, alignment))
-                await out.write(audio)
+                await out.write(audio if aligned else balance(audio, gain))
                 sent += len(audio)
             await out.write_eof()
         except Exception:

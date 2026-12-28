@@ -51,7 +51,7 @@ _RULES = {
     "dupont": (
         "fr",
         re.compile(
-            r"(?P<prefix>\b(?:bo[iî]tes?(?:\s+rigides?)?(?:\s+avec\s+dorure)?\s+pour\s+|"
+            r"(?P<prefix>\b(?:bo[iî]tes?(?:\s+rigides?)?(?:\s+avec\s+dorures?)?\s+pour\s+|"
             r"(?:commande|client|cliente|devis|dossier|facture|livraison|colis|"
             r"échantillon|boîtes?|emballages?)\s+(?:(?:pour|de|au|du client|pour le client)\s+)?))"
             r"du\s+pont\b(?=\s*(?:$|[.,!?:;…]|(?:est|a|avec|pour|en|sur|sera)\b))",
@@ -529,10 +529,14 @@ class Scope:
         else:
             raise Conflict
 
-    def update(self, data):
+    def update(self, data, *, can_decide=True):
         if not isinstance(data, dict):
             raise ValueError("object")
         action = data.get("action")
+        # Consent, feedback, refusal, withdrawal and erasure remain personal.
+        # Deny positive decisions before inspecting an ID or mutating evidence.
+        if action in ("accept", "apply", "keep") and can_decide is not True:
+            raise PermissionError()
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             rev = self.revision()
@@ -555,12 +559,13 @@ class Scope:
                 self._decision(action, data["id"], rev)
             else:
                 raise ValueError("action")
-        return self.report()
+        return self.report(can_decide=can_decide)
 
-    def report(self):
+    def report(self, *, can_decide=True):
         rev, now = self.revision(), self.owner.clock()
         result = dict(
             enabled=bool(rev),
+            canDecide=can_decide is True,
             scope=self.key[1],
             weekly=[],
             monthly=[],
@@ -628,11 +633,14 @@ class Scope:
                     before=baseline,
                     after=after,
                     automatic=bool(p["automatic"]),
-                    canApply=status == "accepted"
+                    canApply=can_decide is True
+                    and status == "accepted"
                     and kind in ("correction", "vocabulary", "cache")
                     and not busy
                     and self._cohort(events, p, rev)["turns"] >= MIN_PROOFS,
-                    canKeep=status == "trial" and after["turns"] >= MIN_SAMPLE,
+                    canKeep=can_decide is True
+                    and status == "trial"
+                    and after["turns"] >= MIN_SAMPLE,
                     canRollback=status == "trial" or (status == "kept" and not busy),
                 )
             )

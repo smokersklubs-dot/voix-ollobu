@@ -27,6 +27,7 @@ from .audio import wav as _wav
 from .catalogue import ALL_VOICES, AMBER_EXPRESSION
 from .catalogue import profile as voice_profile
 from .glossary import pronounce
+from .levels import balance, voice_gain
 from .local import local_url
 from .prosody import (
     ConversationDelivery,
@@ -336,6 +337,8 @@ async def _kokoro(text, voice, speed, *, style=None):
     headers = {"Accept-Encoding": "identity", "X-Ollobu-Diction": "ready"}
     formats = {"audio/pcm", "audio/x-pcm", "application/octet-stream"}
     if voice in kitten.KITTEN_FR and style is not None:
+        # Keep the wire PCM raw. The studio trims once, after prosody.
+        headers["X-Ollobu-Level"] = "client-v1"
         headers["X-Ollobu-Alignment"] = "kitten-v1"
         headers["X-Ollobu-Contour"] = style
         formats.add(MIME)
@@ -369,7 +372,7 @@ async def _kokoro(text, voice, speed, *, style=None):
 
 
 async def _packets(
-    stream, hz: int, delivery=None, *, contour=None, limit=None
+    stream, hz: int, delivery=None, *, contour=None, limit=None, gain=None
 ) -> AsyncIterator[bytes]:
     # Preserve sample boundaries across arbitrary HTTP/process fragmentation.
     target = hz * 50 // 1000 * 2
@@ -380,7 +383,9 @@ async def _packets(
 
     def frame(size):
         pcm = buf[:size]
-        wav = _wav(delivery.apply(pcm) if delivery else pcm, hz)
+        # Delivery tracks its own silence before gain, retaining pause length.
+        rendered = delivery.apply(pcm) if delivery else pcm
+        wav = _wav(balance(rendered, gain), hz)
         if isinstance(stream, _TimedStream):
             offset = total - len(buf)
             wav = TimedWav(wav)
@@ -422,7 +427,7 @@ async def _packets(
         if produced + len(silence) > limit:
             raise RuntimeError("Flux audio trop long")
         for offset in range(0, len(silence), target):
-            yield _wav(silence[offset : offset + target], hz)
+            yield _wav(balance(silence[offset : offset + target], gain), hz)
 
 
 async def synthesize(
@@ -462,6 +467,7 @@ async def synthesize(
             ):
                 phrases = candidate
         budget = MAX_PCM
+        trim = voice_gain(voice) if profile["provider"] == "kitten" else None
         for index, phrase in enumerate(phrases):
             chosen = contextual_rate(phrase, rate, style)
             async with _kokoro(phrase, voice, chosen, style=style) as (stream, hz):
@@ -481,7 +487,7 @@ async def synthesize(
                     else None
                 )
                 async for part in _packets(
-                    stream, hz, delivery, contour=contour, limit=budget
+                    stream, hz, delivery, contour=contour, limit=budget, gain=trim
                 ):
                     budget -= len(part) - 44
                     yield part

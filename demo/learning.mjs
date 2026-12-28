@@ -153,7 +153,7 @@ export function mountLearning($, canAccess) {
       if (!response.ok) {
         clear();
         const errors = {
-          401:'Clé d’accès refusée.', 403:'Accès refusé pour ce compagnon.',
+          401:'Clé d’accès refusée.', 403:'Accès refusé pour cette opération. Actualise tes droits.',
           409:'Ce tour ou cet essai a changé. Actualise la liste.',
           429:'Trop de demandes. Réessaie dans un instant.'
         };
@@ -193,7 +193,7 @@ export function mountLearning($, canAccess) {
     activate.id = 'enableLearning';
     activate.disabled = true;
     checkbox.onchange = () => { activate.disabled = !checkbox.checked; };
-    body.append(node('p','Tu choisis ce qui change','learn-intro'),
+    body.append(node('p','Tu choisis si le carnet est activé','learn-intro'),
       note('Ce carnet conserve les observations pendant 30 jours maximum, sans audio ni transcription complète. Tu peux tout effacer à tout moment.'),
       label,activate);
   }
@@ -225,7 +225,7 @@ export function mountLearning($, canAccess) {
     }
     return item;
   }
-  function proposal(p) {
+  function proposal(p, canDecide) {
     const item = node('article');
     item.dataset.phase = p.status;
     const top = node('div',undefined,'learn-head');
@@ -233,7 +233,7 @@ export function mountLearning($, canAccess) {
     const diagnostic = ['latency','language'].includes(p.kind);
     item.append(top,node('h3',p.label),
       note(context(p) + ' · ' + plural(p.proofs, 'observation')));
-    if (diagnostic && ['pending','accepted'].includes(p.status))
+    if (canDecide && diagnostic && ['pending','accepted'].includes(p.status))
       item.append(note('La validation demande un test hors ligne. Le moteur restera inchangé.'));
     if (p.before || p.after) item.append(compare(p));
     if (p.status === 'trial' && p.before?.turns < 5)
@@ -241,16 +241,19 @@ export function mountLearning($, canAccess) {
     if (p.automatic) item.append(note('Le moteur a rétabli le réglage précédent.'));
     const act = (action, label, name) => button(label, () => update({action,id:p.id}),name);
     if (p.status === 'pending') {
-      if (!diagnostic) item.append(note('Après validation, tu décides quand lancer l’essai.'));
-      item.append(group(act('accept','Valider','learn-main'), act('reject','Refuser')));
-    } else if (p.canApply) item.append(group(act('apply','Lancer l’essai','learn-main')));
-    else if (!diagnostic && p.status === 'accepted')
-      item.append(note('Pour lancer l’essai, termine tout essai en cours et réunis trois tours comparables.'));
-    if (p.status === 'trial' && !p.canKeep)
-      item.append(note('Tu pourras garder ce réglage après cinq tours comparables.'));
-    if (p.canRollback || p.canKeep) {
+      if (canDecide && !diagnostic) item.append(note('Après validation, tu décides quand lancer l’essai.'));
       const actions = group();
-      if (p.canKeep) actions.append(act('keep','Garder','learn-main'));
+      if (canDecide) actions.append(act('accept','Valider','learn-main'));
+      actions.append(act('reject','Refuser'));
+      item.append(actions);
+    } else if (canDecide && p.canApply) item.append(group(act('apply','Lancer l’essai','learn-main')));
+    else if (canDecide && !diagnostic && p.status === 'accepted')
+      item.append(note('Pour lancer l’essai, termine tout essai en cours et réunis trois tours comparables.'));
+    if (canDecide && p.status === 'trial' && !p.canKeep)
+      item.append(note('Tu pourras garder ce réglage après cinq tours comparables.'));
+    if (p.canRollback || (canDecide && p.canKeep)) {
+      const actions = group();
+      if (canDecide && p.canKeep) actions.append(act('keep','Garder','learn-main'));
       if (p.canRollback) actions.append(act('rollback','Revenir en arrière'));
       item.append(actions);
     }
@@ -265,10 +268,12 @@ export function mountLearning($, canAccess) {
   }
   function render() {
     const {enabled,proposals,recent} = data;
+    // Older standalone notebooks have no enterprise decision flag.
+    const canDecide = data.canDecide === undefined || data.canDecide === true;
     panel.dataset.enabled = String(enabled);
     const waiting = proposals.filter(p => p.status === 'pending').length;
     $('learningScope').textContent = 'Compagnon · ' + $('botId').value;
-    $('learningState').textContent = enabled ? (waiting ? waiting + ' à décider' : 'Activé') : 'Désactivé';
+    $('learningState').textContent = enabled ? (waiting ? waiting + (canDecide ? ' à décider' : ' à consulter') : 'Activé') : 'Désactivé';
     $('openLearning').textContent = enabled ? 'Gérer l’apprentissage actif' : 'Gérer l’apprentissage facultatif';
     $('learningErase').hidden = !enabled;
     body.replaceChildren();
@@ -283,13 +288,14 @@ export function mountLearning($, canAccess) {
         body.append(list);
       }
     } else if (view === 'ideas') {
+      if (!canDecide) body.append(note('Ton rôle permet de refuser une proposition ou de revenir en arrière. Seul un opérateur peut valider, essayer ou garder un réglage dans son propre carnet.'));
       if (!proposals.length) body.append(note('Les propositions apparaîtront lorsque plusieurs observations se recoupent.'));
       else {
         const archive = node('details');
         archive.append(node('summary','Décisions passées'));
         const priority = ['trial','pending','accepted','kept','rolled_back','rejected'];
         for (const p of [...proposals].sort((a,b) => priority.indexOf(a.status)-priority.indexOf(b.status)))
-          (['rolled_back','rejected'].includes(p.status) ? archive : body).append(proposal(p));
+          (['rolled_back','rejected'].includes(p.status) ? archive : body).append(proposal(p,canDecide));
         if (archive.childElementCount > 1) body.append(archive);
       }
     } else {

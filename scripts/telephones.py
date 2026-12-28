@@ -69,6 +69,7 @@ def configure(origin):
     for name in tuple(os.environ):
         if name.startswith("VOICE_") and name not in (
             "VOICE_KITTEN_FR",
+            "VOICE_KITTEN_LEVELS",
             "VOICE_LOW_LATENCY",
             "VOICE_LOCAL_TOOLS",
             "VOICE_LLM_THREADS",

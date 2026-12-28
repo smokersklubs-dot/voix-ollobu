@@ -17,6 +17,9 @@ from unittest.mock import patch
 
 from aiohttp.test_utils import TestClient, TestServer
 
+from engine.audio import pcm_info
+from engine.audio import wav as wrap_wav
+from engine.levels import balance, voice_gain
 from engine.server import app_for
 from scripts.acceptance import launch, request
 
@@ -33,6 +36,10 @@ def synthesize(worker, text, voice="ff_siwis"):
         worker + "/v1/audio/speech",
         {"input": text, "voice": voice, "response_format": "wav"},
     )
+    return microphone(wav)
+
+
+def microphone(wav):
     pcm = subprocess.run(
         [
             "ffmpeg",
@@ -139,7 +146,7 @@ def check_storage(db):
                 assert word not in data, "Unexpected input text persisted"
 
 
-async def exercise(folder, sample, control, holdout):
+async def exercise(folder, sample, control, holdout, balanced):
     keys = {k: secrets.token_urlsafe(32) for k in ("a", "b")}
     a, b = ({"Authorization": "Bearer " + token} for token in keys.values())
     db = str(folder / "test.sqlite")
@@ -207,6 +214,12 @@ async def exercise(folder, sample, control, holdout):
         corrected, _ = await record(http, "holdout", a, holdout)
         assert raw == "500 boîtes rigides avec dorure pour du pont.", raw
         assert corrected == "500 boîtes rigides avec dorure pour Dupont.", corrected
+        # Keep the exact legacy check above. The new playback gain can alter
+        # recognition, so compare the same second stimulus across accounts.
+        heard, _ = await record(http, "balanced_control", b, balanced)
+        learned, _ = await record(http, "balanced_trial", a, balanced)
+        assert heard.endswith("pour du pont."), heard
+        assert learned == heard.removesuffix("du pont.") + "Dupont.", learned
         check_storage(db)
         back = proposal(await learning(http, a, "rollback", id=p["id"]))
         assert back["status"] == "rolled_back"
@@ -217,7 +230,7 @@ async def exercise(folder, sample, control, holdout):
         assert (
             not erased["enabled"] and not erased["recent"] and not erased["proposals"]
         )
-        assert len((await learning(http, b))["recent"]) == 2
+        assert len((await learning(http, b))["recent"]) == 3
 
     return {
         "protocol": "synthetic ff_siwis + ff_amelie, real STT and WebSocket, scripted feedback",
@@ -237,6 +250,12 @@ async def exercise(folder, sample, control, holdout):
                 (HOLDOUT, holdout, "ff_amelie"),
             )
         ],
+        "balancedHoldout": {
+            "sha256": hashlib.sha256(balanced).hexdigest(),
+            "unchangedExceptName": True,
+            "exactAfterCorrection": learned
+            == "500 boîtes rigides avec dorure pour Dupont.",
+        },
         "events": observations,
         "statuses": statuses,
         "proofsAtAcceptance": p["proofs"],
@@ -273,6 +292,7 @@ async def main():
         MODEL_THREADS="3",
         MODEL_WARMUP="1",
         VOICE_KITTEN_FR="pico",
+        VOICE_KITTEN_LEVELS="0",  # capture the unaltered reference first
         VOICE_KOKORO_URL=worker,
         VOICE_KOKORO_LANGS="fr",
         VOICE_STT_URL=worker,
@@ -289,9 +309,17 @@ async def main():
         launch(stack, "engine.inference", env, worker + "/health")
         signal = synthesize(worker, PACKAGING)
         bridge = synthesize(worker, BRIDGE)
-        holdout = synthesize(worker, HOLDOUT, "ff_amelie")
+        source = request(
+            worker + "/v1/audio/speech",
+            {"input": HOLDOUT, "voice": "ff_amelie", "response_format": "wav"},
+        )
+        raw, rate = pcm_info(source, 24000)
+        with patch.dict(os.environ, VOICE_KITTEN_LEVELS="1"):
+            adjusted = balance(raw, voice_gain("ff_amelie"))
+        assert raw != adjusted and len(raw) == len(adjusted)
+        holdout, balanced = microphone(source), microphone(wrap_wav(adjusted, rate))
         async with asyncio.timeout(150):
-            result = await exercise(folder, signal, bridge, holdout)
+            result = await exercise(folder, signal, bridge, holdout, balanced)
     report = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

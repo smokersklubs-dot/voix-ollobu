@@ -37,8 +37,10 @@ export class VoiceClient {
     }
     if (native && mode !== 'call') throw fault('mode', 'Ollobu réserve ce WebSocket aux appels.');
     this.botId = botId;
-    this.#key = key;
-    this.#getTicket = getTicket;
+    if (getTicket != null && typeof getTicket !== 'function')
+      throw fault('config', 'Fournisseur de ticket invalide.');
+    this.#key = native || getTicket ? undefined : key;
+    this.#getTicket = native ? undefined : getTicket;
     this.consent = consent;
     this.mode = mode;
     this.direct = params.direct === true;
@@ -91,6 +93,8 @@ export class VoiceClient {
     try {
       this._check();
       if (this.consent !== true) throw fault('consent', 'Autorisation explicite requise.');
+      if (!this.native && !this.#getTicket && (typeof this.#key !== 'string' || !this.#key.trim()))
+        throw fault('auth', 'Accès vocal non configuré.');
       if (!globalThis.isSecureContext || !globalThis.AudioContext || !globalThis.AudioWorkletNode) {
         throw fault('unsupported', 'AudioWorklet nécessite un navigateur compatible sur HTTPS ou localhost.');
       }
@@ -120,7 +124,9 @@ export class VoiceClient {
       };
       ctx.onstatechange();
       this._check();
-      return await this._connect();
+      const ready = await this._connect();
+      this._check();
+      return ready;
     } catch (e) {
       const error = this.phase === 'closed' ? cancelled() :
         (typeof e?.code === 'string' ? e : fault('audio', 'Impossible de démarrer le moteur audio.'));
@@ -292,34 +298,53 @@ export class VoiceClient {
   }
 
   async _ticket() {
+    this._check();
     if (this.native) return {};
+    if (this.consent !== true) throw fault('consent', 'Autorisation explicite requise.');
     const body = {botId:this.botId, consent:true, mode:this.mode, ...(this.direct ? {direct:true} : {})};
     const abort = new AbortController();
     const relay = () => abort.abort();
     this.controller.signal.addEventListener('abort', relay, {once:true});
     const timeout = setTimeout(relay, 8000);
+    // A provider can ignore AbortSignal or settle late. Neither case may
+    // hold the microphone open forever or start a transport after close().
+    let expire;
+    const deadline = new Promise((_,reject) => {
+      expire = () => reject(network());
+      abort.signal.addEventListener('abort', expire, {once:true});
+    });
     try {
-      if (this.#getTicket) {
-        const ticket = await this.#getTicket(body, abort.signal);
-        if (typeof ticket !== 'string' || !ticket) throw fault('auth', 'Ticket de session manquant.');
-        return {ticket};
-      }
-      const response = await fetch('/v1/tickets', {
-        method:'POST', credentials:'omit', cache:'no-store', redirect:'error', signal:abort.signal,
-        headers: {'Content-Type':'application/json', Authorization:'Bearer ' + this.#key},
-        body: JSON.stringify(body)
-      });
-      if (response.status === 429) throw fault('quota', 'Quota vocal atteint. Réessayez plus tard.');
-      if (response.status >= 500) throw network();
-      if (!response.ok) throw fault('auth', 'Accès refusé. Vérifiez la clé et le compagnon.');
-      const {ticket, account} = await response.json();
-      if (!ticket) throw fault('auth', 'Ticket de session manquant.');
-      return {ticket, account:typeof account==='string' && account ? account : undefined};
-    } catch (e) { throw typeof e?.code === 'string' ? e : network(); }
-    finally {
+      const result = await Promise.race([this.#exchange(body, abort.signal), deadline]);
+      if (abort.signal.aborted) throw network();
+      if (typeof result.ticket !== 'string' || !result.ticket.trim() || result.ticket.length > 512)
+        throw fault('auth', 'Ticket de session manquant.');
+      return result;
+    } catch (e) {
+      this._check();
+      // Messages returned by an application or a gateway may contain secrets.
+      if (e?.code === 'quota' || e?.status === 429)
+        throw fault('quota', 'Quota vocal atteint. Réessayez plus tard.');
+      if (e?.code === 'auth' || [401,403].includes(e?.status))
+        throw fault('auth', 'Accès refusé. Vérifiez la session et le compagnon.');
+      throw network();
+    } finally {
       clearTimeout(timeout);
+      abort.signal.removeEventListener('abort', expire);
       this.controller.signal.removeEventListener('abort', relay);
     }
+  }
+  async #exchange(body, signal) {
+    if (this.#getTicket) return {ticket:await this.#getTicket(body, signal)};
+    const response = await fetch('/v1/tickets', {
+      method:'POST', credentials:'omit', cache:'no-store', redirect:'error', signal,
+      headers: {'Content-Type':'application/json', Authorization:'Bearer ' + this.#key},
+      body: JSON.stringify(body)
+    });
+    if (response.status === 429) throw fault('quota', 'Quota vocal atteint.');
+    if (response.status >= 500) throw network();
+    if (!response.ok) throw fault('auth', 'Accès refusé.');
+    const {ticket, account} = await response.json();
+    return {ticket, account:typeof account==='string' && account ? account : undefined};
   }
   async _connect() {
     const {ticket, account} = await this._ticket();
@@ -353,7 +378,6 @@ export class VoiceClient {
             }
             if (m.mode !== undefined && m.mode !== this.mode) throw Error();
             clearTimeout(timer);
-            this.rejectConnect = null;
             this.phase = 'ready';
             this.manualAck = m.manualAck === true;
             this.attempts = 0;
@@ -368,8 +392,11 @@ export class VoiceClient {
             // Legacy Ollobu only supports calls and omits mode. Keep the SDK's
             // transport, bot and mode authoritative for local event consumers.
             const ready = {...m,account,botId:this.botId,mode:this.mode,native:this.native};
+            // Keep close() able to reject the handshake while the host
+            // handles ready. A view can unmount or throw synchronously.
             this._event(ready);
-            resolve(ready);
+            this.rejectConnect = null;
+            if (this.phase !== 'closed') resolve(ready);
           } else if (this.phase === 'ready') this._message(m);
           else if (m.type === 'error') this._fail(fault(m.code || 'auth', m.message || 'Accès refusé.'));
         } catch { this._fail(fault('protocol', 'Flux vocal invalide.')); }

@@ -98,6 +98,23 @@ class Policy(unittest.TestCase):
         res = self.a.update(dict(action="feedback", id=oid, correction="incorrect"))
         self.assertEqual(by_kind(res, "correction")["after"]["corrections"], 1)
 
+    def test_foil_plural_preserves_quantity_and_changes_only_approved_name(self):
+        phrase = "500 boîtes rigides avec dorures pour du pont."
+        self.assertEqual(self.record(self.a, phrase)[0], phrase)
+        identifier = self.trial()
+        self.assertEqual(
+            self.record(self.a, phrase)[0],
+            "500 boîtes rigides avec dorures pour Dupont.",
+        )
+        for raw in (
+            "Le prix de 500 boîtes rigides avec dorures pour du pont.",
+            "Les dorures du pont.",
+            "500 boîtes rigides avec dorures pour du pont 42.",
+        ):
+            self.assertEqual(self.record(self.a, raw)[0], raw)
+        self.a.update(dict(action="rollback", id=identifier))
+        self.assertEqual(self.record(self.a, phrase)[0], phrase)
+
     def test_scoped_consent_context_and_rollback(self):
         self.assertEqual(self.record(self.a), (CMD, None))
         identifier = self.seed()

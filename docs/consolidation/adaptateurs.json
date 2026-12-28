@@ -1,0 +1,44 @@
+{
+  "transport": "loopback",
+  "synthetic": true,
+  "node": "v24.24.0",
+  "browser": false,
+  "hardware": false,
+  "adapters": {
+    "voice/kokoro.ts": "75bca2a731ffc3262cd0087eb75535928ceb1ba26ba17315fdbf36ec29cd5784",
+    "net.ts": "89be977803e64433c4f825c88d2ddce25b01ec8eefb50de6fa005c2d110df523",
+    "textdecode.ts": "dba9271c01ef16b3e78cc399661ea41fb7a070100f691ae1c29152b9b2c1d81a",
+    "voice/fish.ts": "cc8cc24a00b0fb4e5e6dc708f4c0a38b0c622c05a7c3f7fb7f22fb76d82a0da5",
+    "voice/pcmstream.ts": "dcf32bb9daf4606afdcf52e1f88079d7d59d0506172eda339cb56104f409a3a0",
+    "voice/vad.ts": "50e94098736727fdf72bc4ed441ab8eef77cb1e4091becc58079d564f3e7d6fa",
+    "voice/whisper-context.ts": "4a48624677fc300f6b84ea11cc8c65a24bd3254c32950cad3b33cb63b9e83506"
+  },
+  "input": "Bonjour, comment allez-vous aujourd’hui ?",
+  "profiles": 54,
+  "observations": [
+    {
+      "voice": "ff_amelie",
+      "fullMs": 2221,
+      "firstChunkMs": 437,
+      "chunkCount": 12,
+      "streamMs": 2221,
+      "sha256": "3f34033e8a0fef0b68947f87f72fa774a55f2d309e2d6935f72e825f029b4801",
+      "requestedAudioContext": "512",
+      "transcription": "Bonjour, comment allez-vous aujourd'hui ?",
+      "exactWords": true
+    },
+    {
+      "voice": "fm_theo",
+      "fullMs": 2372,
+      "firstChunkMs": 219,
+      "chunkCount": 13,
+      "streamMs": 2370,
+      "sha256": "3259c9be51fd70b759107167ce4b77b39af2206b65629d72cb598cd74af20509",
+      "requestedAudioContext": "512",
+      "transcription": "Bonjour, comment allez-vous aujourd'hui ?",
+      "exactWords": true
+    }
+  ],
+  "closedConsumerAndReusedWorker": true,
+  "exactWords": true
+}

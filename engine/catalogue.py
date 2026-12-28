@@ -1,5 +1,6 @@
 """Kokoro v1.0 profiles, two fixed mixtures and optional KittenTTS French packs."""
 
+import os
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
@@ -47,6 +48,46 @@ BASE_VOICES = {
     for prefix, names in _GROUPS.items()
     for name in names
 }
+# Inference-only pilot. Keep the studio's call/consent language set unchanged.
+EXTRA_LOCALES = {"es": "es", "it": "it", "pt": "pt-br", "hi": "hi"}
+_EXTRA_REGIONS = {"es": "es-ES", "it": "it-IT", "pt": "pt-BR", "hi": "hi-IN"}
+EXTRA_VOICES = {
+    key: (key.split("_")[1].capitalize(), lang, "female" if key[1] == "f" else "male")
+    for lang, ids in {
+        "es": ("ef_dora", "em_alex", "em_santa"),
+        "it": ("if_sara", "im_nicola"),
+        "pt": ("pf_dora", "pm_alex", "pm_santa"),
+        "hi": ("hf_alpha", "hf_beta", "hm_omega", "hm_psi"),
+    }.items()
+    for key in ids
+}
+
+
+def extra_languages():
+    requested = {s.strip() for s in os.getenv("VOICE_EXTRA_LANGS", "").split(",")}
+    return requested.intersection(EXTRA_LOCALES)
+
+
+def extra_profiles(present):
+    enabled = extra_languages()
+    return [
+        {
+            "id": key,
+            "name": name,
+            "lang": lang,
+            "gender": gender,
+            "locale": _EXTRA_REGIONS[lang],
+            "kind": "native",
+            "modelVoice": key,
+            "sources": [key],
+            "license": "Apache-2.0",
+            "experimental": True,
+        }
+        for key, (name, lang, gender) in EXTRA_VOICES.items()
+        if lang in enabled and key in present
+    ]
+
+
 # Studio IDs remain stable. The original host accepts only the 2-letter Kokoro syntax.
 ALIASES = {"fr-nacre": "ff_nacre", "mix-amber": "af_amber"}
 AMBER_EXPRESSION = "af_heart(2)+af_bella(1)"
@@ -66,6 +107,7 @@ MODEL_LANG = {v: _ACCENT[ALIASES.get(v, v)[0]] for v in ALL_VOICES}
 MODEL_LANG.update({alias: MODEL_LANG[k] for k, alias in ALIASES.items()})
 MODEL_LANG[AMBER_EXPRESSION] = "en-us"
 MODEL_LANG.update(dict.fromkeys(kitten.KITTEN_FR, "fr-fr"))
+MODEL_LANG.update({key: EXTRA_LOCALES[row[1]] for key, row in EXTRA_VOICES.items()})
 
 
 def profile(voice: str) -> dict:
@@ -101,7 +143,7 @@ def installed(filename: Path) -> list[dict]:
             entries.append(
                 {**row, "id": row["modelVoice"], "name": row["name"].split(" · ")[0]}
             )
-    return entries + kitten.installed(filename.parent)
+    return entries + kitten.installed(filename.parent) + extra_profiles(present)
 
 
 def style_vector(voice, bank):
@@ -111,7 +153,9 @@ def style_vector(voice, bank):
         "ff_nacre": "fr-nacre",
         "af_amber": "mix-amber",
     }.get(voice, voice)
-    if canonical in BASE_VOICES:
+    if canonical in BASE_VOICES or (
+        canonical in EXTRA_VOICES and EXTRA_VOICES[canonical][1] in extra_languages()
+    ):
         return canonical
     if canonical not in MIXES:
         raise ValueError("Profil inconnu")

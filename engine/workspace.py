@@ -120,6 +120,13 @@ class Workspace:
         m = self.members[account]
         return m, (m.tenant, account, bot)
 
+    def can_decide_learning(self, account, bot, initial):
+        """Only for this member's notebook, never another person's proposals."""
+        member, _ = self.scope(account, bot)
+        if (initial.tenant, initial.bot) != (member.tenant, member.bot):
+            raise web.HTTPForbidden()
+        return initial.role == member.role == "operator"
+
     def reserve(self, account):
         m = self.members[account]
         with self.db:

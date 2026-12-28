@@ -84,7 +84,7 @@ class State:
         self.clients = defaultdict(set)
         self.tickets = {}
         self.counts = defaultdict(Counter)
-        self.deleted = Counter()
+        self.generation = Counter()
         self.windows = defaultdict(deque)
         self.early = os.getenv("VOICE_EARLY_STT", "1") == "1"
         self.quick_facts = os.getenv("VOICE_QUICK_FACTS") == "1"
@@ -204,10 +204,10 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
     app.on_response_prepare.append(headers)
 
     async def payload(r, account):
-        version = s.deleted[account]
+        version = s.generation[account]
         data = await r.json()
-        if version != s.deleted[account]:
-            raise web.HTTPConflict(text="Compte effacé pendant la requête")
+        if version != s.generation[account]:
+            raise web.HTTPConflict(text="Session révoquée pendant la requête")
         return data
 
     async def issue(r):
@@ -254,14 +254,22 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
             raise web.HTTPBadRequest()
         if not s.permit(account, "learning"):
             raise web.HTTPTooManyRequests()
+        member = s.workspace.members[account] if s.workspace else None
         data = await payload(r, account) if r.method == "POST" else None
         if host is not None and host.allows(account, bot) is not True:
             raise web.HTTPForbidden()
+        # Consult live membership after the last await. No role, account or
+        # permission advertised by an earlier report authorizes this request.
+        can_decide = s.workspace is None or s.workspace.can_decide_learning(
+            account, bot, member
+        )
         book = s.learning.scope(account, bot)
         if r.method != "POST":
-            return web.json_response(book.report())
+            return web.json_response(book.report(can_decide=can_decide))
         try:
-            result = book.update(data)
+            result = book.update(data, can_decide=can_decide)
+        except PermissionError:
+            raise web.HTTPForbidden() from None
         except Conflict:
             raise web.HTTPConflict() from None
         if data.get("action") in ("erase", "rollback", "apply", "keep"):
@@ -283,20 +291,32 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
             raise web.HTTPForbidden()
         return web.json_response(s.workspace.change(account, bot, body))
 
-    async def delete(r):
-        a = s.account(r)
+    async def disconnect(a):
+        # Linearization point on this event loop. Every old ticket, pending
+        # body read and active session is invalidated before the first await.
+        s.generation[a] += 1
         s.tickets = {k: v for k, v in s.tickets.items() if v.account != a}
-        with s.db:
-            s.learning.erase(a)
-            if s.workspace:
-                s.workspace.erase(a)
-            s.db.execute("DELETE FROM prefs WHERE account=?", (a,))
-        s.deleted[a] += 1
         active = list(s.clients[a])
         for call in active:
             call.closed = True
             call.invalidate()
         await asyncio.gather(*(call.socket.close(code=4403) for call in active))
+
+    async def revoke(r):
+        account = s.account(r)
+        if r.query_string or r.can_read_body:
+            raise web.HTTPBadRequest()
+        await disconnect(account)
+        return web.json_response({"revoked": True})
+
+    async def delete(r):
+        a = s.account(r)
+        with s.db:
+            s.learning.erase(a)
+            if s.workspace:
+                s.workspace.erase(a)
+            s.db.execute("DELETE FROM prefs WHERE account=?", (a,))
+        await disconnect(a)
         return web.json_response({"deleted": True})
 
     async def catalog(r):
@@ -395,6 +415,8 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
                         3600 - (time.monotonic() - start), 3600 if call.muted else 45
                     )
                 )
+                if call.closed:
+                    break
                 if host is not None and host.allows(a, bot) is not True:
                     await ws.close(code=4403)
                     break
@@ -470,6 +492,7 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
         app.router.add_get("/v1/workspace/{bot}", workspace, allow_head=False)
         app.router.add_post("/v1/workspace/{bot}", workspace)
     app.router.add_get("/v1/me/{bot}", prefs)
+    app.router.add_post("/v1/me/revoke", revoke)
     app.router.add_delete("/v1/me", delete)
     app.router.add_get("/v1/voice/{bot}", socket)
     app.router.add_get("/{path:.*}", asset)

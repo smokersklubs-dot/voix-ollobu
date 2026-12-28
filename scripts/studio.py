@@ -35,6 +35,7 @@ def main():
     env.update(
         MODEL_WARMUP="1",
         VOICE_KITTEN_FR=pack,
+        VOICE_KITTEN_LEVELS=os.getenv("VOICE_KITTEN_LEVELS", "1"),
         WHISPER_FR_SMALL=os.getenv("WHISPER_FR_SMALL", "1"),
         WHISPER_ADAPT=os.getenv("WHISPER_ADAPT", "1"),
         VOICE_WARM_CONTROLS="1",

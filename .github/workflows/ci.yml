@@ -50,6 +50,10 @@ jobs:
             jq -r '.candidate.all | "Médiane **\(.p50Ms) ms**, P90 **\(.p90Ms) ms**, **\(.below800)/\(.attempts)** sous 800 ms."' "$RUNNER_TEMP/score.json"
             jq -r 'if .require800Met then "Critère temporel atteint, pertinence à vérifier." else "**Objectif de 800 ms non atteint.**" end' "$RUNNER_TEMP/score.json"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Inventaire des profils et des langues
+        run: |
+          python -m scripts.voice_coverage > "$RUNNER_TEMP/catalogue.json"
+          diff -u docs/consolidation/catalogue.json "$RUNNER_TEMP/catalogue.json"
       - name: SDK et lecteur
         run: node --test tests/sdk*.mjs
       - name: Configurations Docker Compose
@@ -68,3 +72,5 @@ jobs:
           python -m tests.browser_call_trace
       - name: Association privée HTTPS et bilan mobile dans deux profils Chromium
         run: python -m tests.browser_telephones
+      - name: Session du SDK privé dans Chromium
+        run: python -m tests.browser_private_sdk
