@@ -15,6 +15,7 @@ from .audio import pcm_info, wav
 from .dialogue import EXPLAIN_FR, instruction, model_turn
 from .glossary import HEADER, prompt
 from .local import local_url
+from .qwen_profiles import PROFILES, selected
 
 
 def language_of(text, hint):
@@ -64,6 +65,31 @@ def simple_reply(text, lang):
     }[lang] + text[:220]
 
 
+class LocalPiece(str):
+    """The selected stream owns its provenance, including when drafts race."""
+
+    @classmethod
+    def provenance(cls, headers, expected):
+        key = headers.get("X-Ollobu-Profile")
+        backend = headers.get("X-Ollobu-Backend")
+        fallback = headers.get("X-Ollobu-Fallback")
+        if key != expected or key not in PROFILES or backend not in ("cpu", "cuda"):
+            return None
+        info = {"llmProfile": key, "llmBackend": backend}
+        if fallback is not None:
+            if backend != "cpu" or fallback not in (
+                "cuda_load", "cuda_unverified", "cuda_unavailable"
+            ):
+                return None
+            info["llmFallback"] = fallback
+        return info
+
+    def __new__(cls, text, provenance):
+        piece = super().__new__(cls, text)
+        piece.provenance = provenance
+        return piece
+
+
 class Transcript(tuple):
     """Still unpackable as text, language. Times belong to this request only."""
 
@@ -105,10 +131,10 @@ class Providers:
         )
         self.stt = "whisper.cpp" if self.stt_url else "off"
         self.llm = "local" if self.llm_url else "rules"
-        self.model = os.getenv("VOICE_MODEL", "qwen3:0.6b")
+        self.model = os.getenv("VOICE_MODEL", selected())
         self.low_latency = (
             os.getenv("VOICE_LOW_LATENCY") == "1"
-            and self.model == "qwen3:0.6b"
+            and self.model == selected()
             and self.stt_url is not None
             and self.stt_url == self.llm_url
             and self.stt_url.split("://", 1)[1].rsplit(":", 1)[0]
@@ -227,6 +253,7 @@ class Providers:
                 raise RuntimeError("Modèle de dialogue requis pour cette langue")
             yield simple_reply(text, lang)
             return
+        original_text = text
         live = self.low_latency and lang == "fr"
         if live:
             text, history = model_turn(text, history)
@@ -282,7 +309,18 @@ class Providers:
         def cpu():
             return self._local_answer(payload, draft)
 
-        source = pc.route(messages, draft, cpu) if pc is not None else cpu()
+        if pc is None:
+            source = cpu()
+        elif getattr(pc, "clause", False):
+            source = pc.route(
+                messages,
+                draft,
+                cpu,
+                live=self.low_latency and lang == "fr",
+                question=original_text,
+            )
+        else:
+            source = pc.route(messages, draft, cpu)
         async with contextlib.aclosing(source) as stream:
             async for token in stream:
                 yield token
@@ -298,6 +336,10 @@ class Providers:
             ) as r:
                 if r.status != 200:
                     raise RuntimeError("LLM unavailable")
+                route = (
+                    LocalPiece.provenance(r.headers, self.model)
+                    if self.low_latency else None
+                )
                 size = 0
                 async for line in r.content:
                     size += len(line)
@@ -310,7 +352,9 @@ class Providers:
                         return
                     part = json.loads(data)["choices"][0]["delta"].get("content")
                     if part:
-                        yield part
+                        if not isinstance(part, str):
+                            raise ValueError("invalid stream")
+                        yield LocalPiece(part, route) if route else part
                 raise RuntimeError("incomplete stream")
 
 

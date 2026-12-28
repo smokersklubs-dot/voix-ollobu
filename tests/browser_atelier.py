@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import json
 import os
 import re
 import secrets
@@ -38,7 +39,53 @@ async def layout(page):
     ), page.viewport_size
 
 
+def quality_reports():
+    medium = Path("docs/v18/bilan-medium.json")
+    large = Path("docs/v18/bilan-large.json")
+    if not (medium.is_file() and large.is_file()):
+        return []
+    first, second = (json.loads(f.read_text(encoding="utf-8")) for f in (medium, large))
+    return [first["reference"], first["candidate"], second["candidate"]]
+
+
+async def check_quality(page):
+    rows = quality_reports()
+    if not rows:
+        await expect(page.locator("#quality")).to_be_hidden()
+        return
+    await expect(page.locator("#quality")).to_be_visible()
+    await expect(page.locator("#quality .badge")).to_contain_text("95 %")
+    cards = page.locator("#qualityGrid .qualityCard")
+    await expect(cards).to_have_count(3)
+    campaign = Path("docs/v18/campagne.json")
+    if campaign.is_file():
+        await expect(page.locator("#series")).to_be_visible()
+        totals = json.loads(campaign.read_text(encoding="utf-8"))["models"]
+        for name, count in (("repeat", 16), ("extra", 9), ("all", 41)):
+            await page.select_option("#series", name)
+            await expect(cards.first.locator(".line span")).to_contain_text(f"/ {count}")
+        for i, model in enumerate(totals):
+            row = model["all"]
+            await expect(cards.nth(i).locator(".line span")).to_have_text(
+                f"{row['usefulBelow800']} / 41"
+            )
+            llm = model["llm"]
+            await expect(cards.nth(i).locator("dd").nth(1)).to_have_text(
+                f"{llm['usefulBelow800']} / {llm['attempts']}"
+            )
+        await page.select_option("#series", "first")
+    for i, row in enumerate(rows):
+        card = cards.nth(i)
+        total = row["all"]
+        await expect(card.locator(".line span")).to_have_text(f"{total['usefulBelow800']} / 16")
+        await expect(card.locator("dd").first).to_have_text(f"{total['correct']} / 16")
+        if row["fallback"]:
+            await expect(card).to_contain_text("Repli sur CPU")
+        await expect(card).not_to_contain_text("undefined")
+
+
 async def check_dialogue(page):
+    await check_quality(page)
     if not Path("docs/v17/bilan.json").is_file():
         await expect(page.locator("#dialogue")).to_be_hidden()
         return
@@ -83,6 +130,10 @@ async def check(browser, url, width):
     await expect(voices).to_have_count(4)
     await expect(page.locator("#voiceName")).to_have_text("Amélie")
     await expect(page.locator("#micState")).to_have_text("Micro fermé")
+    if quality_reports():
+        await expect(page.locator("#modelsLink")).to_be_visible()
+    else:
+        await expect(page.locator("#modelsLink")).to_be_hidden()
     await layout(page)
     for i, name in [(1, "Théo"), (2, "Heart"), (3, "Xiaobei"), (0, "Amélie")]:
         await voices.nth(i).click()
@@ -143,12 +194,13 @@ async def check_file(browser, path):
     await page.click("#swap")
     await page.locator("#ab .outline").first.click()
     await expect(page.locator("#voiceName")).to_have_text("Théo")
-    await page.click(".rail [data-nav=metrics]")
+    await page.click("#modelsLink" if quality_reports() else ".rail [data-nav=metrics]")
     await check_dialogue(page)
     await layout(page)
     await page.set_input_files("#importFile", Path("docs/v16/rendu.json").resolve())
     await expect(page.locator("#source")).to_have_text("Bilan importé")
     await expect(page.locator("#reference")).to_contain_text("Bilan importé")
+    await check_quality(page)
     await page.set_input_files(
         "#importFile",
         {"name": "invalid.json", "mimeType": "application/json", "buffer": b"{}"},

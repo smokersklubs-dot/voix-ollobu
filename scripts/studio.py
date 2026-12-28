@@ -8,6 +8,17 @@ import time
 from pathlib import Path
 from urllib.request import ProxyHandler, build_opener
 
+from engine.local import local_url
+from engine.qwen_profiles import check_dialogue, selected
+
+
+def dialogue_model(url):
+    if local_url(url) in {"http://127.0.0.1:8766", "http://localhost:8766"}:
+        if os.getenv("VOICE_MODEL", selected()) != selected():
+            raise SystemExit("Retirer VOICE_MODEL et sélectionner le profil avec VOICE_QWEN_PROFILE")
+        return selected()
+    return os.getenv("VOICE_MODEL", selected())
+
 
 def main():
     os.umask(0o077)
@@ -35,6 +46,8 @@ def main():
     env.update(
         MODEL_WARMUP="1",
         VOICE_CREATIONS=os.getenv("VOICE_CREATIONS", "0"),
+        VOICE_QWEN_PROFILE=selected(),
+        VOICE_V18_PC_CLAUSE=os.getenv("VOICE_V18_PC_CLAUSE", "0"),
         VOICE_QWEN_MMAP=os.getenv("VOICE_QWEN_MMAP", "1"),
         VOICE_QWEN_COMPACT=os.getenv("VOICE_QWEN_COMPACT", "0"),
         VOICE_V11_ENDPOINT=os.getenv("VOICE_V11_ENDPOINT", "0"),
@@ -66,6 +79,8 @@ def main():
     if os.getenv("VOICE_DIRECT_DIR"):
         env["VOICE_DIRECT_DIR"] = os.environ["VOICE_DIRECT_DIR"]
         env["VOICE_DIRECT_URL"] = base
+    url = os.getenv("VOICE_LLM_URL", base)
+    model = dialogue_model(url)
     with subprocess.Popen(
         [sys.executable, "-m", "engine.inference"], env=env
     ) as worker:
@@ -79,7 +94,13 @@ def main():
                     with build_opener(ProxyHandler({})).open(
                         base + "/health", timeout=1
                     ) as r:
-                        assert all(json.load(r)["loaded"].values())
+                        health = json.load(r)
+                        if not all(health["loaded"].values()):
+                            raise SystemExit("Chargement incomplet du moteur vocal")
+                        try:
+                            check_dialogue(health)
+                        except ValueError as exc:
+                            raise SystemExit(str(exc)) from exc
                     break
                 except OSError:
                     time.sleep(0.5)
@@ -95,8 +116,8 @@ def main():
                 VOICE_PC_AUDIO=os.getenv("VOICE_PC_AUDIO", "0"),
                 VOICE_REQUIRE_SCOPE="1",
                 VOICE_KOKORO_URL=base,
-                VOICE_LLM_URL=os.getenv("VOICE_LLM_URL", base),
-                VOICE_MODEL=os.getenv("VOICE_MODEL", "qwen3:0.6b"),
+                VOICE_LLM_URL=url,
+                VOICE_MODEL=model,
                 VOICE_KOKORO_LANGS="fr,en,zh",
                 VOICE_KOKORO_MIX="1",
                 VOICE_FR_NACRE="1",

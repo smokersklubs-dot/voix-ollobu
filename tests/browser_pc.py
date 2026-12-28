@@ -15,6 +15,7 @@ from unittest.mock import patch
 from aiohttp import web
 from playwright.async_api import async_playwright
 
+from engine.qwen_profiles import PROFILES, selected
 from engine.server import app_for
 from scripts import pc_agent
 from scripts.acceptance import launch
@@ -168,6 +169,12 @@ def verify(rows, counts, backend, clips):
         ):
             raise RuntimeError(f"Turn {i}, route {route}, source {row.get('source')}")
         pc = route == "answer"
+        if row.get("renderConfirmed") is not True:
+            raise RuntimeError("Missing Web Audio evidence")
+        if not pc and (row.get("llmProfile") != selected() or row.get("llmBackend") != "cpu"):
+            raise RuntimeError("Unexpected fallback profile or device")
+        if pc and row.get("llmProfile"):
+            raise RuntimeError("Ambiguous PC answer provenance")
         if pc and row["answer"] != MARKERS[i]:
             raise RuntimeError(f"Unexpected PC marker on turn {i}")
         if not pc and any(x in row["answer"] for x in MARKERS.values()):
@@ -176,7 +183,7 @@ def verify(rows, counts, backend, clips):
             "turn": i,
             "agent": STATES[i - 1],
             "pcRoute": route,
-            "backend": "test-double" if pc else "Qwen3 0.6B Q8 CPU",
+            "backend": "test-double" if pc else PROFILES[selected()].label + " CPU",
             "question": QUESTIONS[STIMULI[i - 1]],
             "sha256": hashlib.sha256(clip).hexdigest(),
             "recognized": row["recognized"],
@@ -214,7 +221,10 @@ async def run(fixtures):
         with socket.socket() as test:
             test.bind(("127.0.0.1", 0))
             env = local_models(test.getsockname()[1])
-        env.update(VOICE_PC_AGENT="1", VOICE_ORIGINS=url)
+        env.update(
+            VOICE_PC_AGENT="1", VOICE_ORIGINS=url, VOICE_DEVICE="cpu",
+            VOICE_V18_PC_CLAUSE=os.getenv("VOICE_V18_PC_CLAUSE", "0"),
+        )
         stack.enter_context(patch.dict(os.environ, env, clear=True))
         launch(stack, "engine.inference", env, env["VOICE_STT_URL"] + "/health")
         runner = web.AppRunner(app_for({"bench": key}, ":memory:"), access_log=None)
@@ -233,6 +243,8 @@ async def run(fixtures):
                     page = await browser.new_page()
                     report = verify(*await replay(page, url, key, clips), clips)
                     report["browser"] = browser.version
+                    report["raceToClause"] = env["VOICE_V18_PC_CLAUSE"] == "1"
+                    report["serverProfile"] = selected()
                     report["threads"] = {
                         k: env[k]
                         for k in (

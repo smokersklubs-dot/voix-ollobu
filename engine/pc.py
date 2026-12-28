@@ -1,16 +1,18 @@
 """One outbound PC socket per owner. The active ticket scopes text and audio.
 
-A complete PC result competes with the first CPU output before any delivery.
+A complete PC result competes with the first CPU output or a spoken clause.
 The caller can never receive two answers or a splice of two audio sources.
 """
 
 import asyncio
 import hashlib
 import json
+import os
 import re
 import secrets
 import sqlite3
 import time
+from collections import deque
 from contextlib import aclosing, suppress
 from dataclasses import dataclass, field
 
@@ -149,6 +151,52 @@ class Peer:
         self.settle()
 
 
+class _ClauseProbe:
+    """Observe the real splitter without changing the stream handed to the caller."""
+
+    MAX_PARTS = 24
+    MAX_CHARS = 256
+
+    def __init__(self, live, question):
+        self.live, self.question = live, question
+        self.parts = deque()
+        self.passthrough = False
+        self.won = False
+
+    async def read(self, stream):
+        from .providers import sentences
+
+        # Stop exactly at the first spoken unit, EOF or either bound. Keep
+        # original tokens (even spaces), never feed reconstructed text back
+        # into the real splitter. One oversized SSE item passes through as-is.
+        extra = None
+        remaining = self.MAX_CHARS
+
+        async def observe():
+            nonlocal extra, remaining
+            async for part in stream:
+                if self.passthrough or len(part) > remaining:
+                    extra = part
+                    return
+                self.parts.append(part)
+                remaining -= len(part)
+                yield part
+                if not remaining or len(self.parts) == self.MAX_PARTS:
+                    return
+
+        async with (
+            aclosing(observe()) as tokens,
+            aclosing(
+                sentences(tokens, live=self.live, question=self.question)
+            ) as clauses,
+        ):
+            clause = await anext(clauses, None)
+        at_limit = not remaining or len(self.parts) == self.MAX_PARTS
+        if not (clause or extra or self.passthrough or at_limit):
+            raise RuntimeError("Réponse locale vide")
+        return extra
+
+
 class Binding:
     """A ticket authorizes a particular pairing, never a future replacement."""
 
@@ -157,6 +205,7 @@ class Binding:
         self.reason = "offline"
         self.model = None
         self.audio = audio and pool.enable_audio
+        self.clause = os.getenv("VOICE_V18_PC_CLAUSE") == "1"
 
     def note(self, reason, kind, trace):
         if kind == "generate":
@@ -169,12 +218,14 @@ class Binding:
     def counter(kind, name):
         return "pc_" + ("" if kind == "generate" else kind + "_") + name
 
-    def route(self, messages, draft, cpu):
+    def route(self, messages, draft, cpu, *, live=False, question=None):
         return self.dispatch(
-            {"type": "generate", "messages": messages, "draft": draft}, cpu
+            {"type": "generate", "messages": messages, "draft": draft},
+            cpu,
+            probe=_ClauseProbe(live, question) if self.clause else None,
         )
 
-    async def dispatch(self, job, cpu, trace=None):
+    async def dispatch(self, job, cpu, trace=None, *, probe=None):
         kind = job["type"]
         peer = self.pool.peers.get(self.account)
         if kind != "generate" and not self.audio:
@@ -184,7 +235,7 @@ class Binding:
         elif peer.work or peer.cooldown.get(kind, 0) > time.monotonic():
             self.note("busy", kind, trace)
         else:
-            async with aclosing(self.race(peer, job, cpu, trace)) as stream:
+            async with aclosing(self.race(peer, job, cpu, trace, probe)) as stream:
                 async for part in stream:
                     yield part
             return
@@ -192,7 +243,7 @@ class Binding:
             async for part in stream:
                 yield part
 
-    async def race(self, peer, job, cpu, trace):
+    async def race(self, peer, job, cpu, trace, probe=None):
         kind = job["type"]
         hedge = HEDGE if kind == "generate" else AUDIO_HEDGE
         budget = DEADLINE if kind == "generate" else AUDIO_DEADLINE[kind]
@@ -212,6 +263,10 @@ class Binding:
         stream = None
 
         async def first_word():
+            if probe is not None:
+                extra = await probe.read(stream)
+                probe.won = not response.done() and loop.time() <= deadline
+                return extra
             async for word in stream:
                 if kind != "generate" or word.strip():
                     return word
@@ -219,17 +274,23 @@ class Binding:
 
         try:
             self.pool.state.counts[self.account][self.counter(kind, "requests")] += 1
+            if probe is not None:
+                # The CPU starts immediately, even while the job is in flight.
+                stream = cpu()
+                first = asyncio.create_task(first_word())
             try:
                 async with asyncio.timeout(hedge):
                     await peer.ws.send_json({**job, "id": ident})
             except (TimeoutError, ConnectionError, RuntimeError):
                 peer.drop()
-            await asyncio.wait(
-                [response], timeout=max(0, started + hedge - loop.time())
-            )
+            if probe is None:
+                await asyncio.wait(
+                    [response], timeout=max(0, started + hedge - loop.time())
+                )
             if not response.done():
-                stream = cpu()
-                first = asyncio.create_task(first_word())
+                if first is None:
+                    stream = cpu()
+                    first = asyncio.create_task(first_word())
                 await asyncio.wait(
                     [response, first],
                     timeout=max(0, deadline - loop.time()),
@@ -247,6 +308,7 @@ class Binding:
             if (
                 response.done()
                 and response.result() is not None
+                and not (probe and probe.won)
                 and peer.available(kind)
                 and self.pool.peers.get(self.account) is peer
                 and loop.time() <= deadline
@@ -258,10 +320,15 @@ class Binding:
                 peer.work = None
                 yield response.result()
                 return
-            if response.done():
+            if probe is not None:
+                probe.passthrough = True
+            if probe and probe.won:
+                note("cpu_first")
+            elif response.done():
                 note("unavailable")
             elif (
-                first
+                probe is None
+                and first
                 and first.done()
                 and not first.cancelled()
                 and not first.exception()
@@ -271,7 +338,18 @@ class Binding:
                 peer.cooldown[kind] = loop.time() + 3
                 note("timeout")
             await self.release(peer, ident, response)
-            if first:
+            if probe is not None:
+                # A failed PC or expired deadline must flush the backlog
+                # even if the decoder is suspended waiting for its next token.
+                if first.done() and first.exception():
+                    # Neither decoder succeeded. Never expose a failed prefix.
+                    raise first.exception()
+                while probe.parts:
+                    yield probe.parts.popleft()
+                extra = await first
+                if extra is not None:
+                    yield extra
+            elif first:
                 yield await first
             if stream is None:
                 stream = cpu()

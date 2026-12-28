@@ -210,6 +210,13 @@ class PcPool(unittest.IsolatedAsyncioTestCase):
         await self.ticket(status=403, pcId=stale["pcId"])
         self.assertEqual(await self.api("GET", "pc"), {"paired": False})
 
+    async def test_pc_available_for_configured_local_profiles(self):
+        for profile in ("qwen3:1.7b", "qwen3:4b-instruct"):
+            with patch.dict(os.environ, VOICE_MODEL=profile, VOICE_QWEN_PROFILE=profile):
+                await self.restart()
+                await self.api("GET", "pc")
+                self.assertEqual(self.pool.state.providers.model, profile)
+
     async def test_no_pc_for_host_or_custom_model(self):
         link = await self.pair()
         await self.restart(host=SimpleNamespace(allows=lambda *_: True))

@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from aiohttp import web
 
+from engine.qwen_profiles import check_dialogue
 from engine.server import ROOT, app_for
 
 COOKIE = "__Host-ollobu-lab"
@@ -72,6 +73,8 @@ def configure(origin):
             "VOICE_V11_ENDPOINT",
             "VOICE_V17_DRAFT",
             "VOICE_V17_PICO",
+            "VOICE_QWEN_PROFILE",
+            "VOICE_DEVICE",
             "VOICE_QWEN_MMAP",
             "VOICE_QWEN_COMPACT",
             "VOICE_WARM_PREFIXES",
@@ -330,9 +333,14 @@ def check_worker(parser):
             response = worker.getresponse()
             if response.status != 200:
                 raise ValueError()
-            flags = json.loads(response.read(8192))["loaded"]
+            health = json.loads(response.read(8192))
+            flags = health["loaded"]
             if not all(flags[field] for field in ("tts", "stt", "llm")):
                 raise ValueError()
+            try:
+                check_dialogue(health)
+            except ValueError as exc:
+                parser.error(str(exc))
     except (OSError, ValueError, TypeError, KeyError, HTTPException):
         parser.error(
             "Démarrer les modèles locaux sur 127.0.0.1, port 8766 ou ajouter --start-models."

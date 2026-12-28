@@ -65,6 +65,65 @@ class Atelier(unittest.TestCase):
     def write_index(self, index):
         (self.clips / "index.json").write_text(json.dumps(index), encoding="utf-8")
 
+    def test_optional_quality_requires_three_models_and_one_reference(self):
+        bench = self.root / "docs/v18"
+        bench.mkdir()
+        medium, large = bench / "bilan-medium.json", bench / "bilan-large.json"
+
+        def pack():
+            return json.loads(atelier.bundle(self.clips, self.bench))
+
+        def record(key):
+            return {
+                "modelId": key, "backend": "cpu", "fallback": "cuda_unavailable",
+                "verdicts": ["confidentiel"],
+                "all": {
+                    "attempts": 16, "confirmed": 16, "correct": 11,
+                    "below800": 5, "usefulBelow800": 3, "pendingReview": 0,
+                    "p50Ms": 842.5, "p95Ms": 1280, "answer": "confidentiel",
+                },
+            }
+
+        def score(key):
+            return {
+                "physical": False, "semanticsVerified": False,
+                "reference": record("qwen3:0.6b"), "candidate": record(key),
+            }
+
+        self.assertNotIn("quality", pack())
+        medium.write_text(json.dumps(score("qwen3:1.7b")))
+        self.assertNotIn("quality", pack())
+        data = score("qwen3:4b-instruct")
+        data["candidate"].update(backend="cuda", fallback=None)
+        data["candidate"]["all"].update(correct=12, usefulBelow800=5)
+        large.write_text(json.dumps(data))
+        view = pack()["quality"]
+        self.assertNotIn("confidentiel", json.dumps(view))
+        self.assertEqual(len(view), 3)
+        self.assertEqual(view[0]["p50Ms"], 842.5)
+        self.assertEqual(view[1]["fallback"], "cuda_unavailable")
+        self.assertEqual(view[2]["backend"], "cuda")
+        self.assertEqual(view[2]["usefulBelow800"], 5)
+        for side, field, value in [
+            ("reference", "correct", 10), ("candidate", "attempts", 9),
+            ("candidate", "confirmed", 10), ("candidate", "p50Ms", "texte"),
+            ("candidate", "p95Ms", 700), ("candidate", "usefulBelow800", 6),
+            ("candidate", "correct", True), ("candidate", "pendingReview", 10),
+        ]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                bad = score("qwen3:4b-instruct")
+                bad[side]["all"][field] = value
+                large.write_text(json.dumps(bad))
+                pack()
+        for key, value in (
+            ("modelId", "qwen3:1.7b"), ("backend", "cuda"), ("fallback", "privé"),
+        ):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                bad = score("qwen3:4b-instruct")
+                bad["candidate"][key] = value
+                large.write_text(json.dumps(bad))
+                pack()
+
     def test_optional_dialogue_only_embeds_numeric_qwen_aggregates(self):
         from scripts.score_v17 import compare
 

@@ -1,0 +1,33 @@
+{
+  "80bb87bd61a589ac211ac727b051744a80372505c5888aff79f2e7d68a0273da": {
+    "turns": [
+      "reference:2"
+    ],
+    "verdict": "wrong"
+  },
+  "31ec310e32db2f2f4e788b5b50c6f20f9144950de3fa221bcbb29cc97b464aba": {
+    "turns": [
+      "reference:9",
+      "candidate:9"
+    ],
+    "verdict": "correct"
+  },
+  "8ccfbb0e23c94cfaa3a2846bf57c08d136ff76f22beef30f7677d35f20c4bd3b": {
+    "turns": [
+      "candidate:1"
+    ],
+    "verdict": "wrong"
+  },
+  "1fc9500c2c0cd8621a8a30e6fa12394c3ae00c0ca1e8ff1b7200dca0dd886fa3": {
+    "turns": [
+      "candidate:2"
+    ],
+    "verdict": "correct"
+  },
+  "e58dc13a8fd76041617d040b33342ca760d9b191c30dc5ce25b1d0a4c9c3cfbe": {
+    "turns": [
+      "candidate:3"
+    ],
+    "verdict": "wrong"
+  }
+}

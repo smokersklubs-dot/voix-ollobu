@@ -32,6 +32,10 @@
       <div class="tools"><span id="edition"><i data-icon="laptop"></i><span id="editionLabel">Mode local</span></span><button class="square" title="Guide d’utilisation" aria-label="Guide d’utilisation" data-help><i data-icon="help"></i></button></div>
     </header>
     <section id="home" class="view">
+      <button id="modelsLink" data-nav="metrics" hidden>
+        <i data-icon="chart"></i>Comparer les 3 modèles Qwen
+        <span>V18</span><i data-icon="right"></i>
+      </button>
       <div class="grid">
         <article class="player">
           <div class="playerHead">
@@ -107,6 +111,21 @@
       </article>
     </section>
     <section id="metrics" class="view" hidden>
+      <article id="quality" class="panel block" aria-labelledby="qualityTitle" hidden>
+        <div class="line"><h2 id="qualityTitle">Réponses utiles sous 800 ms</h2><span class="badge">V18 · Objectif 95 %</span></div>
+        <label id="seriesLabel" hidden>Essai en français
+          <select id="series">
+            <option value="all">Tous les essais · 41 tours</option>
+            <option value="first">Premier passage · 16 tours</option>
+            <option value="repeat">Ordre inversé · 16 tours</option>
+            <option value="extra">Questions complémentaires · 9 tours</option>
+          </select>
+        </label>
+        <p class="muted" id="seriesInfo"></p>
+        <div id="qualityGrid" aria-live="polite"></div>
+        <p class="muted">Une réponse compte si elle est complète, juste et informative dès le premier segment, avec un premier son rendu en moins de 800 ms. Le total inclut les outils locaux, les demandes de précision et les échecs. La ligne « Qwen seul » exclut les outils et les demandes de précision du moteur.</p>
+        <p class="muted">Délais de la fin de parole au premier son rendu dans Chromium. Sur 16 rendus ou moins, le P95 correspond au délai le plus long. Voix synthétiques et évaluation du texte par règles et par IA, sans validation humaine ni téléphone physique.</p>
+      </article>
       <article id="dialogue" class="panel block" hidden>
         <div class="line"><h2 id="dialogueTitle">Conversation libre · Qwen</h2><span class="badge">V17 · CPU</span></div>
         <p class="muted">De la fin de parole au premier son rendu dans Chromium. Deux passages de la même série en français, avec les mêmes voix. Seuls les tours attribués à Qwen figurent ici.</p>
@@ -140,7 +159,7 @@
     <section id="plan" class="view" hidden>
       <p class="lede">Sépare les résultats du banc de tes propres essais. Un test marqué ici reste une observation personnelle.</p>
       <article class="panel block">
-        <h2>État du moteur V16</h2>
+        <h2>État du moteur</h2>
         <div id="milestones"></div>
       </article>
       <article class="panel block">

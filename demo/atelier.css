@@ -148,6 +148,21 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;margin:
 th,td{font-variant-numeric:tabular-nums;padding:13px 14px;border-bottom:1px solid var(--rule)}
 th{color:#637087;font-size:13px;background:#f7f8fb}
 #dialogue table{white-space:normal}
+#modelsLink{width:100%;margin-bottom:18px;padding:12px 16px;border-radius:13px;font-size:14px;color:#4038a2;background:var(--tint);text-align:left}
+#modelsLink:hover{background:#e5e3fc}
+#modelsLink span{margin-left:auto;font-size:12px}
+#qualityGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}
+.qualityCard{background:#f8f9fc;padding:17px;border-radius:15px;font-variant-numeric:tabular-nums}
+.qualityCard h3{margin:0;font-size:16px;letter-spacing:-.02em}
+.qualityCard small,.qualityCard .line span,.qualityCard dt{color:var(--muted);font-size:13px}
+.qualityCard .line{margin:9px 0 7px}
+.qualityCard strong{font-size:26px;letter-spacing:-.04em;color:#4038a2}
+.qualityBar{height:8px;position:relative;background:#e4e6f4;border-radius:4px}
+.qualityBar div{height:100%;background:var(--indigo);border-radius:inherit}
+.qualityBar:after{content:"";position:absolute;left:95%;top:-3px;bottom:-3px;border-left:2px solid var(--ink)}
+.qualityCard dl{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px;margin:15px 0 0}
+.qualityCard dd{text-align:right;font-size:14px;font-weight:600;margin:0}
+.qualityCard small{display:block}
 #dialogue :is(th,td){padding:9px 10px}
 #dialogue tr>:not(:first-child){text-align:right;width:26%;white-space:nowrap}
 #dialogue tbody th{background:none;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
@@ -165,6 +180,7 @@ dialog::backdrop{background:#10183161;backdrop-filter:blur(4px)}
 #error{color:#822937;background:#fff2f2;padding:14px;border-radius:12px;margin-top:15px}
 @media(min-width:1450px){.grid{gap:27px}.player{min-height:460px}.panel{padding:29px 30px}.voice{padding:12px 14px}}
 @media(max-width:1110px){
+  #qualityGrid{gap:9px}.qualityCard{padding:12px}
   body{grid-template-columns:190px minmax(0,1fr)}.rail{padding-inline:10px}
   .rail button{font-size:13px;padding-inline:12px;gap:9px}.brand{font-size:23px}
   .panel{padding:21px}.grid{gap:16px;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr)}
@@ -180,6 +196,10 @@ dialog::backdrop{background:#10183161;backdrop-filter:blur(4px)}
   main{padding-inline:20px}.block{padding:20px}
 }
 @media(max-width:760px){
+  #qualityGrid{grid-template-columns:100%;margin:14px 0}
+  .qualityCard{padding:14px 16px}
+  .qualityCard .line{margin:4px 0}.qualityCard dl{margin-top:9px}
+  #modelsLink{font-size:13px;padding:12px;gap:6px;margin-bottom:15px}
   .rail{position:fixed;top:auto;bottom:0;left:0;right:0;justify-content:space-around;overflow:visible;padding:7px 3px calc(7px + env(safe-area-inset-bottom));border-bottom:0;border-top:1px solid #dde0e9;gap:1px}
   .brand{display:none}.miniBrand{display:block;color:#697187;font-size:12px;margin-bottom:4px;font-weight:570}
   nav{display:contents}.short{display:inline}.long{display:none}.rail button{width:19%;gap:4px;padding:8px 1px 5px;font-size:12px;white-space:normal;letter-spacing:-.025em}

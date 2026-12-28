@@ -1,5 +1,18 @@
 import {callDistribution} from '../sdk/device-check.mjs';
 
+export function dialogueLabel(e) {
+  if (e.pcRoute === 'answer') return 'Dialogue sur le PC · Ollama' + (e.pcModel ? ' · ' + e.pcModel : '');
+  const models = {'qwen3:0.6b':'Qwen3 0,6B','qwen3:1.7b':'Qwen3 1,7B','qwen3:4b-instruct':'Qwen3 4B Instruct'};
+  if (!Object.hasOwn(models,e.llmProfile) || !['cpu','cuda'].includes(e.llmBackend)) return '';
+  const fallback = {
+    cuda_unavailable:'CUDA indisponible', cuda_load:'échec de chargement CUDA',
+    cuda_unverified:'chargement CUDA non confirmé'
+  };
+  if (e.llmFallback && (e.llmBackend !== 'cpu' || !Object.hasOwn(fallback,e.llmFallback))) return '';
+  const device = e.llmBackend === 'cuda' ? 'GPU CUDA' : 'CPU';
+  return models[e.llmProfile] + ' · Serveur ' + device + (e.llmFallback ? ' · Repli, ' + fallback[e.llmFallback] : '');
+}
+
 // The page holds the invitation in memory only. Consent is consumed by one call.
 export function mountPC($, canAccess) {
   let samples, turn, target;
@@ -103,9 +116,9 @@ export function mountPC($, canAccess) {
   $('pcPair').onclick = () => request('POST','/pair');
   $('pcForget').onclick = () => request('DELETE');
   const routes = {
-    answer:'Réponse du PC', offline:'CPU du VPS · PC hors ligne',
-    busy:'CPU du VPS · PC occupé ou en pause', unavailable:'CPU du VPS · PC indisponible',
-    cpu_first:'CPU du VPS · premier texte reçu plus tôt', timeout:'CPU du VPS · délai du PC dépassé'
+    answer:'Réponse du PC', offline:'VPS · PC hors ligne',
+    busy:'VPS · PC occupé ou en pause', unavailable:'VPS · PC indisponible',
+    cpu_first:'VPS · texte disponible en premier', timeout:'VPS · délai du PC dépassé'
   };
   return {
     reset,

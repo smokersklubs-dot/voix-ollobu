@@ -156,6 +156,70 @@ def _dialogue(path):
     return result
 
 
+def _quality_model(data, model_id, size=16):
+    """Keep only the display metrics and known device labels."""
+    try:
+        backend, fallback = data["backend"], data["fallback"]
+        row = data["all"]
+        counts = {k: row[k] for k in (
+            "attempts", "confirmed", "below800", "correct", "usefulBelow800",
+            "pendingReview",
+        )}
+        median, p95 = row["p50Ms"], row["p95Ms"]
+        done = counts["confirmed"]
+        if (
+            data["modelId"] != model_id
+            or backend not in ("cpu", "cuda")
+            or (fallback is not None and (
+                backend != "cpu"
+                or fallback not in ("cuda_unavailable", "cuda_load", "cuda_unverified")
+            ))
+            or any(type(n) is not int or n < 0 for n in counts.values())
+            or counts["attempts"] != size
+            or not counts["usefulBelow800"] <= counts["below800"] <= done <= size
+            or not counts["usefulBelow800"] <= counts["correct"] <= done - counts["pendingReview"]
+            or (not done and (median is not None or p95 is not None))
+            or (done and (
+                type(median) not in (int, float) or type(p95) not in (int, float)
+                or not 0 < median <= p95 <= 300000
+            ))
+        ):
+            raise ValueError("Mesures Qwen V18 incohérentes")
+    except (KeyError, TypeError) as exc:
+        raise ValueError("Bilan Qwen V18 incomplet") from exc
+    subset = {}
+    if "llm" in data:
+        llm = data["llm"]
+        n, useful = llm["attempts"], llm["usefulBelow800"]
+        if (type(n) is not int or type(useful) is not int
+                or not 0 <= useful <= n <= size or useful > counts["usefulBelow800"]):
+            raise ValueError("Sous-ensemble Qwen incohérent")
+        subset = {"llmCount": n, "llmUseful": useful}
+    return {
+        **subset, "modelId": model_id, "backend": backend, "fallback": fallback,
+        **counts, "p50Ms": median, "p95Ms": p95,
+    }
+
+
+def _quality(medium, large, size=16):
+    models = []
+    for path, model_id in ((medium, "qwen3:1.7b"), (large, "qwen3:4b-instruct")):
+        data = json.loads(_read(path, 65536).decode("utf-8"), object_pairs_hook=_unique)
+        if (
+            not isinstance(data, dict)
+            or data.get("physical") is not False
+            or data.get("semanticsVerified") is not False
+        ):
+            raise ValueError("Bilan logiciel V18 attendu")
+        base = _quality_model(data.get("reference"), "qwen3:0.6b", size)
+        if not models:
+            models.append(base)
+        elif models[0] != base:
+            raise ValueError("Références V18 différentes")
+        models.append(_quality_model(data.get("candidate"), model_id, size))
+    return models
+
+
 def bundle(directory: Path, bench: Path) -> str:
     """Return bounded JSON safe inside the studio's application/json script."""
     index = json.loads(
@@ -178,6 +242,24 @@ def bundle(directory: Path, bench: Path) -> str:
     dialogue = bench.parent.parent / "v17/bilan.json"
     if dialogue.exists():
         dataset["dialogue"] = _dialogue(dialogue)
+    v18 = bench.parent.parent / "v18"
+    medium, large = v18 / "bilan-medium.json", v18 / "bilan-large.json"
+    if medium.exists() and large.exists():
+        dataset["quality"] = _quality(medium, large)
+        campaign = v18 / "campagne.json"
+        if campaign.exists():
+            data = json.loads(_read(campaign, 65536).decode("utf-8"), object_pairs_hook=_unique)
+            if (not isinstance(data, dict) or data.get("physical") is not False
+                    or data.get("semanticsVerified") is not False or not isinstance(data.get("models"), list)):
+                raise ValueError("Campagne V18 invalide")
+            dataset["series"] = {"all": [
+                _quality_model(entry, row["modelId"], 41)
+                for entry, row in zip(data["models"], dataset["quality"], strict=True)
+            ]}
+            for part, size in (("repeat", 16), ("extra", 9)):
+                dataset["series"][part] = _quality(
+                    v18 / f"bilan-medium-{part}.json", v18 / f"bilan-large-{part}.json", size
+                )
     payload = json.dumps(dataset, separators=(",", ":"), allow_nan=False)
     return (
         payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")

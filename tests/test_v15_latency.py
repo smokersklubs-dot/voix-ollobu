@@ -60,6 +60,7 @@ class CompactPrompt(unittest.IsolatedAsyncioTestCase):
         os.environ.update(
             VOICE_LOW_LATENCY="1", VOICE_QWEN_COMPACT="1", VOICE_QWEN_MMAP="0"
         )
+        self.enterContext(patch("engine.qwen_profiles.Profile.checked", return_value="fake.gguf"))
         self.enterContext(
             patch.dict(sys.modules, {"llama_cpp": SimpleNamespace(Llama=Model)})
         )

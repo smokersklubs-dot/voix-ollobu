@@ -1,4 +1,10 @@
-# Voix Ollobu · V17 en qualification
+# Voix Ollobu · V18 en qualification
+
+[Comparer les trois profils](docs/v18/qualification.md) · [Ouvrir l’Atelier](docs/v16/atelier.md) · [Calcul GPU](docs/v18/gpu.md) · [Relais PC et serveur](docs/v18/agent.md) · [Mesures cumulées](docs/v18/campagne.json)
+
+**95 % de réponses utiles sous 800 ms reste l’objectif.** Sur 123 tours avec entrée vocale synthétique et rendu Chromium, le meilleur résultat CPU est de 16/41, soit 39 %. Les profils Qwen3 1,7B et 4B Instruct sont facultatifs. Le 0,6B reste le modèle initial. Le repli CPU est vérifié sur ce banc. La RTX 4060, le VPS distant et les téléphones physiques restent à tester.
+
+## V17 en qualification
 
 [Mesures avant et après](docs/v17/latence.md) · [Ouvrir l’Atelier](docs/v16/atelier.md) · [Bilan des deux passages](docs/v17/bilan.json)
 

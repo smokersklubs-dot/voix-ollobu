@@ -7,11 +7,12 @@ import tempfile
 from urllib.request import urlopen
 from urllib.parse import urlparse
 
+from engine.qwen_profiles import PROFILES, selected
+
 WHISPER = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/"
 KOKORO = (
     "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 )
-QWEN = "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/"
 FILES = {
     "ggml-small-q5_1.bin": (
         "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/",
@@ -38,21 +39,23 @@ FILES = {
         28214398,
         "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
     ),
-    "Qwen3-0.6B-Q8_0.gguf": (
-        QWEN,
-        639446688,
-        "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
-    ),
+    **{
+        spec.filename: (spec.url, spec.size, spec.digest)
+        for spec in PROFILES.values()
+    },
 }
 
 
 def fetch(directory, name, check):
     base, size, digest = FILES[name]
+    url = base if name.endswith(".gguf") else base + name
     target = directory / name
+    if target.is_symlink():
+        raise RuntimeError(f"Lien de modèle interdit pour {name}")
     if not target.exists() and not check:
         with tempfile.TemporaryDirectory(dir=directory) as tmp:
             part = Path(tmp) / name
-            with urlopen(base + name, timeout=180) as src, part.open("xb") as f:
+            with urlopen(url, timeout=180) as src, part.open("xb") as f:
                 if urlparse(src.url).scheme != "https":
                     raise RuntimeError("HTTPS required")
                 while chunk := src.read(1024 * 1024):
@@ -82,7 +85,9 @@ if __name__ == "__main__":
     args.add_argument(
         "--base-only", action="store_true", help="Omit the French small decoder"
     )
-    args.add_argument("--no-llm", action="store_true")
+    choice = args.add_mutually_exclusive_group()
+    choice.add_argument("--no-llm", action="store_true")
+    choice.add_argument("--profile", choices=tuple(PROFILES), default=selected())
     args.add_argument("--dir", default="models", type=Path)
     opts = args.parse_args()
     opts.dir.mkdir(exist_ok=True, parents=True)
@@ -91,6 +96,6 @@ if __name__ == "__main__":
             continue
         if name.endswith("tiny.bin") and not opts.benchmark:
             continue
-        if name.endswith("gguf") and opts.no_llm:
+        if name.endswith(".gguf") and (opts.no_llm or name != PROFILES[opts.profile].filename):
             continue
         fetch(opts.dir, name, opts.check)

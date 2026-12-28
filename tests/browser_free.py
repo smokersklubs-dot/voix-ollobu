@@ -17,7 +17,8 @@ from playwright.async_api import Error as BrowserError
 from playwright.async_api import async_playwright
 
 from engine.server import app_for
-from scripts.acceptance import launch
+from engine.qwen_profiles import PROFILES, selected
+from scripts.acceptance import launch, request
 from tests.browser_status import SCENARIO
 
 QUESTIONS = (
@@ -117,6 +118,8 @@ def local_models(port):
         VOICE_KOKORO_URL=worker,
         VOICE_KOKORO_LANGS="fr",
         VOICE_QWEN="1",
+        VOICE_QWEN_PROFILE=selected(),
+        VOICE_DEVICE=os.getenv("VOICE_DEVICE", "cpu"),
         VOICE_LLM_URL=worker,
         MODEL_DIR="models",
     )
@@ -136,6 +139,10 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
         env["VOICE_ORIGINS"] = url
         stack.enter_context(patch.dict(os.environ, env, clear=True))
         launch(stack, "engine.inference", env, worker + "/health")
+        profile = PROFILES[env["VOICE_QWEN_PROFILE"]]
+        device = json.loads(request(worker + "/health"))["dialogue"]
+        if device["profile"] != selected() or device["sha256"] != profile.digest:
+            raise RuntimeError("Profil de dialogue non vérifié")
         runner = web.AppRunner(app_for({"bench": key}, ":memory:"), access_log=None)
         await runner.setup()
         await web.SockSite(runner, sock).start()
@@ -176,6 +183,17 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
                         for i, sample, row in zip(
                             indices, samples, results, strict=True
                         ):
+                            if row.get("source") == "llm" and not row.get("failed"):
+                                if any(
+                                    row.get(field) != device[key]
+                                    for field, key in (
+                                        ("llmProfile", "profile"),
+                                        ("llmBackend", "backend"),
+                                        ("llmFallback", "fallback"),
+                                    )
+                                ):
+                                    row["failed"] = True
+                                    print("Dialogue différent de celui annoncé", flush=True)
                             row.update(
                                 question=(questions + follow_up)[i],
                                 sha256=hashlib.sha256(sample).hexdigest(),
@@ -191,7 +209,8 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
             await runner.cleanup()
         data = {
             "browser": browser.version,
-            "model": "Qwen3 0.6B Q8",
+            "model": profile.label,
+            "backend": device,
             "localTools": env["VOICE_LOCAL_TOOLS"] == "1"
             and env["VOICE_LOW_LATENCY"] == "1",
             "quickFacts": env["VOICE_QUICK_FACTS"] == "1",

@@ -506,6 +506,7 @@ def create():
             {
                 "status": "up",
                 "requested": policy(),
+                "dialogue": getattr(m, "llm_status", None),
                 "loaded": {
                     "stt": m.asr is not None,
                     "frFinal": m.fr_asr is not None

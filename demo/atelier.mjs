@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
 const portable = document.documentElement.dataset.edition === 'portable';
 const restricted = new URLSearchParams(location.search).get('noMic') === '1';
-const {clips, bench: reference, dialogue} = JSON.parse($('dataset').textContent);
+const {clips, bench: reference, dialogue, quality, series} = JSON.parse($('dataset').textContent);
 const lang = {fr:'Français', en:'Anglais', zh:'Mandarin'};
 const model = clip => clip.provider === 'kitten' ? 'Kitten Pico' : 'Kokoro';
 const fmt = value => value == null ? '—' : Math.round(value).toLocaleString('fr-FR');
@@ -367,6 +367,51 @@ $('testMic').onclick=testMic;
 const referenceReport=readReport(JSON.stringify(reference));
 const delayText = n => n == null ? '—' : n.toLocaleString('fr-FR')+' ms';
 const fraction = (n,total) => total ? n+' / '+total : '—';
+if (quality) {
+  const names = {
+    'qwen3:0.6b':'Qwen3 0,6B',
+    'qwen3:1.7b':'Qwen3 1,7B',
+    'qwen3:4b-instruct':'Qwen3 4B Instruct'
+  };
+  function showScores(rows) {
+    $('qualityGrid').replaceChildren();
+    const total = rows[0].attempts;
+    $('seriesInfo').textContent = (total === 41 ? 'Deux passages de 16 tours et 9 questions complémentaires.' :
+      'Même série pour les trois modèles.')+' Il faut '+Math.ceil(total*.95)+' réponses utiles sur '+total+' sous 800 ms pour atteindre 95 %.';
+    for (const row of rows) {
+      const card = el('section','qualityCard');
+      const device = row.fallback ? 'Repli sur CPU' : row.backend === 'cuda' ? 'GPU · CUDA' : 'CPU';
+      const share = 100 * row.usefulBelow800 / row.attempts;
+      const score = el('div','line');
+      score.append(
+        el('strong','',share.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'),
+        el('span','',fraction(row.usefulBelow800,row.attempts))
+      );
+      const bar = el('div','qualityBar'), fill = el('div');
+      bar.setAttribute('aria-hidden','true');
+      fill.style.width=share+'%';
+      bar.append(fill);
+      const details = el('dl');
+      for (const [label,value] of [
+        ['Réponses justes',fraction(row.correct,row.attempts)],
+        ...(row.llmCount == null ? [] : [['Qwen seul < 800 ms',fraction(row.llmUseful,row.llmCount)]]),
+        ['Médiane',delayText(row.p50Ms)],
+        ['P95',delayText(row.p95Ms)]
+      ]) details.append(el('dt','',label),el('dd','',value));
+      card.append(el('h3','',names[row.modelId]),el('small','',device),score,bar,details);
+      if (row.pendingReview) card.append(el('small','',row.pendingReview+' à évaluer'));
+      if (row.confirmed < row.attempts) card.append(el('small','',fraction(row.confirmed,row.attempts)+' rendus confirmés'));
+      $('qualityGrid').append(card);
+    }
+  }
+  if (series) {
+    $('seriesLabel').hidden=false;
+    $('series').onchange=()=>showScores(series[$('series').value] || quality);
+  }
+  showScores(series?.all || quality);
+  $('quality').hidden=false;
+  $('modelsLink').hidden=false;
+}
 if (dialogue) {
   const rows = [
     ['Rendus confirmés', r => fraction(r.confirmed, r.attempts)],
@@ -489,12 +534,21 @@ const milestones=[
   ['Studio vocal','Appels, interruption, dictée et comparaison de voix testés en logiciel.','Testé',true],
   ['Relais PC / serveur','Déconnexion et reprise validées sur un banc local avec signaux synthétiques.','Testé',true],
   ['Réponse sous 800 ms',dialogue
-    ? 'Qwen sur CPU · '+fraction(dialogue.candidate.below800,dialogue.candidate.attempts)+' sous le seuil. Ouvre Performances pour comparer les délais.'
+    ? 'V17 · Qwen sur CPU · '+fraction(dialogue.candidate.below800,dialogue.candidate.attempts)+' sous le seuil. Ouvre Performances pour comparer les délais.'
     : 'Aucun des quatre appels du banc V16 ne respecte ce délai.','À accélérer'],
   ['NVIDIA et VPS','Mesurer le trajet complet avec une RTX 4060, le réseau client et le serveur.','À mesurer'],
   ['iPhone et Samsung','Micro, sortie physique, Bluetooth et mise en veille sur chaque appareil.','À tester'],
   ['Distribution','Signature Windows, licences des voix et revue de sécurité avant diffusion.','À valider']
 ];
+if (quality) {
+  const totals = series?.all || quality;
+  const best = Math.max(...totals.map(row => row.usefulBelow800));
+  const size = totals[0].attempts;
+  const goal = totals.some(row => row.usefulBelow800 >= size*.95 && row.llmCount > 0 && row.llmUseful >= row.llmCount*.95);
+  milestones.splice(3,0,['95 % de réponses utiles sous 800 ms',
+    'V18 · Meilleur résultat avec outils locaux inclus · '+fraction(best,size),
+    goal ? 'Seuil numérique atteint' : 'À améliorer',goal]);
+}
 for(const [title,desc,state,done] of milestones){
   const line=el('div','milestone'), titleBlock=el('div');
   titleBlock.append(el('b','',title),el('small','',desc));

@@ -1,5 +1,5 @@
 import { readAtelierLink, applyAtelierLink } from './atelier-link.mjs';
-import { mountPC } from './pc.mjs';
+import { dialogueLabel, mountPC } from './pc.mjs';
 import { phoneSession } from './telephone.mjs';
 import { VoiceClient } from '/sdk/voice.mjs';
 import { createCompanionDriver, companionProfiles } from '/sdk/companion-driver.mjs';
@@ -253,7 +253,13 @@ function setMode(next) {
 function engineCaption() {
   $('testEngines').textContent = [...testedEngines].sort().map(([n,name]) => (n === 1 ? 'A' : 'B') + ' · ' + name).join('   /   ');
 }
+function showRoute(e = {}) {
+  const route = $('dialogueRoute');
+  route.textContent = dialogueLabel(e);
+  route.hidden = !route.textContent;
+}
 function resetMetrics(which) {
+  if (!which) showRoute();
   if (which) testedEngines.delete(which); else testedEngines.clear();
   engineCaption();
   for (const row of document.querySelectorAll('tr[data-field]')) {
@@ -489,6 +495,7 @@ function append(text, reply, style, turn, lang) {
   $('empty').hidden = true;
 }
 function close() {
+  showRoute();
   const old = client;
   routeReview?.end();
   if (old) trace.handle({type:'close'});
@@ -562,6 +569,7 @@ function event(e) {
       persona();
       break;
     case 'ready':
+      showRoute();
       ready = true;
       $('export').disabled = false;
       $('review').hidden = false;
@@ -620,12 +628,16 @@ function event(e) {
     case 'playbackResumed':
       state('Reprise de la lecture','Rendu Web Audio');
       break;
-    case 'metrics': metrics(e); break;
+    case 'metrics':
+      if (e.llmProfile || e.pcRoute) showRoute(e);
+      metrics(e);
+      break;
     case 'interrupted':
       listening = false;
       // A local cancellation pauses PCM until a fresh server receipt.
       // fall through
     case 'barge_in':
+      showRoute();
       inSpeech = false;
       lastUtterance = null;
       if (!preview) showCut(e.type === 'barge_in');

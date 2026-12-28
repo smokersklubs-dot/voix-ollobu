@@ -20,7 +20,7 @@ from .dialogue import (
     unfinished,
 )
 from .host import FinalTurn, VoiceHost
-from .providers import Transcript, sentences
+from .providers import LocalPiece, Transcript, sentences
 from .service_intents import consultation
 from .tts import STYLES, synthesize, voices
 
@@ -834,6 +834,8 @@ class Session:
                                         self.times["pcRoute"] = self.pc.reason
                                         if self.pc.reason == "answer":
                                             self.times["pcModel"] = self.pc.model
+                                    if isinstance(token, LocalPiece):
+                                        self.times.update(token.provenance)
                                     self.stamp("firstTokenMs")
                                     if getattr(self.providers, "live_timings", False):
                                         await self.emit("metrics", **self.times)
@@ -927,7 +929,11 @@ class Session:
                     if member == self.host.members[self.account]:
                         self.host.acknowledge(request, answer)
                 self.state.counts[self.account]["drained"] += 1
-                await self.emit("drained", renderConfirmed="renderAckMs" in self.times)
+                await self.emit(
+                    "drained",
+                    renderConfirmed="renderAckMs" in self.times,
+                    **({"complete": complete} if pcm and not self.direct else {}),
+                )
         except Exception as exc:
             if epoch == self.turn and not self.closed:
                 self.commit_heard()

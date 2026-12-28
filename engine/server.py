@@ -18,6 +18,7 @@ from . import pc, world
 from .host import VoiceHost
 from .learning import Conflict, Learning
 from .providers import Providers
+from .qwen_profiles import selected
 from .session import Session, settings
 from .tts import voices
 from .workspace import Workspace
@@ -225,7 +226,7 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
         and host is None
         and isinstance(s.providers, Providers)
         and s.providers.llm == "local"
-        and s.providers.model == pc.MODEL
+        and s.providers.model == selected()
     ):
         pool = pc.Pool(s, path, enable_audio=os.getenv("VOICE_PC_AUDIO") == "1")
         pool.install(app)

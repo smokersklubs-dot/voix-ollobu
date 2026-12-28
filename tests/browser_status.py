@@ -49,11 +49,16 @@ async ({key,voice,clip,clips})=>{
    const elapsed=Math.round(t-end);
    if(type==='vad'&&!e.speaking)result.vadMs=elapsed;
    if(type==='final'){result.sttMs=elapsed;result.recognized=e.text}
-   if(type==='reply'){if(e.source) result.source??=e.source;result.replyMs??=elapsed;result.answer=[result.answer,e.text].filter(Boolean).join(' ')}
+   if(type==='reply'){result.firstClause??=e.text;if(e.source) result.source??=e.source;result.replyMs??=elapsed;result.answer=[result.answer,e.text].filter(Boolean).join(' ')}
    if(type==='signal')result.signalMs??=elapsed;
    if(type==='level'&&e.source==='output'&&e.level>=.015){
      result.onsetMs??=elapsed;
      result.lastActiveMs=elapsed;
+   }
+   if(type==='metrics'&&e.llmProfile) {
+     result.llmProfile=e.llmProfile;
+     result.llmBackend=e.llmBackend;
+     result.llmFallback=e.llmFallback??null;
    }
    if(type==='metrics') for (const k of ['pauseMs','sttWorkMs','sttComputeMs','sttQueueMs','overlapMs','firstTokenMs','replyToAudioMs']) {
      if(Number.isFinite(e[k]))result[k]=e[k];
@@ -62,7 +67,7 @@ async ({key,voice,clip,clips})=>{
     if(!e.renderConfirmed||!result.onsetMs||!result.sttMs) reject(new Error('playback unconfirmed'));
     else {
       clearTimeout(timer);
-      rows.push({...result,drainedMs:elapsed});
+      rows.push({...result,drainedMs:elapsed,renderConfirmed:true,complete:e.complete===true});
       if(rows.length<inputs.length)play();
       else resolve(clips?rows:rows[0]);
     }

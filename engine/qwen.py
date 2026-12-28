@@ -7,7 +7,8 @@ from pathlib import Path
 
 from aiohttp import web
 
-from .device import layers, policy
+from .device import load_llm, policy
+from .qwen_profiles import PROFILES, selected
 from .dialogue import EXPLAIN_FR, instruction, spoken_prefix
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
@@ -128,6 +129,8 @@ def warm_prefix_mode():
 
 
 def routes(app, models):
+    key = selected()
+    profile = PROFILES[key]
     lane = asyncio.Lock()
     reuse_prefix = warm_prefix_mode()
     prefixes = None
@@ -147,8 +150,11 @@ def routes(app, models):
         if models.chat is None:
             import llama_cpp as llama
 
-            models.chat = llama.Llama(
-                model_path=str(BASE / "Qwen3-0.6B-Q8_0.gguf"),
+            models.llm_status = None
+            path = profile.checked(BASE)
+            models.chat, status = load_llm(
+                llama,
+                model_path=str(path),
                 verbose=False,
                 n_threads=THREADS,
                 n_threads_batch=THREADS,
@@ -156,8 +162,8 @@ def routes(app, models):
                 n_ubatch=physical_batch,
                 n_ctx=context,
                 use_mmap=memory_map(),
-                n_gpu_layers=layers(llama),
             )
+            models.llm_status = dict(status, profile=key, sha256=profile.digest)
             if (
                 os.getenv("MODEL_WARMUP") == "1"
                 and os.getenv("VOICE_LOW_LATENCY") == "1"
@@ -194,8 +200,12 @@ def routes(app, models):
 
     async def chat(r):
         body = await r.json()
+        if not isinstance(body, dict):
+            raise web.HTTPBadRequest()
         messages = body["messages"]
-        prompt = prompt_for(messages)
+        if body.get("model", key) != key:
+            raise web.HTTPBadRequest(text="Profil différent du modèle chargé")
+        prompt = prompt_for(messages, instruct=profile.instruct)
         prefix = ""
         if (
             r.path == "/internal/draft"
@@ -218,11 +228,22 @@ def routes(app, models):
                 chunk = await models.run("llm", next, tokens, None)
                 if chunk is None:
                     raise RuntimeError("no response")
+                status = models.llm_status
+                response.headers["X-Ollobu-Profile"] = status["profile"]
+                response.headers["X-Ollobu-Backend"] = status["backend"]
+                if status["fallback"]:
+                    response.headers["X-Ollobu-Fallback"] = status["fallback"]
                 await response.prepare(r)
                 while chunk is not None:
                     if r.transport is None or r.transport.is_closing():
                         return response
-                    text = chunk["choices"][0]["text"]
+                    choice = chunk["choices"][0]
+                    if choice.get("finish_reason") not in (None, "stop"):
+                        # Do not let a token limit look like a fully delivered answer.
+                        # The stream consumer rejects EOF without a [DONE] marker.
+                        await response.write_eof()
+                        return response
+                    text = choice["text"]
                     if prefix and text.strip():
                         text = prefix + " " + text.lstrip()
                         prefix = ""
@@ -251,7 +272,8 @@ def routes(app, models):
                             ),
                         },
                         {"role": "user", "content": "Bonjour."},
-                    ]
+                    ],
+                    instruct=profile.instruct,
                 )
             )
             try:

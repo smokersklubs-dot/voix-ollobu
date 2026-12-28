@@ -1,0 +1,74 @@
+{
+  "f222b91fe779c658b5ab8af3e75ce5664f0d52c85b3d2bc8c9595d79ec4174ed": {
+    "turns": [
+      "reference:4"
+    ],
+    "verdict": "correct"
+  },
+  "5f1b93f8914d631bc21c4a23d516e2c5c659344f7591f789259cddcc027fea69": {
+    "turns": [
+      "reference:5"
+    ],
+    "verdict": "correct"
+  },
+  "5479f935cd7586b312e1fd8d7aca28d9ef0cfe9c0a492a5401670e1a2fa17dcb": {
+    "turns": [
+      "reference:6"
+    ],
+    "verdict": "correct"
+  },
+  "58274644733c956982a062f0b625d2cb87f0cfb3853fcee62de4c86032ba71ab": {
+    "turns": [
+      "reference:8"
+    ],
+    "verdict": "wrong"
+  },
+  "b263655c3118c1925dd075359adc3ba250aeccda3e48e99a058155a881e68a27": {
+    "turns": [
+      "reference:12"
+    ],
+    "verdict": "correct"
+  },
+  "8598d878e6b68d87118d87467e4995fbc264deeaffe22b7d6e9f1a11449a035d": {
+    "turns": [
+      "candidate:4"
+    ],
+    "verdict": "correct"
+  },
+  "58ae03811f0e8a3315addb4ab85ca3ce1f13b699abcca6594689386b398bc3f4": {
+    "turns": [
+      "candidate:5"
+    ],
+    "verdict": "correct"
+  },
+  "7c5c66d5b9c69ef9b668957e286776828c8bfb72d5661219fe489e124f179f12": {
+    "turns": [
+      "candidate:6"
+    ],
+    "verdict": "correct"
+  },
+  "2d10785463da8d3310fdc8bd71e2b99120e43587271d187b50bd515e6bcd3c31": {
+    "turns": [
+      "candidate:8"
+    ],
+    "verdict": "correct"
+  },
+  "5da8142e93e4c73d281b7b2f28ed47815e9a4b6062aba64a8e140509a1f5eed8": {
+    "turns": [
+      "candidate:9"
+    ],
+    "verdict": "wrong"
+  },
+  "6330afd497345992f1b0e71da8fbee01696f2584450d19ad763b56389e6efe59": {
+    "turns": [
+      "candidate:11"
+    ],
+    "verdict": "wrong"
+  },
+  "e141cb1936552f050addc2f5c4f39af8d8ee715efdcb7b86faf477365a9b20b1": {
+    "turns": [
+      "candidate:12"
+    ],
+    "verdict": "wrong"
+  }
+}
