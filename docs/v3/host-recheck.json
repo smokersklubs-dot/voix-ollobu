@@ -1,0 +1,85 @@
+{
+  "question": "Où est ma commande ?",
+  "input": "Kokoro synthetic",
+  "store": "SQLite in-memory",
+  "clients": [
+    {
+      "recognized": "Où est ma commande ?",
+      "answer": "Votre commande est prête.",
+      "samples24k": 33533,
+      "timing": {
+        "pauseMs": 680,
+        "sttOverlapMs": 512.8,
+        "sttWorkMs": 2713.9,
+        "sttMs": 2201.2,
+        "hostMs": 2201.4,
+        "firstReplyMs": 2201.5,
+        "firstAudioMs": 2832.0
+      }
+    },
+    {
+      "recognized": "Où est ma commande ?",
+      "answer": "Votre commande est en route.",
+      "samples24k": 35840,
+      "timing": {
+        "pauseMs": 680,
+        "sttOverlapMs": 513.7,
+        "sttWorkMs": 1775.5,
+        "sttMs": 1261.8,
+        "hostMs": 1269.3,
+        "firstReplyMs": 1272.4,
+        "firstAudioMs": 2241.4
+      }
+    }
+  ],
+  "playback": "simulated credits only",
+  "browser": {
+    "chromium": "158.0.8127.0",
+    "single": [
+      {
+        "recognized": "où est ma commande ?",
+        "answer": "Votre commande est prête.",
+        "played": 9,
+        "fromVadMs": {
+          "final": 709,
+          "reply": 709,
+          "render": 1449,
+          "signal": 1449,
+          "drained": 2840
+        },
+        "lastActiveInputToSignalMs": 2170
+      }
+    ],
+    "pairs": [
+      [
+        {
+          "recognized": "où est ma commande ?",
+          "answer": "Votre commande est prête.",
+          "played": 9,
+          "fromVadMs": {
+            "final": 2268,
+            "reply": 2268,
+            "render": 2948,
+            "signal": 2948,
+            "drained": 4368
+          },
+          "lastActiveInputToSignalMs": 3651
+        },
+        {
+          "recognized": "Où est ma commande ?",
+          "answer": "Votre commande est en route.",
+          "played": 9,
+          "fromVadMs": {
+            "final": 1384,
+            "reply": 1389,
+            "render": 2206,
+            "signal": 2206,
+            "drained": 3707
+          },
+          "lastActiveInputToSignalMs": 2890
+        }
+      ]
+    ],
+    "playback": "AudioWorklet signal observed, no physical speaker"
+  }
+}

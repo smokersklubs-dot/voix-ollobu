@@ -1,0 +1,211 @@
+{
+  "source": "synthetic 24 kHz to mono PCM16 16 kHz, no human recordings",
+  "protocol": "For each waveform, transcribe in order without, with, without glossary.",
+  "recognition": "small Q5_1 for 1.6–8 s FR finals, base otherwise",
+  "cpuThreads": 2,
+  "english": "Keep 512 frames rather than 256 for 1.6–4 s when hints active.",
+  "match": "Whole terms in FR/EN ignoring case, exact characters in ZH ignoring spaces",
+  "runs": [
+    {
+      "language": "fr",
+      "voice": "ff_amelie",
+      "tests": [
+        {
+          "expected": "Je veux une dorure et un pelliculage mat.",
+          "inputMs": 2450,
+          "computeMsInOrder": [
+            1783.6,
+            1289.6,
+            978.3
+          ],
+          "inputSha256": "06a0779b507c4b880d80ca8a18b557aa2e74402f06dad2f578f54c000bf978bc",
+          "without": "Je fais une dorure et un pelliculage matte.",
+          "with": "Je veus une dorure et un pelliculage mat.",
+          "afterDisabling": "Je fais une dorure et un pelliculage matte.",
+          "sameAfterDisabling": true,
+          "targetTerms": [
+            "dorure",
+            "pelliculage"
+          ],
+          "hitsWithout": 2,
+          "hitsWith": 2
+        },
+        {
+          "expected": "Vérifiez le grammage et le contrecollage du carton.",
+          "inputMs": 2762,
+          "computeMsInOrder": [
+            1282.9,
+            1065.9,
+            1333.5
+          ],
+          "inputSha256": "5a1b2bafbc6ca95857ea59813995a6a5adb35656a1841c9f560be0b096d6dfe3",
+          "without": "Vélifiez le grammage et le contrecollage du carton.",
+          "with": "Vélifiez le grammage et le contrecollage du carton.",
+          "afterDisabling": "Vélifiez le grammage et le contrecollage du carton.",
+          "sameAfterDisabling": true,
+          "targetTerms": [
+            "grammage",
+            "contrecollage"
+          ],
+          "hitsWithout": 2,
+          "hitsWith": 2
+        },
+        {
+          "expected": "Quelle est la capitale de la France ?",
+          "inputMs": 1798,
+          "computeMsInOrder": [
+            972.6,
+            1133.5,
+            849.8
+          ],
+          "inputSha256": "71bd1307908186d69beb97068cd93ce5373284e8d0946b0ef643357a391c6f1d",
+          "without": "Quelle est la capitale de la France ?",
+          "with": "Quel est la capitale de la France ?",
+          "afterDisabling": "Quelle est la capitale de la France ?",
+          "sameAfterDisabling": true,
+          "targetTerms": [],
+          "hitsWithout": 0,
+          "hitsWith": 0
+        }
+      ],
+      "notation": "Validez le BAT en CMJN.",
+      "pronounced": "Validez le bon à tirer en C M J N.",
+      "outputMs": 2603,
+      "outputSha256": "97907d5686be33ed2d8dd0c9527b1fba5692a1fc1737d9b96234da588e13af35"
+    },
+    {
+      "language": "en",
+      "voice": "af_heart",
+      "tests": [
+        {
+          "expected": "Please check foil stamping and film lamination.",
+          "inputMs": 2836,
+          "computeMsInOrder": [
+            780.7,
+            620.6,
+            319.2
+          ],
+          "inputSha256": "2dda1de4b5b13fbe4ea7849ead5225de259d4959ab680bbd387160763b209a82",
+          "without": "Please check foil stamping and film lamination.",
+          "with": "Please check foil stamping and film lamination.",
+          "afterDisabling": "Please check foil stamping and film lamination.",
+          "sameAfterDisabling": true,
+          "targetTerms": [
+            "foil stamping",
+            "film lamination"
+          ],
+          "hitsWithout": 2,
+          "hitsWith": 2
+        },
+        {
+          "expected": "Check paper weight and board mounting.",
+          "inputMs": 2054,
+          "computeMsInOrder": [
+            251.8,
+            597.4,
+            236.7
+          ],
+          "inputSha256": "4c3b42e9351624b885bfe99da45ab726cc5fd3efa65c75b18ff75f5486a06986",
+          "without": "Check paper weight and board mounting.",
+          "with": "Check paper weight and board mounting.",
+          "afterDisabling": "Check paper weight and board mounting.",
+          "sameAfterDisabling": true,
+          "targetTerms": [
+            "paper weight",
+            "board mounting"
+          ],
+          "hitsWithout": 2,
+          "hitsWith": 2
+        },
+        {
+          "expected": "What is the capital of France?",
+          "inputMs": 1637,
+          "computeMsInOrder": [
+            280.3,
+            603.7,
+            279.2
+          ],
+          "inputSha256": "05bfd5ed7ecc30e932c19cd30d5dff7bee3ea62351a0abfc6dcda1c78c0597f8",
+          "without": "What is the capital of France?",
+          "with": "What is the capital of France?",
+          "afterDisabling": "What is the capital of France?",
+          "sameAfterDisabling": true,
+          "targetTerms": [],
+          "hitsWithout": 0,
+          "hitsWith": 0
+        }
+      ],
+      "notation": "Please check the CMYK file.",
+      "pronounced": "Please check the C M Y K file.",
+      "outputMs": 2155,
+      "outputSha256": "d1e427a8d89f0fe282d31f3a9ec0f2ed131b3722fd86a1de513866f40e440622"
+    },
+    {
+      "language": "zh",
+      "voice": "zf_xiaobei",
+      "tests": [
+        {
+          "expected": "这批包装需要烫金和覆膜。",
+          "inputMs": 2648,
+          "computeMsInOrder": [
+            626.0,
+            580.4,
+            543.8
+          ],
+          "inputSha256": "441febdacd1aa70e58b8dd35c0b50c2761311b8e61d1a800692b1e207fd8aa64",
+          "without": "这批包装需要烫筋和覆模。",
+          "with": "这批包装需要烫金和覆膜。",
+          "afterDisabling": "这批包装需要烫筋和覆模。",
+          "sameAfterDisabling": true,
+          "targetTerms": [
+            "烫金",
+            "覆膜"
+          ],
+          "hitsWithout": 0,
+          "hitsWith": 2
+        },
+        {
+          "expected": "请确认克重和裱纸的要求。",
+          "inputMs": 2877,
+          "computeMsInOrder": [
+            851.7,
+            670.2,
+            598.3
+          ],
+          "inputSha256": "ecfe4cfdf72b692e62a8df34b1836d6739644ea93d9653879893ded419ba19ca",
+          "without": "请确认客众和表指的要求。",
+          "with": "请确认克重和裱纸的要求。",
+          "afterDisabling": "请确认客众和表指的要求。",
+          "sameAfterDisabling": true,
+          "targetTerms": [
+            "克重",
+            "裱纸"
+          ],
+          "hitsWithout": 0,
+          "hitsWith": 2
+        },
+        {
+          "expected": "法国的首都是哪里？",
+          "inputMs": 2013,
+          "computeMsInOrder": [
+            557.6,
+            677.4,
+            490.0
+          ],
+          "inputSha256": "6df2e21ee6365502ae8e95eb917253f47f294b8bd96b14474cb955ea7586fa11",
+          "without": "發國的首都是哪裡?",
+          "with": "发国的首都是哪里?",
+          "afterDisabling": "發國的首都是哪裡?",
+          "sameAfterDisabling": true,
+          "targetTerms": [],
+          "hitsWithout": 0,
+          "hitsWith": 0
+        }
+      ],
+      "notation": "请检查CMYK印刷。",
+      "pronounced": "请检查青色、品红色、黄色和黑色印刷。",
+      "outputMs": 4370,
+      "outputSha256": "402251aebb59a38b8470c93d59f34a01909de61be2cc02fc0452002f0710248e"
+    }
+  ]
+}

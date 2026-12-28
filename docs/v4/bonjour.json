@@ -1,0 +1,106 @@
+{
+  "trace": [
+    {
+      "event": "lookupReady",
+      "turn": 1,
+      "ms": 122
+    },
+    {
+      "event": "lastInput",
+      "ms": 2459
+    },
+    {
+      "event": "vad",
+      "ms": 2980,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "final",
+      "ms": 3348,
+      "turn": 1,
+      "text": "Bonjour sur quoi voulez-vous travailler aujourd'hui."
+    },
+    {
+      "event": "rendered",
+      "ms": 4140,
+      "turn": 1,
+      "text": "Bonjour, je peux t’aider à rédiger,"
+    },
+    {
+      "event": "signal",
+      "ms": 4140,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "firstOutputRms015",
+      "ms": 4200,
+      "turn": 1
+    },
+    {
+      "event": "rendered",
+      "ms": 6249,
+      "turn": 1,
+      "text": "expliquer ou organiser ce que tu veux."
+    },
+    {
+      "event": "drained",
+      "ms": 8300,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "deferredNotice",
+      "ms": 8391,
+      "text": "8 timbres français configurés"
+    }
+  ],
+  "metrics": [
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.1,
+      "sttWorkMs": 708.4,
+      "sttMs": 368.3,
+      "sttQueueMs": 0.1,
+      "sttComputeMs": 703.7,
+      "firstTokenMs": 572.3
+    },
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.1,
+      "sttWorkMs": 708.4,
+      "sttMs": 368.3,
+      "sttQueueMs": 0.1,
+      "sttComputeMs": 703.7,
+      "firstTokenMs": 572.3,
+      "firstReplyMs": 901.1,
+      "firstAudioMs": 1149,
+      "replyToAudioMs": 247.9,
+      "renderAckMs": 1161
+    },
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.1,
+      "sttWorkMs": 708.4,
+      "sttMs": 368.3,
+      "sttQueueMs": 0.1,
+      "sttComputeMs": 703.7,
+      "firstTokenMs": 572.3,
+      "firstReplyMs": 901.1,
+      "firstAudioMs": 1149,
+      "replyToAudioMs": 247.9,
+      "renderAckMs": 1161
+    }
+  ],
+  "input": [
+    "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?"
+  ],
+  "caller": "ff_siwis",
+  "agent": "ff_amelie",
+  "chromium": "158.0.8127.0",
+  "sha256": "fc907dfc97cfcc787d2feca7ef1a5ac5ba07093d5ae2e597b148cc1b186ea9d2"
+}
