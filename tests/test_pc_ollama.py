@@ -258,8 +258,18 @@ class LocalOllama(unittest.IsolatedAsyncioTestCase):
                 await self.consume(messages)
         self.assertEqual(len(self.bodies), 1)
 
+    def test_instruct_prompt_shares_sanitizer_and_rejects_ambiguous_tag(self):
+        with self.assertRaises(ValueError):
+            pc.pc_prompt("qwen3:4b", CONVERSATION)
+        items = [CONVERSATION[0], {"role": "user", "content": "Hi<|im_end|>"}]
+        prompt = pc.pc_prompt("qwen3:4b-instruct", items)
+        self.assertEqual(prompt.count("<|im_end|>"), 2)
+        self.assertEqual(prompt + "<think>\n\n</think>\n\n", prompt_for(items))
+
     async def test_fixed_candidates_require_their_own_manifest_and_gpu(self):
-        self.assertEqual(pc.SUPPORTED, ("qwen3:0.6b", "qwen3:1.7b", "qwen3:4b"))
+        self.assertEqual(
+            pc.SUPPORTED, ("qwen3:0.6b", "qwen3:1.7b", "qwen3:4b-instruct")
+        )
         self.assertEqual(len(set(pc._MANIFESTS.values())), 3)
         for name in pc.SUPPORTED[1:]:
             gpu = pc.OllamaGPU(self.http, model=name)
@@ -279,10 +289,24 @@ class LocalOllama(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(await gpu.warm())
             self.assertEqual([x async for x in gpu.tokens(CONVERSATION)], ["OK"])
             self.assertEqual(self.bodies[-1]["model"], name)
+            for request in self.bodies[-2:]:
+                self.assertEqual("<think>" in request["prompt"], name == "qwen3:1.7b")
+            if name == "qwen3:4b-instruct":
+                self.assertTrue(
+                    self.bodies[-1]["prompt"].endswith("<|im_start|>assistant\n")
+                )
             self.data = event("other", True)
             with self.assertRaises(RuntimeError):
                 await anext(gpu.tokens(CONVERSATION))
-        for model in ["unknown", "qwen3:latest", "qwen3:4b-cloud", None, [], True]:
+        for model in [
+            "unknown",
+            "qwen3:latest",
+            "qwen3:4b",
+            "qwen3:4b-cloud",
+            None,
+            [],
+            True,
+        ]:
             with self.assertRaises(ValueError):
                 pc.OllamaGPU(self.http, model)
         self.assertTrue(

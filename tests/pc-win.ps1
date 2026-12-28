@@ -83,9 +83,9 @@ try {
     }
     $Settings = [IO.File]::ReadAllText((Join-Path $App 'compute.json')) | ConvertFrom-Json
     if ($Settings.model -ne 'qwen3:1.7b' -or $Settings.audio -ne $false) { throw 'Wrong default settings' }
-    & $Installer -Action Configure -Model 'qwen3:4b' -Audio on
+    & $Installer -Action Configure -Model 'qwen3:4b-instruct' -Audio on
     $Settings = [IO.File]::ReadAllText((Join-Path $App 'compute.json')) | ConvertFrom-Json
-    if ($Settings.model -ne 'qwen3:4b' -or $Settings.audio -ne $true) { throw 'Wrong audio settings' }
+    if ($Settings.model -ne 'qwen3:4b-instruct' -or $Settings.audio -ne $true) { throw 'Wrong audio settings' }
     & $Installer -Action Configure -Model 'qwen3:0.6b' -Audio off
     & $Installer -Action Status
     & $Py -I -c 'import importlib.util as v,sys;sys.exit(1 if any(v.find_spec(name) for name in sys.argv[1:]) else 0)' numpy babel espeakng_loader

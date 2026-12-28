@@ -1,5 +1,5 @@
 ﻿# Windows PowerShell 5.1 and PowerShell 7. No elevation or machine-wide state.
-$DialogueModels = @('qwen3:0.6b','qwen3:1.7b','qwen3:4b')
+$DialogueModels = @('qwen3:0.6b','qwen3:1.7b','qwen3:4b-instruct')
 
 function Find-OllobuPython {
     # Never invoke a Microsoft Store alias or ask the Python manager to install a runtime.

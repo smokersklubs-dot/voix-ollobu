@@ -147,4 +147,4 @@ class Compare(unittest.IsolatedAsyncioTestCase):
 
         with self.assertRaises(asyncio.CancelledError):
             await comparison.compare(self.http, cancel)
-        self.assertNotIn("qwen3:4b", self.output.getvalue())
+        self.assertNotIn("qwen3:4b-instruct", self.output.getvalue())

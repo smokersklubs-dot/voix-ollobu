@@ -6,7 +6,7 @@ param(
     [string] $Server,
     [string] $Device,
     [string] $PythonExe,
-    [ValidateSet('qwen3:0.6b','qwen3:1.7b','qwen3:4b')]
+    [ValidateSet('qwen3:0.6b','qwen3:1.7b','qwen3:4b-instruct')]
     [string] $Model,
     [ValidateSet('off','on')]
     [string] $Audio
@@ -153,7 +153,7 @@ function Invoke-OllobuAction {
     }
     if ($Choice -in @('Model','Configure')) {
         if (-not $SelectedModel -and $Action -eq 'Menu') {
-            $Number = Read-Host 'Modèle  1 Qwen3 0.6B, 2 Qwen3 1.7B, 3 Qwen3 4B'
+            $Number = Read-Host 'Modèle  1 Qwen3 0.6B, 2 Qwen3 1.7B, 3 Qwen3 4B Instruct'
             if ($Number -notmatch '^[1-3]$') { throw 'Choix de modèle invalide.' }
             $SelectedModel = $DialogueModels[[int]$Number - 1]
         }

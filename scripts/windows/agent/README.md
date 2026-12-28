@@ -18,7 +18,7 @@ Sur une V15 déjà installée, utiliser d’abord le choix **10** du menu de l�
 | Option | Prérequis et portée |
 | --- | --- |
 | Dialogue | Ollama local sur `127.0.0.1:11434`, avec `OLLAMA_NO_CLOUD=1` dans son environnement et redémarrage après modification. Garder ce port fermé aux connexions externes. Le choix de modèle est local au PC. |
-| Qwen3 | Commencer par `qwen3:0.6b`. Essayer `qwen3:1.7b` et `qwen3:4b` séparément sur le matériel du client. L’état réel de la mémoire, les autres applications et la latence réseau déterminent le modèle utilisable. |
+| Qwen3 | Commencer par `qwen3:0.6b`. Essayer `qwen3:1.7b` et `qwen3:4b-instruct` séparément sur le matériel du client. L’état réel de la mémoire, les autres applications et la latence réseau déterminent le modèle utilisable. |
 | Audio désactivé | Réglage initial. La transcription et la synthèse restent sur le serveur. |
 | Audio CPU | Whisper sur le processeur du PC et synthèse Kokoro. Le serveur de test doit activer `VOICE_PC_AGENT=1` et `VOICE_PC_AUDIO=1`. |
 | Audio CUDA | Option du formulaire sur les cartes NVIDIA détectées. Accélération de la synthèse avec CUDA 12 et cuDNN 9 installés séparément. Whisper reste sur le CPU du PC. En cas d’indisponibilité, vérifier le repli affiché par le studio. |

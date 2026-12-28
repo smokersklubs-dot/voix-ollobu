@@ -1,6 +1,6 @@
 # Comparer les modèles de dialogue sur un PC Windows
 
-**Point de départ conseillé pour une carte de 8 Go** — essayer Qwen3 1,7B et conserver le petit modèle comme témoin. Essayer aussi le 4B si la mémoire disponible avec les modules audio le permet. Choisir ensuite selon les réponses **justes et rendues à temps**. Aucune des trois variantes n’a été mesurée sur la RTX 4060 du client à ce stade.
+**Point de départ conseillé pour une carte de 8 Go** — essayer Qwen3 1,7B et conserver le petit modèle comme témoin. Essayer aussi le 4B Instruct si la mémoire disponible avec les modules audio le permet. Choisir ensuite selon les réponses **justes et rendues à temps**. Aucune des trois variantes n’a été mesurée sur la RTX 4060 du client à ce stade.
 
 ## Refaire le test sur sa propre carte
 
@@ -15,7 +15,7 @@ Le comparatif pose neuf questions fixes, trois par langue. Chaque série inclut 
 | --- | ---: | --- | --- |
 | [Qwen3 0,6B](https://ollama.com/library/qwen3:0.6b) | 523 Mo | Q4_K_M | Témoin de la V15 |
 | [Qwen3 1,7B](https://ollama.com/library/qwen3:1.7b) | 1,4 Go | Q4_K_M | Compromis entre qualité et délai |
-| [Qwen3 4B](https://ollama.com/library/qwen3:4b) | 2,5 Go | Q4_K_M | Réponses plus difficiles et charge mémoire |
+| [Qwen3 4B Instruct](https://ollama.com/library/qwen3:4b-instruct) | 2,5 Go | Q4_K_M | Réponses plus difficiles et charge mémoire |
 
 Les trois fiches d’Ollama indiquent Apache-2.0. Les empreintes SHA-256 des trois manifestes ont été recalculées depuis le registre officiel et sont figées dans [l’adaptateur](../../engine/pc_ollama.py). Pour vérifier un changement du registre sans télécharger les poids, exécuter ce contrôle volontaire depuis le dépôt.
 
@@ -32,6 +32,12 @@ for model, expected in _MANIFESTS.items():
 ```
 
 En cas d’écart, examiner la nouvelle version et refaire la qualification avant tout changement. Le client ne réécrit pas les empreintes.
+
+## Pourquoi le 4B Instruct
+
+Lors du [premier essai Windows](https://github.com/smokersklubs-dot/voix-ollobu/actions/runs/52312181888/job/161785341750), le tag générique `qwen3:4b` n’a donné aucune réponse utilisable sur neuf dans le budget de 96 jetons. L’agent refuse désormais ce tag. La variante [Instruct 2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) dispose de sa propre empreinte et commence directement la réponse après l’en-tête de l’assistant. Le banc et le client utilisent le même format. Une génération tronquée ne rapporte aucun point et une série sans aucune réponse reconnue fait échouer le contrôle GitHub.
+
+Le [script de contrôle](../../scripts/compare_pc_cpu.py) télécharge les couches de poids vérifiées pour les neuf questions publiques et les efface en sortie. Il exécute llama.cpp sur quatre threads CPU après chauffe, sans Ollama actif et sans le délai d’abandon du PC. Les réponses et les délais de ce contrôle de compatibilité figurent dans les journaux du travail `qwen-cpu` et dans le bilan de la PR. Ce test ne doit recevoir aucune donnée client.
 
 ## Interpréter le délai
 

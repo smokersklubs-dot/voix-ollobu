@@ -14,7 +14,7 @@ BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("VOICE_LLM_THREADS", os.getenv("MODEL_THREADS", "3")))
 
 
-def prompt_for(messages):
+def prompt_for(messages, *, instruct=False):
     if not isinstance(messages, list) or not 1 <= len(messages) <= 8:
         raise ValueError("history")
     prompt = ""
@@ -29,7 +29,8 @@ def prompt_for(messages):
             raise ValueError("message")
         text = text.replace("<|", "").replace("|>", "")
         prompt += f"<|im_start|>{role}\n{text}<|im_end|>\n"
-    return prompt + "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+    prompt += "<|im_start|>assistant\n"
+    return prompt if instruct else prompt + "<think>\n\n</think>\n\n"
 
 
 STOCK = {

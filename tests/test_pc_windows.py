@@ -281,8 +281,8 @@ class LocalBenchmark(unittest.IsolatedAsyncioTestCase):
                 redirect_stdout(io.StringIO()),
             ):
                 self.assertEqual(agent.options(), (agent.MODEL, False))
-                self.assertEqual(agent.configure("qwen3:4b", True), 0)
-                self.assertEqual(agent.options(), ("qwen3:4b", True))
+                self.assertEqual(agent.configure("qwen3:4b-instruct", True), 0)
+                self.assertEqual(agent.options(), ("qwen3:4b-instruct", True))
                 with self.assertRaises(ValueError):
                     agent.configure("http://server", True)
                 agent.settings_file().write_text(

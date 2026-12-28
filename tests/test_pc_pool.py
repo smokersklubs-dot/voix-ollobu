@@ -440,7 +440,12 @@ class PcPool(unittest.IsolatedAsyncioTestCase):
         link = await self.pair()
         ws = await self.client.ws_connect("/v1/pc/ws", headers=auth(link["token"]))
         await ws.send_json(
-            dict(type="state", ready=gpu, model="qwen3:4b", services=["stt", "tts"])
+            {
+                "type": "state",
+                "ready": gpu,
+                "model": "qwen3:4b-instruct",
+                "services": ["stt", "tts"],
+            }
         )
         async with asyncio.timeout(2):
             while not self.pool.peers.get("one") or not self.pool.peers[
@@ -485,14 +490,14 @@ class PcPool(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(set(job), {"id", "type", "lang", "pcm"})
         self.assertEqual(decode(job["pcm"]), pcm)
         await ws.send_json(
-            dict(
-                type="result",
-                id=job["id"],
-                task="stt",
-                lang="fr",
-                text="Bonjour",
-                uncertain=False,
-            )
+            {
+                "type": "result",
+                "id": job["id"],
+                "task": "stt",
+                "lang": "fr",
+                "text": "Bonjour",
+                "uncertain": False,
+            }
         )
         result = await task
         self.assertEqual(tuple(result), ("Bonjour.", "fr"))
@@ -505,21 +510,21 @@ class PcPool(unittest.IsolatedAsyncioTestCase):
         with patch.object(
             call.providers, "transcribe", return_value=("VPS", "fr")
         ) as cpu:
-            for opts in (dict(glossary="privé"), dict(short_read=True)):
+            for opts in ({"glossary": "privé"}, {"short_read": True}):
                 await call.recognize(b"x" * 5800, "fr", **opts)
             await call.recognize(b"x" * 6000, "auto")
             self.assertEqual(cpu.await_count, 3)
             task = asyncio.create_task(call.recognize(b"x" * 6000, "fr"))
             job = await ws.receive_json(timeout=2)
             await ws.send_json(
-                dict(
-                    type="result",
-                    id=job["id"],
-                    task="stt",
-                    lang="fr",
-                    text="Erreur",
-                    uncertain=True,
-                )
+                {
+                    "type": "result",
+                    "id": job["id"],
+                    "task": "stt",
+                    "lang": "fr",
+                    "text": "Erreur",
+                    "uncertain": True,
+                }
             )
             self.assertEqual(await task, ("VPS", "fr"))
             self.assertEqual(cpu.await_count, 4)
@@ -533,14 +538,14 @@ class PcPool(unittest.IsolatedAsyncioTestCase):
             yield b"fallback2"
 
         async def consume(trace):
-            job = dict(type="tts", text="Bonjour.", voice="ff_siwis", speed=1)
+            job = {"type": "tts", "text": "Bonjour.", "voice": "ff_siwis", "speed": 1}
             return [x async for x in call.pc.dispatch(job, cpu, trace)]
 
         trace = {}
         task = asyncio.create_task(consume(trace))
         packet = await ws.receive_json(timeout=2)
         await ws.send_json(
-            dict(type="result", id=packet["id"], task="tts", pcm="!not-pcm")
+            {"type": "result", "id": packet["id"], "task": "tts", "pcm": "!not-pcm"}
         )
         self.assertEqual(await task, [b"fallback1", b"fallback2"])
         self.assertEqual(trace, {"pcTTS": "unavailable"})
@@ -548,13 +553,13 @@ class PcPool(unittest.IsolatedAsyncioTestCase):
 
     async def test_alternate_model_matching_and_mismatch(self):
         ws, call = await self.sound_setup(gpu=True)
-        self.assertEqual((await self.api("GET", "pc"))["model"], "qwen3:4b")
+        self.assertEqual((await self.api("GET", "pc"))["model"], "qwen3:4b-instruct")
         self.cpu_gate.clear()
         task = self.start_turn(call.pc)
         packet = await ws.receive_json(timeout=2)
-        await reply(ws, packet, "Bonjour.", model="qwen3:4b")
+        await reply(ws, packet, "Bonjour.", model="qwen3:4b-instruct")
         self.assertEqual(await task, ["Bonjour."])
-        self.assertEqual(call.pc.model, "qwen3:4b")
+        self.assertEqual(call.pc.model, "qwen3:4b-instruct")
         task = self.start_turn(call.pc)
         packet = await ws.receive_json(timeout=2)
         await reply(ws, packet, "Interdit.", model="qwen3:0.6b")

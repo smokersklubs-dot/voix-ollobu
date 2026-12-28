@@ -151,7 +151,7 @@ jobs:
         run: |
           python -c "from llama_cpp import Llama"
           if ($LASTEXITCODE -ne 0) { throw 'Moteur de test indisponible' }
-          foreach ($model in @('qwen3:0.6b','qwen3:1.7b','qwen3:4b')) {
+          foreach ($model in @('qwen3:0.6b','qwen3:1.7b','qwen3:4b-instruct')) {
             python -m scripts.compare_pc_cpu --model $model --download
             if ($LASTEXITCODE -ne 0) { throw "Échec de mesure pour $model" }
           }

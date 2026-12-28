@@ -24,7 +24,7 @@ _DIGEST = "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435"
 _MANIFESTS = {
     _MODEL: _DIGEST,
     "qwen3:1.7b": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
-    "qwen3:4b": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "qwen3:4b-instruct": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
 }
 SUPPORTED = tuple(_MANIFESTS)
 _PROBE = aiohttp.ClientTimeout(total=0.75, connect=0.3)
@@ -55,7 +55,15 @@ async def _local_only(request, handler):
     return await handler(request)
 
 
-def _prompt(messages, draft):
+def pc_prompt(model, messages):
+    # Instruct 2507 starts its direct response at the assistant header.
+    # Hybrid models need their explicit empty thinking block.
+    if model not in SUPPORTED:
+        raise ValueError("Unsupported local model")
+    return prompt_for(messages, instruct=model == "qwen3:4b-instruct")
+
+
+def _prompt(model, messages, draft):
     if (
         type(draft) is not bool
         or not isinstance(messages, list)
@@ -71,7 +79,7 @@ def _prompt(messages, draft):
         or any(item["role"] == "system" for item in messages[1:])
     ):
         raise ValueError("Invalid request")
-    raw = prompt_for(messages)
+    raw = pc_prompt(model, messages)
     prefix = (
         spoken_prefix(messages[-1]["content"]) if draft and len(messages) == 2 else ""
     )
@@ -177,11 +185,12 @@ class OllamaGPU:
             try:
                 if not await self._present(running=False):
                     return False
-                prompt = prompt_for(
+                prompt = pc_prompt(
+                    self.model,
                     [
                         {"role": "system", "content": "Answer with a single word."},
                         {"role": "user", "content": "Hello."},
-                    ]
+                    ],
                 )
                 async for _ in self._stream(prompt, warm=True):
                     pass
@@ -266,7 +275,7 @@ class OllamaGPU:
             raise RuntimeError("GPU busy")
         async with self._lane:
             try:
-                prompt, prefix = _prompt(messages, draft)
+                prompt, prefix = _prompt(self.model, messages, draft)
                 # A warm instance can outlive a tag replacement. Reject it
                 # before dispatch even if the old model is still in /api/ps.
                 if (
