@@ -10,7 +10,8 @@ Utiliser la même origine pour la page et le socket. Les données JSON sont en U
 | `GET /v1/voices` | Locale | `voices[]`, `stt`, `llm`, `direct`. Une voix disponible indique un moteur détecté ou configuré. Seule une préécoute aboutie prouve une synthèse |
 | `POST /v1/tickets` | Clé et consentement | Entrée `{"botId":"demo","consent":true,"mode":"call"}`. Sortie `{ticket,account,preferences}`. Durée de 30 secondes, une utilisation |
 | `GET /v1/me/{botId}` | Clé | Réglages du compte et du compagnon, ou objet vide |
-| `DELETE /v1/me` | Clé | Effacement des préférences du compte, invalidation de ses tickets et fermeture des sessions. La clé de configuration subsiste |
+| `GET /v1/learning/{botId}`, `POST /v1/learning/{botId}` | Clé | [Suivi facultatif et décisions](#apprentissage-facultatif) |
+| `DELETE /v1/me` | Clé | Effacement des préférences et des carnets du compte, invalidation de ses tickets et fermeture des sessions. La clé de configuration subsiste |
 | `GET /v1/metrics` | Clé | Connexions courantes et compteurs du compte depuis le lancement, sans contenu vocal |
 | `GET /v1/voice/{botId}` | Ticket dans le premier message | Passage en WebSocket, texte JSON et binaires audio |
 
@@ -105,3 +106,32 @@ Un même tour peut produire plusieurs messages `metrics`. Fusionner les proprié
 | `inputToSignalMs` | Calcul local du studio, de la dernière trame micro active au premier signal dans le graphe. Ce champ ne provient pas de l’API du serveur. |
 
 Lorsque la file de transcription est occupée, le service de modèles peut omettre un résultat provisoire. Il conserve les demandes finales. Un événement `ready` établit le contrat de session. Attendre la confirmation de réception audio avant d’afficher que le microphone est écouté.
+
+## Apprentissage facultatif
+
+Les deux opérations `GET` et `POST /v1/learning/{botId}` utilisent le même compte Bearer que le studio. L’application hôte peut restreindre le compagnon au moyen de `VoiceHost.allows`. Un ticket vocal ne permet pas de lire le carnet ou de valider une décision. L’API accepte uniquement les actions et les champs ci-dessous. Elle n’accepte aucun texte de dictée, prix, réglage de partage, nom de fichier ou désignation de compte dans le corps.
+
+| Action JSON | Effet |
+|---|---|
+| `{"action":"enable"}` | Activer le suivi des prochains tours du compte et du compagnon après un consentement distinct. Un second envoi conserve le carnet. |
+| `{"action":"feedback","id":"<tour>","satisfied":true}` | Enregistrer l’avis positif ou négatif pour un tour. |
+| `{"action":"feedback","id":"<tour>","correction":"dupont"}` | Choisir le code proposé dans `recent[].candidates`. Avis et correction peuvent être envoyés ensemble. Le code `incorrect` signale une substitution automatique erronée, s’il est proposé. |
+| `{"action":"accept","id":"<proposition>"}` | Valider une proposition sans la lancer. Les diagnostics de langue et de lenteur de dictée restent à tester hors ligne. |
+| `{"action":"reject","id":"<proposition>"}` | Refuser et conserver la décision. |
+| `{"action":"apply","id":"<proposition>"}` | Lancer un essai validé et mémoriser le bilan de référence. Un seul essai actif par compte et compagnon. |
+| `{"action":"keep","id":"<proposition>"}` | Conserver la règle testée si cinq tours comparables ont été mesurés. |
+| `{"action":"rollback","id":"<proposition>"}` | Retirer une règle en essai ou gardée. |
+| `{"action":"erase"}` | Révoquer le consentement, effacer le carnet et les réglages par langue. La préférence générale reste disponible. |
+
+Chaque opération réussie renvoie le même objet que `GET`. Hors consentement, les tableaux sont vides. `scope` désigne le compagnon de l’utilisateur authentifié.
+
+```json
+{"enabled":false,"scope":"atelier","weekly":[],"monthly":[],"proposals":[],"recent":[]}
+```
+
+- `recent` liste au plus dix observations avec `id`, heure UTC `at`, `lang`, `mode`, `satisfied`, `correction`, `candidates`, `applied`, `latencyMs` et `editable`. L’identifiant opaque correspond au champ facultatif `learningId` des événements `draft` et `final`. Le serveur le génère seulement pour une transcription finale éligible. Un changement de révision invalide les retours du tour précédent. Les aperçus et le mode audio direct sont exclus.
+- `weekly` et `monthly` regroupent les observations des 7 et 30 derniers jours par langue et mode. Chaque groupe contient `turns`, `corrections`, `ratings`, `positive`, `measured` et `latencyMs` (moyenne des valeurs disponibles, sinon `null`). Un avis absent ne compte ni comme positif ni comme négatif.
+- `proposals` expose `id`, `kind`, `label`, `lang`, `mode`, `proofs`, `status`, les groupes `before` et `after`, le drapeau de retrait `automatic` et les actions actuellement permises `canApply`, `canKeep`, `canRollback`. États possibles `pending`, `accepted`, `rejected`, `trial`, `kept`, `rolled_back`. La proposition peut disparaître si les preuves expirent avant décision.
+- `GET /v1/me/{botId}?lang=fr` demande les réglages par langue. Les choix `en`, `zh` et `auto` sont aussi permis. Sans réglage par langue, la réponse reprend la dernière préférence générale. `DELETE /v1/me` révoque les sessions, efface les préférences et tous les carnets actifs du compte.
+
+Les conflits de phase, votes déjà soumis, codes non proposés pour ce tour et identifiants absents du périmètre retournent HTTP 409. Relire le carnet avant de décider. Les paramètres inconnus ou mal formés retournent 400. La limite du carnet est de 120 demandes par compte et par minute. Les diagnostics n’exécutent aucun script distant. Voir les [critères de retrait](../APPRENTISSAGE.md).

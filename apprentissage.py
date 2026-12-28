@@ -1,115 +1,124 @@
-"""Auto-amélioration et apprentissage pointu, sous contrôle humain.
+"""Façade locale de la même boucle que le studio. L'ancien JSON n'est jamais importé."""
 
-Le moteur apprend de chaque usage, sans jamais se modifier tout seul
-en silence :
+import math
+import re
+import sqlite3
+from pathlib import Path
 
-1. Il observe : corrections de transcription, mots mal entendus,
-   phrases comprises ou ratées, latence, langue, satisfaction.
-2. Il propose : vocabulaire à ajouter, prononciations à corriger,
-   réponses à améliorer, langues à renforcer.
-3. Bernard valide : aucune proposition sensible ne s'applique sans
-   accord. Les règles de partage, les secrets et les prix ne sont
-   jamais appris ni modifiés par le moteur.
-4. Il applique et mesure : avant, après, et retour arrière si pire.
-
-Chaque client apprend dans son espace isolé. L'apprentissage commun
-ne retient que des statistiques anonymes, jamais les données d'un
-client pour un autre.
-"""
-import json
-import os
-from collections import Counter
-from datetime import datetime, timezone
+from engine.glossary import TERMS
+from engine.learning import LANGS, MODES, Learning, Snapshot
 
 
 class Apprentissage:
-    def __init__(self, chemin="apprentissage.json"):
-        self.chemin = chemin
-        self.donnees = {"observations": [], "vocabulaire": {},
-                        "corrections": {}, "propositions": []}
-        if os.path.exists(chemin):
-            with open(chemin, encoding="utf-8") as f:
-                self.donnees.update(json.load(f))
+    """Tests hors ligne dans un périmètre explicite. Pour un client, utiliser l'API authentifiée."""
 
-    def _sauver(self):
-        with open(self.chemin, "w", encoding="utf-8") as f:
-            json.dump(self.donnees, f, ensure_ascii=False, indent=2)
+    def __init__(
+        self,
+        chemin=":memory:",
+        *,
+        client,
+        compagnon="demo",
+        mode="dictation",
+        langue="fr",
+    ):
+        if not all(
+            re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", x) for x in (client, compagnon)
+        ):
+            raise ValueError("Identifiant invalide")
+        if mode not in MODES or langue not in LANGS:
+            raise ValueError("Mode ou langue invalide")
+        if chemin != ":memory:" and Path(chemin).suffix != ".db":
+            raise ValueError(
+                "Utiliser une nouvelle base .db dédiée aux tests, sans importer le JSON partagé."
+            )
+        self.client, self.langue, self.mode = client, langue, mode
+        self.db = sqlite3.connect(":memory:")
+        try:
+            self.carnet = Learning(self.db, str(chemin)).scope(client, compagnon)
+        except Exception:
+            self.db.close()
+            raise
 
-    def observer(self, client, langue, entendu, corrige=None,
-                 satisfait=None, latence=None):
-        """Enregistrer un usage réel, dans l'espace du client."""
-        self.donnees["observations"].append({
-            "client": client, "langue": langue, "entendu": entendu,
-            "corrige": corrige, "satisfait": satisfait,
-            "latence": latence,
-            "date": datetime.now(timezone.utc).isoformat(),
-        })
-        if corrige and corrige != entendu:
-            self.donnees["corrections"][entendu] = corrige
-        self._sauver()
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.db.close()
+
+    def activer(self):
+        return self.carnet.update({"action": "enable"})
+
+    def effacer(self):
+        return self.carnet.update({"action": "erase"})
+
+    def observer(
+        self, client, langue, entendu, corrige=None, satisfait=None, latence=None
+    ):
+        instance = self.carnet.snapshot()
+        if not instance or (client, langue) != (self.client, self.langue):
+            raise PermissionError("Consentement, langue ou compte incorrect")
+        if satisfait is not None and type(satisfait) is not bool:
+            raise ValueError("Avis invalide")
+        if latence is not None and (
+            type(latence) not in (int, float)
+            or not math.isfinite(latence)
+            or not 0 <= latence <= 120
+        ):
+            raise ValueError("Délai invalide")
+        if not isinstance(entendu, str) or not 0 < len(entendu) <= 1500:
+            raise ValueError("Transcription attendue")
+        avis = {}
+        if corrige is not None and corrige != entendu:
+            # La correction doit être exactement l'une des réécritures du catalogue.
+            for code in self.carnet.transform(instance, entendu, langue, self.mode)[2]:
+                test = Snapshot(
+                    instance.revision, instance.active | {(langue, self.mode, code)}
+                )
+                if (
+                    self.carnet.transform(test, entendu, langue, self.mode)[0]
+                    == corrige
+                ):
+                    avis["correction"] = code
+                    break
+            else:
+                raise ValueError("Correction hors catalogue")
+        if satisfait is not None:
+            avis["satisfied"] = satisfait
+        _, oid = self.carnet.observe(
+            instance,
+            entendu,
+            langue,
+            self.mode,
+            None if latence is None else round(latence * 1000, 1),
+        )
+        if avis:
+            self.carnet.update({"action": "feedback", "id": oid, **avis})
+        return oid
 
     def appliquer_corrections(self, texte):
-        """Appliquer les corrections apprises et validées."""
-        for faux, juste in self.donnees["corrections"].items():
-            texte = texte.replace(faux, juste)
-        return texte
+        return self.carnet.transform(
+            self.carnet.snapshot(), texte, self.langue, self.mode
+        )[0]
 
-    def ajouter_vocabulaire(self, mot, langue="fr"):
-        """Mot métier à mieux entendre : dorure, pelliculage, grammage."""
-        self.donnees["vocabulaire"].setdefault(langue, [])
-        if mot not in self.donnees["vocabulaire"][langue]:
-            self.donnees["vocabulaire"][langue].append(mot)
-            self._sauver()
-        return self.donnees["vocabulaire"][langue]
+    def ajouter_vocabulaire(self, mot, langue=None):
+        """Vérifie l'éligibilité d'un terme. Seul un essai du pack peut l'activer."""
+        if (langue or self.langue) != self.langue or mot not in TERMS[self.langue]:
+            raise ValueError("Terme hors catalogue")
+        return list(TERMS[self.langue])
 
     def proposer_ameliorations(self):
-        """Analyser les observations et proposer, sans rien appliquer."""
-        propositions = []
-        corrections = Counter(
-            (o["entendu"], o["corrige"]) for o in self.donnees["observations"]
-            if o.get("corrige") and o["corrige"] != o["entendu"])
-        for (faux, juste), nombre in corrections.most_common():
-            propositions.append({
-                "type": "correction", "detail": f"« {faux} » → « {juste} »",
-                "preuves": nombre, "statut": "à valider"})
-        insatisfaits = [o for o in self.donnees["observations"]
-                        if o.get("satisfait") is False]
-        if insatisfaits:
-            langues = Counter(o["langue"] for o in insatisfaits)
-            for langue, nombre in langues.most_common():
-                propositions.append({
-                    "type": "langue", "preuves": nombre, "statut": "à valider",
-                    "detail": f"Renforcer la langue {langue}, {nombre} retours négatifs"})
-        lentes = [o for o in self.donnees["observations"]
-                  if o.get("latence") and o["latence"] > 1.0]
-        if lentes:
-            propositions.append({
-                "type": "latence", "preuves": len(lentes), "statut": "à valider",
-                "detail": "Optimiser la latence, tours au-dessus d'une seconde"})
-        self.donnees["propositions"] = propositions
-        self._sauver()
-        return propositions
+        return self.rapport()["proposals"]
 
-    def valider_proposition(self, index, acceptee=True):
-        """Bernard décide. Rien de sensible sans son accord."""
-        if 0 <= index < len(self.donnees["propositions"]):
-            self.donnees["propositions"][index]["statut"] = (
-                "validée" if acceptee else "refusée")
-            self._sauver()
-            return self.donnees["propositions"][index]
-        return None
+    def valider_proposition(self, identifiant, acceptee=True):
+        if type(acceptee) is not bool:
+            raise ValueError("Décision explicite requise")
+        return self.decider(identifiant, "accept" if acceptee else "reject")
+
+    def decider(self, identifiant, action):
+        if action not in ("accept", "reject", "apply", "keep", "rollback"):
+            raise ValueError("Décision invalide")
+        decision = self.carnet.update({"action": action, "id": identifiant})
+        return next(p for p in decision["proposals"] if p["id"] == identifiant)
 
     def rapport(self):
-        obs = self.donnees["observations"]
-        satisfaits = [o for o in obs if o.get("satisfait") is True]
-        return {
-            "observations": len(obs),
-            "corrections_apprises": len(self.donnees["corrections"]),
-            "vocabulaire": {l: len(m) for l, m in
-                            self.donnees["vocabulaire"].items()},
-            "satisfaction": (round(len(satisfaits) / len(obs), 2)
-                             if obs else None),
-            "propositions_en_attente": len(
-                [p for p in self.donnees["propositions"]
-                 if p["statut"] == "à valider"]),
-        }
+        return self.carnet.report()

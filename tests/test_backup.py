@@ -76,6 +76,22 @@ class PreferencesBackup(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             snapshot(self.live, self.root / "destination.db")
 
+    def test_no_restored_consent_or_orphaned_notebook(self):
+        book = self.state.learning.scope("a", "demo")
+        book.update({"action": "enable"})
+        book.observe(book.snapshot(), "Commande du pont.", "fr", "dictation", 550)
+        snapshot(self.live, self.copy)
+        orphan = Path(str(self.restored) + ".learning.db")
+        orphan.write_bytes(b"existing private notebook")
+        with self.assertRaises(FileExistsError):
+            snapshot(self.copy, self.restored)
+        self.assertEqual(orphan.read_bytes(), b"existing private notebook")
+        fresh = self.root / "clean.db"
+        snapshot(self.copy, fresh)
+        self.assertFalse(
+            self.open_state(fresh).learning.scope("a", "demo").report()["enabled"]
+        )
+
     def test_corrupted_schema_or_data_never_published(self):
         self.state.save("a", "demo", {**self.a, "private": "unexpected"})
         with self.assertRaises(ValueError):

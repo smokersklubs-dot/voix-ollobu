@@ -17,6 +17,7 @@ from .catalogue import MODEL_LANG as LANG
 from .catalogue import installed, style_vector
 from .controls import DEFAULTS, RESPONSES
 from .device import policy, speech_providers
+from .glossary import HEADER, prompt, pronounce
 from .isolate import offline
 from .kitten import KITTEN_FR
 from .kitten import enabled as kitten_packs
@@ -39,7 +40,7 @@ class Models:
         self.recognitions = 0
         self.fixed = {}  # Only stock phrases, never dynamically populated by a request.
 
-    async def recognize(self, raw, lang, preview):
+    async def recognize(self, raw, lang, preview, *, glossary=None):
         # Previews are disposable. Do not feed stale work to the single native
         # context while another client is already waiting for a final result.
         if preview and self.recognitions:
@@ -48,7 +49,8 @@ class Models:
 
         def run():
             begin = time.monotonic()
-            result = self.decode(raw, lang, True, preview)
+            kwargs = {"glossary": glossary} if glossary is not None else {}
+            result = self.decode(raw, lang, True, preview, **kwargs)
             result["queueMs"] = round(1000 * (begin - queued), 1)
             result["computeMs"] = round(1000 * (time.monotonic() - begin), 1)
             return result
@@ -59,7 +61,8 @@ class Models:
         finally:
             self.recognitions -= 1
 
-    def decode(self, raw, lang, with_language=False, preview=False):
+    def decode(self, raw, lang, with_language=False, preview=False, *, glossary=None):
+        hint = prompt(glossary, lang)
         french_final = (
             lang == "fr"
             and not preview
@@ -96,7 +99,10 @@ class Models:
         use_short_context = (preview or len(x) >= 25600) and len(x) <= 128000
         ctx = int(os.getenv("WHISPER_AUDIO_CTX", "0")) if use_short_context else 0
         if os.getenv("WHISPER_ADAPT") == "1" and ctx == 512 and len(x) <= 64000:
-            ctx = {"en": 256}.get(lang, ctx)
+            # A shortened English window can repeat or drop entire utterances
+            # when a vocabulary hint is present. Keep the configured context.
+            if lang == "en" and not hint:
+                ctx = 256
             if lang == "fr" and not preview and len(x) < 31200:
                 ctx = 0
         if french_final:
@@ -105,13 +111,21 @@ class Models:
             ctx = 192
         if len(x) < 32000:
             x = np.pad(x, (0, 32000 - len(x)))
-        result = recognizer.transcribe(
-            x,
-            language=lang,
-            temperature=0.0,
-            temperature_inc=0.0,
-            audio_ctx=ctx,
-        )
+        # pywhispercpp reuses mutable parameters on the serial STT lane.
+        # An empty prompt explicitly overwrites any preceding request.
+        try:
+            result = recognizer.transcribe(
+                x,
+                language=lang,
+                temperature=0.0,
+                temperature_inc=0.0,
+                audio_ctx=ctx,
+                no_context=True,
+                initial_prompt=hint,
+            )
+        finally:
+            if hint:
+                recognizer._params.initial_prompt = ""
         text = " ".join(seg.text.strip() for seg in result if seg.text.strip())
         if re.search(r"(.{2,48}?)\1{7,}", text):
             # Reject a decoder loop instead of sending it to the agent.
@@ -210,6 +224,14 @@ def create():
 
     app = web.Application(client_max_size=2100000, middlewares=[guard])
 
+    def glossary_for(r, lang):
+        keys = r.headers.getall(HEADER, [])
+        if len(keys) > 1:
+            raise web.HTTPBadRequest()
+        glossary = keys[0] if keys else None
+        prompt(glossary, lang)
+        return glossary
+
     async def inference(r):
         # aiohttp.request.post would spool uploaded WAVs to disk. Keep bounded data in RAM.
         if r.content_type != "multipart/form-data":
@@ -233,13 +255,16 @@ def create():
         if lang not in {"fr", "en", "zh", "auto"}:
             raise web.HTTPBadRequest()
         raw, _ = pcm_info(post["file"], 16000)
-        return web.json_response(
-            await m.recognize(
-                raw,
-                lang,
-                r.headers.get("X-Ollobu-Partial") == "1",
-            )
+        glossary = glossary_for(r, lang)
+        result = await m.recognize(
+            raw,
+            lang,
+            r.headers.get("X-Ollobu-Partial") == "1",
+            glossary=glossary,
         )
+        if glossary is not None and not result.get("partialSkipped"):
+            result["glossary"] = glossary
+        return web.json_response(result)
 
     async def speech(r):
         body = await r.json()
@@ -257,6 +282,12 @@ def create():
             or not 1 <= len(text.strip()) <= 1000
         ):
             raise web.HTTPBadRequest()
+        lang = LANG[voice][:2]
+        glossary = glossary_for(r, lang)
+        if glossary is not None:
+            text = pronounce(text, lang, glossary)
+            if len(text) > 1000:
+                raise ValueError("expanded notation")
         if LANG[voice] == "fr-fr" and r.headers.get("X-Ollobu-Diction") != "ready":
             # The original Ollobu client calls this endpoint directly.
             text = french(text)

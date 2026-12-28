@@ -1,6 +1,6 @@
 # Sauvegarde et restauration des préférences vocales
 
-Le service persiste uniquement le compte, le compagnon et les paramètres de langue, voix, style et vitesse. Les données d’authentification, les modèles, les tours de parole et l’audio restent hors de cette copie. L’outil nécessite Python et un volume local POSIX autorisant les liens physiques. Pour Windows, l’exécuter côté service dans le conteneur Linux ou sur un volume Linux privé.
+Le fichier de sauvegarde contient uniquement le compte, le compagnon et les paramètres de langue, voix, style et vitesse. Les données d’authentification, les modèles, les tours de parole et l’audio restent hors de cette copie. L’outil nécessite Python et un volume local POSIX autorisant les liens physiques. Pour Windows, l’exécuter côté service dans le conteneur Linux ou sur un volume Linux privé.
 
 ## Sauvegarder
 
@@ -32,3 +32,7 @@ python -m scripts.backup restore "$HOME/voix-archives/prefs-001.db" data/voix-re
 5. Si un contrôle échoue, arrêter le service avant de rétablir le chemin précédent. Vérifier les retraits sur cette base aussi. Supprimer les anciennes copies selon le calendrier de conservation.
 
 Les tests `python -m unittest -v tests.test_backup` exercent une sauvegarde à chaud avec WAL, la relecture via le service, une exclusion après suppression, une destination occupée et le rejet d’une base endommagée ou de schéma inconnu. L’intégrité SQLite ne certifie pas la provenance d’une archive.
+
+## Carnets V5
+
+La copie logique des préférences exclut la base jointe `<VOICE_DB>.learning.db`, ses décisions et ses réglages détaillés par langue. Ne pas copier un ancien carnet à côté d’une base restaurée. Utiliser une destination neuve et vérifier aussi l’absence de son fichier annexe. Repartir avec l’accord du compte concerné. Sur un volume de production, prévoir la protection et la suppression du fichier annexe et de toute copie système éventuelle. La suppression d’un compte via `DELETE /v1/me` porte sur les deux bases actives.

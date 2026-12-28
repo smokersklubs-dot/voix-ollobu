@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Studio voix · Ollobu</title>
   <link rel="stylesheet" href="/demo/studio.css">
+  <link rel="stylesheet" href="/demo/learning.css">
   <script type="module" src="/demo/studio.js"></script>
 </head>
 <body>
@@ -109,6 +110,37 @@
         <p id="partial"></p>
         <p id="draftNote" class="note" hidden>Chaque phrase reconnue s’ajoute à ton brouillon. Rien n’est envoyé au moteur de conversation.</p>
       </section>
+      <details class="card" id="learning">
+        <summary>Apprentissage <span id="learningState">Sur accord</span></summary>
+        <div class="learn-head">
+          <strong id="learningScope"></strong>
+          <button type="button" class="link" id="learningRefresh">Actualiser</button>
+        </div>
+        <p id="learningMessage" role="status"></p>
+        <div id="learningBody"></div>
+        <details id="learningGuide">
+          <summary>Comment fonctionne l’apprentissage ?</summary>
+          <ol>
+            <li><b>Observer</b> les appels et dictées avec ton accord.</li>
+            <li><b>Retenir</b> les avis, les délais et les termes du lexique.</li>
+            <li><b>Proposer</b> des changements à partir des cas répétés.</li>
+            <li><b>Valider</b> ou refuser chaque proposition.</li>
+            <li><b>Appliquer</b> un seul essai à la fois.</li>
+            <li><b>Mesurer</b> les résultats avant et après.</li>
+            <li><b>Recommencer</b> après avoir gardé ou annulé l’essai.</li>
+          </ol>
+        </details>
+        <div id="learningErase" hidden>
+          <button type="button" class="link danger" id="forgetLearning">Désactiver et effacer l’apprentissage</button>
+          <div id="confirmLearning" hidden>
+            <p class="note">Supprimer ce carnet, ses essais et ses réglages par langue ? Le dernier réglage général du compagnon reste disponible.</p>
+            <div class="learn-controls">
+              <button type="button" id="cancelLearning">Annuler</button>
+              <button type="button" class="danger" id="eraseLearning">Tout effacer ici</button>
+            </div>
+          </div>
+        </div>
+      </details>
       <section class="card" id="diagnostic">
         <h2>Diagnostic du micro</h2>
         <label class="checkbox">
@@ -162,6 +194,7 @@
         </div>
         <label class="checkbox"><input type="checkbox" id="consent"><span>J’autorise le traitement de ma voix ou du texte de test par ce service et ses moteurs locaux.</span></label>
         <p class="note">La clé reste dans cette page. Les réglages d’appel et de dictée sont liés à ton compte et au compagnon.</p>
+        <button type="button" class="link" id="openLearning" aria-controls="learning">Gérer l’apprentissage facultatif</button>
       </section>
       <section class="card">
         <h2>Réglages audio</h2>

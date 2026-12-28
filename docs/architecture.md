@@ -10,6 +10,7 @@ Le studio simule le rôle de l’application cliente pour les essais hors produi
 |---|---|---|
 | Capture et sortie | `sdk/audio-worklet.mjs`, `sdk/voice.mjs` | Demande de permission, annulation d’écho demandée au navigateur, rééchantillonnage, horloge du rendu, interruption, reconnexion |
 | Animation | `sdk/companion.mjs` | Validation de la piste fournie, énergie après traitement, retour au repos. Les composants graphiques restent dans l’application |
+| Apprentissage facultatif | `engine/learning.py`, `engine/glossary.py` | Règles à valider par compte, mesures, essais réversibles et [limites de conservation](../APPRENTISSAGE.md) |
 | API de test | `engine/server.py` | Tickets, contrôles d’origine, limites, préférences SQLite et révocation |
 | Tour de parole | `engine/audio.py`, `engine/dialogue.py`, `engine/session.py` | Détection adaptative, prélecture, brouillon, interruption, synthèse et crédit de lecture |
 | Adaptateurs | `engine/providers.py`, `engine/tts.py` | Whisper, réponses compatibles SSE locales, Kokoro, eSpeak et Flite |
@@ -36,7 +37,7 @@ La réception du premier PCM valide confirme le micro. Un signal silencieux ne g
 |---|---|
 | `VOICE_REQUIRE_SCOPE` | Un mode est exigé par défaut. La valeur `0` active la compatibilité des anciens clients hors intégration. Voir les [restrictions du ticket](api.md#portée-des-tickets). |
 | `VOICE_KEYS_JSON` | Objet JSON des comptes du studio vers des secrets ASCII distincts de 24 caractères minimum. Obligatoire, généré par `scripts.init`. Ne pas journaliser |
-| `VOICE_DB` | Base SQLite de préférences, `data/voices.db` ou `:memory:` pour les essais |
+| `VOICE_DB` | Base des préférences, `data/voices.db` par défaut, et carnet joint avec le suffixe `.learning.db`. Utiliser `:memory:` pour des essais temporaires |
 | `VOICE_ORIGINS` | Liste exacte séparée par virgules. Par défaut HTTP sur localhost et 127.0.0.1, port 8765 |
 | `VOICE_BIND`, `MODELS_BIND`, `MODELS_PORT` | Boucle locale par défaut. Port du studio 8765, inférence 8766. Compose limite la publication du studio au poste local |
 | `VOICE_STT_URL` | Base privée de Whisper. Son absence désactive la cascade texte et la dictée |

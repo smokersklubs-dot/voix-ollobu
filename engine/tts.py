@@ -25,6 +25,7 @@ from . import kitten
 from .audio import wav as _wav
 from .catalogue import ALL_VOICES, AMBER_EXPRESSION
 from .catalogue import profile as voice_profile
+from .glossary import pronounce
 from .local import local_url
 from .prosody import ConversationDelivery, contextual_rate, french
 
@@ -133,7 +134,7 @@ def voices() -> list[dict]:
     return rows
 
 
-def _diction(text: str, lang: str) -> str:
+def _diction(text: str, lang: str, *, glossary=None) -> str:
     # Plain text, never user-supplied SSML, embedded phoneme commands or flags.
     text = re.sub(r"[<>\[\]\x00-\x1f]+", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
@@ -143,6 +144,7 @@ def _diction(text: str, lang: str) -> str:
         text,
         flags=re.I,
     )
+    text = pronounce(text, lang, glossary)
     if lang == "fr":
         return french(text)
     return text.replace("…", ", ").replace(" — ", ", ")
@@ -389,7 +391,7 @@ async def _packets(stream, hz: int, delivery=None) -> AsyncIterator[bytes]:
 
 
 async def synthesize(
-    text: str, voice: str, speed: float = 1.0, style: str = "neutral"
+    text: str, voice: str, speed: float = 1.0, style: str = "neutral", *, glossary=None
 ) -> AsyncIterator[bytes]:
     """One attempt only. Use contextlib.aclosing if the caller may stop pulling chunks."""
     if (
@@ -404,7 +406,7 @@ async def synthesize(
     profile = next((p for p in voices() if p["id"] == voice and p["available"]), None)
     if not profile:
         raise ValueError("Voix inconnue ou indisponible")
-    text = _diction(text, profile["lang"])
+    text = _diction(text, profile["lang"], glossary=glossary)
     if not text or len(text) > MAX_TEXT or not any(c.isalnum() for c in text):
         raise ValueError("Texte vocal vide ou trop long")
     tempo, pitch, gain, gap = STYLES[style]

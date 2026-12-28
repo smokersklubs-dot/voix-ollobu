@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from aiohttp import web, WSMsgType
 from .host import VoiceHost
+from .learning import Conflict, Learning
 from .providers import Providers
 from .session import Session, settings
 from .tts import voices
@@ -96,6 +97,10 @@ class State:
             "CREATE TABLE IF NOT EXISTS prefs(account TEXT,bot TEXT,vals TEXT,PRIMARY KEY(account,bot))"
         )
 
+        self.learning = Learning(
+            self.db, ":memory:" if db == ":memory:" else str(db) + ".learning.db"
+        )
+
     def account(self, r):
         key = r.headers.get("Authorization", "")
         for user, token in self.keys.items():
@@ -108,12 +113,25 @@ class State:
         now = time.monotonic()
         while q and q[0] < now - 60:
             q.popleft()
-        if len(q) >= {"ticket": 30, "turn": 24, "estimate": 32, "preview": 64}[kind]:
+        if (
+            len(q)
+            >= {
+                "ticket": 30,
+                "turn": 24,
+                "estimate": 32,
+                "preview": 64,
+                "learning": 120,
+            }[kind]
+        ):
             return False
         q.append(now)
         return True
 
-    def prefs(self, a, b):
+    def prefs(self, a, b, lang=None):
+        if lang:
+            specific = self.learning.scope(a, b).preferences(lang)
+            if specific:
+                return specific
         row = self.db.execute(
             "SELECT vals FROM prefs WHERE account=? AND bot=?", (a, b)
         ).fetchone()
@@ -121,6 +139,7 @@ class State:
 
     def save(self, a, b, opts):
         with self.db:
+            self.learning.scope(a, b).save_preferences(opts)
             self.db.execute(
                 "INSERT OR REPLACE INTO prefs VALUES (?,?,?)", (a, b, json.dumps(opts))
             )
@@ -192,12 +211,38 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
             raise web.HTTPBadRequest()
         if host is not None and host.allows(account, bot) is not True:
             raise web.HTTPForbidden()
-        return web.json_response(s.prefs(account, bot))
+        lang = r.query.get("lang")
+        if lang not in (None, "fr", "en", "zh", "auto"):
+            raise web.HTTPBadRequest()
+        return web.json_response(s.prefs(account, bot, lang))
+
+    async def learning(r):
+        account, bot = s.account(r), r.match_info["bot"]
+        if not NAME.fullmatch(bot):
+            raise web.HTTPBadRequest()
+        if not s.permit(account, "learning"):
+            raise web.HTTPTooManyRequests()
+        data = await r.json() if r.method == "POST" else None
+        if host is not None and host.allows(account, bot) is not True:
+            raise web.HTTPForbidden()
+        book = s.learning.scope(account, bot)
+        if r.method != "POST":
+            return web.json_response(book.report())
+        try:
+            result = book.update(data)
+        except Conflict:
+            raise web.HTTPConflict() from None
+        if data.get("action") in ("erase", "rollback", "apply", "keep"):
+            for call in list(s.clients[account]):
+                if call.bot == bot:
+                    call.cache.clear()
+        return web.json_response(result)
 
     async def delete(r):
         a = s.account(r)
         s.tickets = {k: v for k, v in s.tickets.items() if v.account != a}
         with s.db:
+            s.learning.erase(a)
             s.db.execute("DELETE FROM prefs WHERE account=?", (a,))
         active = list(s.clients[a])
         for call in active:
@@ -263,7 +308,9 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
                 return ws
             if mode not in ("dictation", "call", "preview"):
                 raise ValueError("mode")
-            opts = settings(hello, s.prefs(a, bot))
+            language = hello.get("lang")
+            lang = language.lower().split("-")[0] if isinstance(language, str) else None
+            opts = settings(hello, s.prefs(a, bot, lang))
             if type(direct) is not bool or (
                 direct
                 and (
@@ -368,10 +415,29 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
     app.router.add_get("/v1/metrics", metrics)
     app.router.add_get("/v1/voices", catalog)
     app.router.add_post("/v1/tickets", issue)
+    app.router.add_get("/v1/learning/{bot}", learning, allow_head=False)
+    app.router.add_post("/v1/learning/{bot}", learning)
     app.router.add_get("/v1/me/{bot}", prefs)
     app.router.add_delete("/v1/me", delete)
     app.router.add_get("/v1/voice/{bot}", socket)
     app.router.add_get("/{path:.*}", asset)
+
+    async def maintenance(app):
+        async def purge():
+            while True:
+                await s.learning.refresh()
+                for _ in range(24):
+                    await asyncio.sleep(3600)
+                    s.learning.purge()
+
+        job = asyncio.create_task(purge())
+        try:
+            yield
+        finally:
+            job.cancel()
+            await asyncio.gather(job, return_exceptions=True)
+
+    app.cleanup_ctx.append(maintenance)
 
     async def shutdown(app):
         for clients in list(s.clients.values()):

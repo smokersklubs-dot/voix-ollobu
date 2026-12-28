@@ -2,6 +2,7 @@ import { VoiceClient } from '/sdk/voice.mjs';
 import { createCompanionDriver, companionProfiles } from '/sdk/companion-driver.mjs';
 import { createDeviceCheck, deviceChecks } from '/sdk/device-check.mjs';
 import { mountTrace } from './call-trace.mjs';
+import { mountLearning } from './learning.mjs';
 import { orb } from './orb.mjs';
 import { micDiagnostic } from './mic-diagnostic.mjs';
 
@@ -85,6 +86,7 @@ function resetCheck() {
   $('exportStatus').textContent = 'Rapport JSON local sans audio ni texte de conversation.';
 }
 const canAccess = () => Boolean($('key').value.trim()) && $('botId').checkValidity();
+const learning = mountLearning($, canAccess);
 function note(message = '') {
   $('notice').textContent = message;
   $('notice').hidden = !message;
@@ -160,6 +162,7 @@ function controls() {
   $('output').disabled = !supportsOutput || (active && !ready);
   if ($('catalog').open) searchVoices();
   $('forget').disabled = $('load').disabled = active || pending || !canAccess();
+  $('openLearning').disabled = pending || !canAccess();
   $('delete').disabled = pending;
   for (const button of modes) button.disabled = active || pending;
   $('hint').textContent = active ? (preview ? 'Lecture seule, micro fermé.' :
@@ -471,6 +474,8 @@ function waiting() {
 let firstRender = false, currentEngine = '';
 function event(e) {
   const preview = mode === 'preview';
+  if (!preview && !$('direct').checked &&
+      ['ready', 'draft', 'final', 'drained', 'barge_in'].includes(e.type)) learning.observe(e);
   const inputToSignalMs = e.type === 'signal' && lastUtterance !== null ? e.atMs-lastUtterance : null;
   if (mode === 'call' && !$('direct').checked && e.type !== 'level' && e.type !== 'phoneme') {
     trace.handle(e.type === 'signal' ? {...e, inputToSignalMs} : e);
@@ -667,6 +672,7 @@ function resetSettings() {
 }
 function resetIdentity() {
   ++accountRevision;
+  learning.reset();
   trace.reset();
   resetCheck();
   $('query').value = '';
@@ -683,12 +689,14 @@ function resetIdentity() {
 }
 async function account(remove) {
   if (client || pending || !canAccess()) return;
+  if (remove) learning.reset();
   const revision = accountRevision;
   pending = true;
   controls();
   note();
   try {
-    const response = await fetch('/v1/me' + (remove ? '' : '/' + $('botId').value), {
+    const prefsPath = '/' + $('botId').value + '?lang=' + encodeURIComponent($('lang').value);
+    const response = await fetch('/v1/me' + (remove ? '' : prefsPath), {
       method: remove ? 'DELETE' : 'GET', cache:'no-store', redirect:'error', credentials:'omit',
       headers: {Authorization:'Bearer ' + $('key').value.trim()},
       signal:AbortSignal.timeout(8000)

@@ -70,6 +70,12 @@ class Session:
         self.call_id = secrets.token_urlsafe(15)
         self.socket, self.state, self.providers = socket, state, state.providers
         self.account, self.bot, self.mode, self.opts = account, bot, mode, opts
+        self.book = (
+            state.learning.scope(account, bot)
+            if mode != "preview" and not direct and hasattr(state, "learning")
+            else None
+        )
+        self.snapshot = self.observation = None
         self.turn = self.seq = 0
         # Only the local, non-billable recognizer is eligible for early work.
         self.early = (
@@ -158,7 +164,13 @@ class Session:
             self.delivery.remember(self.history)
             self.delivery = None
 
+    def _glossary(self, lang):
+        if self.book and getattr(self.providers, "supports_glossary", False):
+            return self.book.glossary(self.snapshot, lang, self.mode)
+        return {}
+
     def invalidate(self):
+        self.snapshot = self.observation = None
         self.commit_heard()
         self.prepared = None
         self.turn += 1
@@ -212,6 +224,10 @@ class Session:
                     self.delivery.begin(idx)
                 if "renderAckMs" not in self.times:
                     self.stamp("renderAckMs")
+                    if self.book and self.observation:
+                        self.book.rendered(
+                            self.observation, self.times.get("renderAckMs")
+                        )
                     await self.emit("metrics", **self.times)
             elif idx == next(iter(self.pending)):
                 if self.delivery:
@@ -252,6 +268,8 @@ class Session:
                 else:
                     self.invalidate()
                 self.capture_opts = dict(self.opts)
+                if self.book:
+                    self.snapshot = self.book.snapshot()
                 await self.emit("vad", speaking=True, sampleMs=self.vad.count * 20)
             elif what == "partial":
                 if (
@@ -298,7 +316,7 @@ class Session:
         # A continuation invalidates its result even if the decoder ignores cancel.
         start = time.monotonic()
         try:
-            result = await self.providers.transcribe(data, lang)
+            result = await self.providers.transcribe(data, lang, **self._glossary(lang))
             text, language = result
         except Exception:
             return None
@@ -310,7 +328,9 @@ class Session:
 
     async def preview(self, epoch, data, lang, voiced):
         try:
-            text, detected = await self.providers.transcribe(data, lang, True)
+            text, detected = await self.providers.transcribe(
+                data, lang, True, **self._glossary(lang)
+            )
             if epoch == self.turn and self.vad.speaking and text:
                 if self.early and unfinished(text, detected):
                     # Only use a recent trailing fragment, never the beginning of a long utterance.
@@ -376,7 +396,8 @@ class Session:
                     provider=all_voices[voice]["provider"],
                     voice=voice,
                 )
-            key = (voice, opts["style"], opts["speed"], text)
+            hints = self._glossary(lang) if opts["lang"] == lang else {}
+            key = (voice, opts["style"], opts["speed"], text, hints.get("glossary"))
             chunks = []
             size = 0
 
@@ -385,13 +406,19 @@ class Session:
                 await self.block(epoch, w, voice, "" if sent else text)
                 sent = True
 
-            if key in self.cache:
-                for w in self.cache[key]:
+            reuse = self.book and self.mode == "call" and self.snapshot
+            cached = self.cache.get(key)
+            if reuse and cached is None:
+                cached = self.book.fixed_audio(
+                    self.snapshot, lang, key, oid=self.observation
+                )
+            if cached:
+                for w in cached:
                     await send(w)
                 return
             try:
                 async with contextlib.aclosing(
-                    synthesize(text, voice, opts["speed"], opts["style"])
+                    synthesize(text, voice, opts["speed"], opts["style"], **hints)
                 ) as stream:
                     async for w in stream:
                         await send(w)
@@ -401,6 +428,8 @@ class Session:
                 if not sent:
                     raise RuntimeError("empty")
                 if size <= 180000:
+                    if reuse and epoch == self.turn:
+                        self.book.fixed_audio(self.snapshot, lang, key, save=chunks)
                     self.cache[key] = chunks
                     if len(self.cache) > 4:
                         self.cache.popitem(last=False)
@@ -445,7 +474,9 @@ class Session:
                         )
                         self.times["sttWorkMs"] = round(1000 * (finish - start), 1)
                     else:
-                        result = await self.providers.transcribe(pcm, opts["lang"])
+                        result = await self.providers.transcribe(
+                            pcm, opts["lang"], **self._glossary(opts["lang"])
+                        )
                     text, lang = result
                     if epoch != self.turn:
                         return
@@ -454,11 +485,32 @@ class Session:
                     if not text:
                         await self.emit("notice", key="call.noSpeech")
                         return
+                    metadata = {}
+                    if self.book and self.snapshot:
+                        if (
+                            self.host is not None
+                            and self.host.allows(self.account, self.bot) is not True
+                        ):
+                            raise PermissionError()
+                        text, self.observation = self.book.observe(
+                            self.snapshot,
+                            text,
+                            lang,
+                            self.mode,
+                            self.times.get("sttMs")
+                            if self.mode == "dictation"
+                            else None,
+                            glossary_used=bool(self._glossary(opts["lang"]))
+                            and opts["lang"] == lang
+                            and getattr(result, "glossary_applied", True),
+                        )
+                        if self.observation:
+                            metadata["learningId"] = self.observation
                     if self.mode == "dictation":
-                        await self.emit("draft", text=text, lang=lang)
+                        await self.emit("draft", text=text, lang=lang, **metadata)
                         await self.emit("metrics", **self.times)
                         return
-                    await self.emit("final", text=text, lang=lang)
+                    await self.emit("final", text=text, lang=lang, **metadata)
                     stage = "call.llmFailed"
                     parts = []
                     intent = controls.match(text, lang)

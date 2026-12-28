@@ -1,8 +1,12 @@
-# Voix-Ollobu · V4 pilote
+# Voix-Ollobu · V5 pilote
+
+[Apprentissage en sept étapes](APPRENTISSAGE.md) · [Banc V5](docs/qualification-v5.md) · [Essai sur deux comptes](docs/dictee-v5.md) · [Lexique packaging FR, EN, ZH](docs/lexique-packaging.md)
+
+Le studio peut proposer une correction, conserver la décision et lancer un essai réversible par compte, compagnon, langue et mode. Dans **Accès au studio**, ouvrir **Gérer l’apprentissage facultatif**. Le suivi est désactivé au départ. Le simulateur historique et son ancien JSON partagé ne fournissent aucune observation au studio.
 
 [Qualification VOIX-13 à VOIX-15](docs/qualification-v4.md) · [15 profils français et licences](docs/kitten-fr.md) · [Interface d’Ollobu](docs/integration.md)
 
-Le studio affiche les sept étapes du tour, permet de comparer Amélie et Théo, et met la lecture en pause localement quand on reprend la parole. Sur trois essais français par version, la médiane entre la dernière trame active et le premier signal logiciel passe de 2 510 à 1 851 ms. Le premier mot utile en moins de 800 ms reste à démontrer. Version de test sur CPU Linux x86-64.
+La référence V4 affiche les sept étapes du tour, permet de comparer Amélie et Théo, et met la lecture en pause localement quand on reprend la parole. Sur trois essais français par version, la médiane entre la dernière trame active et le premier signal logiciel passe de 2 510 à 1 851 ms. Le premier mot utile en moins de 800 ms reste à démontrer. Version de test sur CPU Linux x86-64.
 
 Cette branche réunit le travail de la [V3](docs/qualification-v3.md) et les ajouts du simulateur de `main`. Pour un appel avec modèles locaux, démarrer **uniquement le studio** comme indiqué ci-dessous. Sans argument, `python appel_vocal.py` lance un scénario texte, micro fermé. Le [guide du simulateur](#historique-du-simulateur), les routes historiques du port 8770 et le registre de langues décrivent des prototypes séparés des preuves audio. Ne pas exposer ces prototypes ni démarrer la pile historique en parallèle.
 
@@ -97,6 +101,7 @@ python -m pip install playwright==1.62.0
 python -m playwright install chromium
 python -m scripts.acceptance --pico --out essai-synthetique/serie-1.json
 python -m tests.browser_call_trace
+python -m tests.browser_learning
 python -m tests.browser_duplex_delay
 python -m tests.browser_echo
 python -m tests.browser_companion
@@ -118,7 +123,8 @@ Arrêter les services locaux avant `duplex`, `acceptance` et `listen_call`. Ces 
 | Tests physiques et export des preuves | [Guide appareils](docs/device-check.md) |
 | Modèle audio anglais intégré en option | [Mode direct](docs/direct.md) |
 | Réglages des modèles, tests CPU et GPU | [Calcul local](docs/calcul-local.md) |
-| Résultats les plus récents | [Qualification V4](docs/qualification-v4.md) |
+| Résultats les plus récents | [Qualification V5](docs/qualification-v5.md) |
+| Mesures de réactivité | [Qualification V4](docs/qualification-v4.md) |
 | Banc de référence | [Qualification V3](docs/qualification-v3.md) |
 | Mesures, limites et plan de réception | [Banc V2](docs/qualification-v2.md) et [référence V1](docs/qualification.md) |
 
@@ -127,7 +133,7 @@ Aucune licence générale de redistribution de ce dépôt n’est accordée ici.
 ## Historique du simulateur
 
 <details>
-<summary>Notice originale du prototype, à lire séparément du guide V4</summary>
+<summary>Notice originale du prototype, à lire séparément du guide V5</summary>
 
 # Voix Ollobu — le moteur vocal de Bernard
 

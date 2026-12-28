@@ -11,6 +11,7 @@ import aiohttp
 
 from .audio import pcm_info, wav
 from .dialogue import instruction
+from .glossary import HEADER, prompt
 from .local import local_url
 
 
@@ -64,8 +65,11 @@ def simple_reply(text, lang):
 class Transcript(tuple):
     """Still unpackable as text, language. Times belong to this request only."""
 
-    def __new__(cls, text, lang, reply):
+    def __new__(cls, text, lang, reply, *, glossary=None):
         obj = super().__new__(cls, (text, lang))
+        # A legacy local worker can ignore the optional header. Its ordinary
+        # transcript remains usable but must not be evidence for the trial.
+        obj.glossary_applied = glossary is not None and reply.get("glossary") == glossary
         obj.timings = {}
         for source, field in (("queueMs", "sttQueueMs"), ("computeMs", "sttComputeMs")):
             value = reply.get(source)
@@ -75,6 +79,7 @@ class Transcript(tuple):
 
 
 class Providers:
+    supports_glossary = True
     supports_style = True
     live_timings = True
 
@@ -118,9 +123,12 @@ class Providers:
         for pos in range(0, len(samples), 9600):
             yield wav(samples[pos : pos + 9600], rate)
 
-    async def transcribe(self, pcm, lang, preview=False):
+    async def transcribe(self, pcm, lang, preview=False, *, glossary=None):
         if not self.stt_url:
             raise RuntimeError("STT unavailable")
+        headers = {"X-Ollobu-Partial": "1"} if preview else {}
+        if prompt(glossary, lang):
+            headers[HEADER] = glossary
         form = aiohttp.FormData()
         form.add_field(
             "file", io.BytesIO(wav(pcm)), filename="audio.wav", content_type="audio/wav"
@@ -133,7 +141,7 @@ class Providers:
             async with client.post(
                 self.stt_url + "/inference",
                 data=form,
-                headers={"X-Ollobu-Partial": "1"} if preview else {},
+                headers=headers,
                 allow_redirects=False,
                 timeout=aiohttp.ClientTimeout(total=6 if preview else 25),
             ) as r:
@@ -153,7 +161,10 @@ class Providers:
             else language_of(raw, lang)
         )
         return Transcript(
-            raw.strip()[:1500] if preview else tidy(raw, lang), lang, result
+            raw.strip()[:1500] if preview else tidy(raw, lang),
+            lang,
+            result,
+            glossary=glossary,
         )
 
     async def answer(self, text, lang, history, *, style="neutral"):

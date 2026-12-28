@@ -56,7 +56,8 @@ def snapshot(source, destination, excluded=()):
     if src.is_symlink() or not src.is_file():
         raise ValueError("Base source absente ou non régulière")
     if any(
-        os.path.lexists(str(dst) + suffix)
+        os.path.lexists(str(dst) + database + suffix)
+        for database in ("", ".learning.db")
         for suffix in ("", "-wal", "-shm", "-journal")
     ):
         raise FileExistsError("Destination déjà utilisée")
