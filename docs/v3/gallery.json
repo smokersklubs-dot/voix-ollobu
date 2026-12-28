@@ -1,0 +1,27 @@
+{
+  "version": "141.0.7390.37",
+  "viewports": [
+    {
+      "width": 390,
+      "readableAudio": 44,
+      "filters": {
+        "fr": 2,
+        "en": 29,
+        "zh": 8,
+        "total": 39
+      },
+      "offline": true
+    },
+    {
+      "width": 1280,
+      "readableAudio": 44,
+      "filters": {
+        "fr": 2,
+        "en": 29,
+        "zh": 8,
+        "total": 39
+      },
+      "offline": true
+    }
+  ]
+}

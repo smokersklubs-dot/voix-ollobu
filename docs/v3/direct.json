@@ -1,0 +1,26 @@
+{
+  "model": "LiquidAI/LFM2.5-Audio-1.5B-GGUF Q4_0",
+  "revision": "7d525f883a077e20afb782f2ff618edcae0e39e4",
+  "question": "What is the capital of France? Give a short answer.",
+  "sourceVoice": "flite-slt",
+  "lang": "en",
+  "input": {
+    "file": "question.wav",
+    "rateHz": 16000,
+    "durationMs": 3270.0,
+    "peakDbfs": -4.81,
+    "rmsDbfs": -17.24,
+    "sha256": "43f348864342c56072c6663b9993591beac0485db9b4a61975eacc5f67849ab5"
+  },
+  "output": {
+    "file": "answer.wav",
+    "rateHz": 24000,
+    "durationMs": 2460.0,
+    "peakDbfs": -14.48,
+    "rmsDbfs": -31.04,
+    "sha256": "a3f284d91959c5e4fd928b286b1925715d305d922fc3566b116c70216f99ff5f"
+  },
+  "elapsedMs": 7154.4,
+  "runMs": 6044.2,
+  "rtf": 2.9083
+}

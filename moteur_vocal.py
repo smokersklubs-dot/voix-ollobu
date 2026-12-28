@@ -63,6 +63,8 @@ def decouper_phrases(texte):
             coupe = morceau.rfind(",", 0, 180)
             if coupe < 60:
                 coupe = morceau.rfind(" ", 0, 180)
+            if coupe < 0:
+                coupe = 179
             phrases.append(morceau[:coupe + 1].strip())
             morceau = morceau[coupe + 1:].strip()
         if morceau:
@@ -154,7 +156,7 @@ class MoteurVocal:
         """Bernard parle pendant que le bot parle : on s'arrête net."""
         self.interrompu = True
         self.parle = False
-        return "Voix interrompue. Je t'écoute, Bernard."
+        return "Voix interrompue dans la simulation. Micro fermé."
 
     def etat(self):
         env = {

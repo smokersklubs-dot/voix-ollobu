@@ -12,20 +12,28 @@ Le cerveau du compagnon se branche par une simple fonction :
 texte entendu -> texte de réponse. En démonstration, cerveau_demo.
 Avec ton outil complet, on branche son agent, puis le vrai modèle IA.
 """
+
 from appel_vocal import AppelVocal, cerveau_demo
 from dictee import nettoyer_transcription
-from apprentissage import Apprentissage
 
 
 class AppelCompagnon:
     """Un appel vocal complet avec le compagnon de Bernard."""
 
-    def __init__(self, cerveau=None, profil="bernard", client="bernard",
-                 langue="fr", apprentissage=None):
+    def __init__(
+        self,
+        cerveau=None,
+        profil="bernard",
+        client="bernard",
+        langue="fr",
+        apprentissage=None,
+        compagnon="demo",
+    ):
         self.appel = AppelVocal(profil=profil, cerveau=cerveau or cerveau_demo)
         self.client = client
         self.langue = langue
-        self.apprentissage = apprentissage or Apprentissage()
+        self.apprentissage = apprentissage
+        self.compagnon = compagnon
 
     def demarrer(self):
         return self.appel.demarrer()
@@ -33,17 +41,22 @@ class AppelCompagnon:
     def dire(self, texte_ou_transcription, corrige=None, satisfait=None):
         """Bernard a parlé, le texte est transcrit, le compagnon répond.
 
-        L'apprentissage observe chaque tour : entendu, correction,
-        satisfaction, latence. Les corrections déjà apprises et
+        Le carnet explicite peut observer chaque tour avec consentement. Les corrections déjà apprises et
         validées sont appliquées avant de répondre.
         """
         brut = nettoyer_transcription(texte_ou_transcription)
-        propre = self.apprentissage.appliquer_corrections(brut)
+        propre = brut
+        if self.apprentissage is not None:
+            propre = self.apprentissage.traiter(
+                brut,
+                client=self.client,
+                langue=self.langue,
+                mode="call",
+                compagnon=self.compagnon,
+                corrige=corrige,
+                satisfait=satisfait,
+            )
         tour = self.appel.tour(propre)
-        self.apprentissage.observer(
-            self.client, self.langue, brut,
-            corrige=corrige or (propre if propre != brut else None),
-            satisfait=satisfait, latence=tour["latence_secondes"])
         return {
             "entendu": tour["entendu"],
             "reponse": tour["reponse"],
@@ -64,10 +77,12 @@ class AppelCompagnon:
 def simulation_compagnon():
     appel = AppelCompagnon()
     lignes = [appel.demarrer()]
-    for phrase in ["bonjour compagnon",
-                   "où en est ma commande Dupont",
-                   "prépare un message pour la Chine",
-                   "merci au revoir"]:
+    for phrase in [
+        "bonjour compagnon",
+        "où en est ma commande Dupont",
+        "prépare un message pour la Chine",
+        "merci au revoir",
+    ]:
         tour = appel.dire(phrase)
         lignes.append(f"Bernard : {tour['entendu']}")
         lignes.append(f"Compagnon : {tour['reponse']}")

@@ -1,0 +1,378 @@
+{
+  "scope": "synthesis_only_no_playback",
+  "style": "neutral",
+  "voices": {
+    "espeak-fr-f": {
+      "text": "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?",
+      "medianFirstWavMs": 31.6,
+      "medianRtf": 0.0154,
+      "trials": [
+        {
+          "firstWavMs": 28.3,
+          "totalMs": 35.0,
+          "durationMs": 2685.4,
+          "rtf": 0.013,
+          "rateHz": 22050,
+          "peakDbfs": -6.2,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 31,
+          "chunks": 15
+        },
+        {
+          "firstWavMs": 34.0,
+          "totalMs": 44.3,
+          "durationMs": 2685.4,
+          "rtf": 0.0165,
+          "rateHz": 22050,
+          "peakDbfs": -6.2,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 31,
+          "chunks": 15
+        },
+        {
+          "firstWavMs": 35.7,
+          "totalMs": 45.1,
+          "durationMs": 2685.4,
+          "rtf": 0.0168,
+          "rateHz": 22050,
+          "peakDbfs": -6.2,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 31,
+          "chunks": 15
+        },
+        {
+          "firstWavMs": 31.6,
+          "totalMs": 41.3,
+          "durationMs": 2685.4,
+          "rtf": 0.0154,
+          "rateHz": 22050,
+          "peakDbfs": -6.2,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 31,
+          "chunks": 15
+        },
+        {
+          "firstWavMs": 26.1,
+          "totalMs": 33.8,
+          "durationMs": 2685.4,
+          "rtf": 0.0126,
+          "rateHz": 22050,
+          "peakDbfs": -6.2,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 31,
+          "chunks": 15
+        }
+      ]
+    },
+    "ff_siwis": {
+      "text": "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?",
+      "medianFirstWavMs": 1249.6,
+      "medianRtf": 0.4802,
+      "trials": [
+        {
+          "firstWavMs": 2680.5,
+          "totalMs": 2681.0,
+          "durationMs": 2602.7,
+          "rtf": 1.0301,
+          "rateHz": 24000,
+          "peakDbfs": -2.84,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 14
+        },
+        {
+          "firstWavMs": 1349.4,
+          "totalMs": 1350.0,
+          "durationMs": 2602.7,
+          "rtf": 0.5187,
+          "rateHz": 24000,
+          "peakDbfs": -2.84,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 14
+        },
+        {
+          "firstWavMs": 1177.6,
+          "totalMs": 1178.0,
+          "durationMs": 2602.7,
+          "rtf": 0.4526,
+          "rateHz": 24000,
+          "peakDbfs": -2.84,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 14
+        },
+        {
+          "firstWavMs": 1232.1,
+          "totalMs": 1232.6,
+          "durationMs": 2602.7,
+          "rtf": 0.4736,
+          "rateHz": 24000,
+          "peakDbfs": -2.84,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 14
+        },
+        {
+          "firstWavMs": 1249.6,
+          "totalMs": 1249.9,
+          "durationMs": 2602.7,
+          "rtf": 0.4802,
+          "rateHz": 24000,
+          "peakDbfs": -2.84,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 14
+        }
+      ]
+    },
+    "espeak-en-f": {
+      "text": "Good morning! What would you like to work on today?",
+      "medianFirstWavMs": 33.3,
+      "medianRtf": 0.0129,
+      "trials": [
+        {
+          "firstWavMs": 50.5,
+          "totalMs": 67.6,
+          "durationMs": 3214.4,
+          "rtf": 0.021,
+          "rateHz": 22050,
+          "peakDbfs": -3.69,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 30,
+          "chunks": 17
+        },
+        {
+          "firstWavMs": 29.3,
+          "totalMs": 36.4,
+          "durationMs": 3214.4,
+          "rtf": 0.0113,
+          "rateHz": 22050,
+          "peakDbfs": -3.69,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 30,
+          "chunks": 17
+        },
+        {
+          "firstWavMs": 38.6,
+          "totalMs": 47.9,
+          "durationMs": 3214.4,
+          "rtf": 0.0149,
+          "rateHz": 22050,
+          "peakDbfs": -3.69,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 30,
+          "chunks": 17
+        },
+        {
+          "firstWavMs": 33.3,
+          "totalMs": 41.4,
+          "durationMs": 3214.4,
+          "rtf": 0.0129,
+          "rateHz": 22050,
+          "peakDbfs": -3.69,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 30,
+          "chunks": 17
+        },
+        {
+          "firstWavMs": 32.5,
+          "totalMs": 40.9,
+          "durationMs": 3214.4,
+          "rtf": 0.0127,
+          "rateHz": 22050,
+          "peakDbfs": -3.69,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 30,
+          "chunks": 17
+        }
+      ]
+    },
+    "af_heart": {
+      "text": "Good morning! What would you like to work on today?",
+      "medianFirstWavMs": 1339.8,
+      "medianRtf": 0.5511,
+      "trials": [
+        {
+          "firstWavMs": 1102.4,
+          "totalMs": 1102.9,
+          "durationMs": 2432.0,
+          "rtf": 0.4535,
+          "rateHz": 24000,
+          "peakDbfs": -5.45,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 13
+        },
+        {
+          "firstWavMs": 1118.9,
+          "totalMs": 1119.3,
+          "durationMs": 2432.0,
+          "rtf": 0.4602,
+          "rateHz": 24000,
+          "peakDbfs": -5.45,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 13
+        },
+        {
+          "firstWavMs": 1340.4,
+          "totalMs": 1340.9,
+          "durationMs": 2432.0,
+          "rtf": 0.5514,
+          "rateHz": 24000,
+          "peakDbfs": -5.45,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 13
+        },
+        {
+          "firstWavMs": 1339.8,
+          "totalMs": 1340.4,
+          "durationMs": 2432.0,
+          "rtf": 0.5511,
+          "rateHz": 24000,
+          "peakDbfs": -5.45,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 13
+        },
+        {
+          "firstWavMs": 1714.2,
+          "totalMs": 1714.7,
+          "durationMs": 2432.0,
+          "rtf": 0.705,
+          "rateHz": 24000,
+          "peakDbfs": -5.45,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 13
+        }
+      ]
+    },
+    "am_michael": {
+      "text": "Good morning! What would you like to work on today?",
+      "medianFirstWavMs": 1374.0,
+      "medianRtf": 0.4808,
+      "trials": [
+        {
+          "firstWavMs": 1572.9,
+          "totalMs": 1573.4,
+          "durationMs": 2858.7,
+          "rtf": 0.5504,
+          "rateHz": 24000,
+          "peakDbfs": -2.56,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 16
+        },
+        {
+          "firstWavMs": 1249.1,
+          "totalMs": 1249.7,
+          "durationMs": 2858.7,
+          "rtf": 0.4371,
+          "rateHz": 24000,
+          "peakDbfs": -2.56,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 16
+        },
+        {
+          "firstWavMs": 1163.8,
+          "totalMs": 1164.6,
+          "durationMs": 2858.7,
+          "rtf": 0.4074,
+          "rateHz": 24000,
+          "peakDbfs": -2.56,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 16
+        },
+        {
+          "firstWavMs": 1374.0,
+          "totalMs": 1374.5,
+          "durationMs": 2858.7,
+          "rtf": 0.4808,
+          "rateHz": 24000,
+          "peakDbfs": -2.56,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 16
+        },
+        {
+          "firstWavMs": 1757.8,
+          "totalMs": 1758.6,
+          "durationMs": 2858.7,
+          "rtf": 0.6152,
+          "rateHz": 24000,
+          "peakDbfs": -2.56,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 16
+        }
+      ]
+    },
+    "mix-amber": {
+      "text": "Good morning! What would you like to work on today?",
+      "medianFirstWavMs": 1482.6,
+      "medianRtf": 0.6151,
+      "trials": [
+        {
+          "firstWavMs": 1838.4,
+          "totalMs": 1839.1,
+          "durationMs": 2410.7,
+          "rtf": 0.7629,
+          "rateHz": 24000,
+          "peakDbfs": -6.74,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 13
+        },
+        {
+          "firstWavMs": 1507.6,
+          "totalMs": 1508.1,
+          "durationMs": 2410.7,
+          "rtf": 0.6256,
+          "rateHz": 24000,
+          "peakDbfs": -6.74,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 13
+        },
+        {
+          "firstWavMs": 1074.3,
+          "totalMs": 1074.9,
+          "durationMs": 2410.7,
+          "rtf": 0.4459,
+          "rateHz": 24000,
+          "peakDbfs": -6.74,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 13
+        },
+        {
+          "firstWavMs": 1482.6,
+          "totalMs": 1482.9,
+          "durationMs": 2410.7,
+          "rtf": 0.6151,
+          "rateHz": 24000,
+          "peakDbfs": -6.74,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 13
+        },
+        {
+          "firstWavMs": 1155.6,
+          "totalMs": 1156.0,
+          "durationMs": 2410.7,
+          "rtf": 0.4795,
+          "rateHz": 24000,
+          "peakDbfs": -6.74,
+          "samplesAtLimit": 0,
+          "phonemeOnsets": 0,
+          "chunks": 13
+        }
+      ]
+    }
+  }
+}

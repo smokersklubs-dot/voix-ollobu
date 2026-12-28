@@ -1,0 +1,95 @@
+{
+  "trace": [
+    {
+      "event": "lookupReady",
+      "turn": 1,
+      "ms": 131
+    },
+    {
+      "event": "lastInput",
+      "ms": 1066
+    },
+    {
+      "event": "vad",
+      "ms": 1748,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "final",
+      "ms": 1970,
+      "turn": 1,
+      "text": "Est-ce que tu m'entends ?"
+    },
+    {
+      "event": "control",
+      "ms": 1970,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "rendered",
+      "ms": 2108,
+      "turn": 1,
+      "text": "Oui, je t’entends."
+    },
+    {
+      "event": "signal",
+      "ms": 2108,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "firstOutputRms015",
+      "ms": 2167,
+      "turn": 1
+    },
+    {
+      "event": "drained",
+      "ms": 3107,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "deferredNotice",
+      "ms": 3197,
+      "text": "8 timbres français configurés"
+    }
+  ],
+  "metrics": [
+    {
+      "turn": 1,
+      "pauseMs": 680,
+      "sttOverlapMs": 519.7,
+      "sttWorkMs": 738.9,
+      "sttMs": 219.3,
+      "sttQueueMs": 51.6,
+      "sttComputeMs": 682.5,
+      "controlMs": 219.5,
+      "firstReplyMs": 220.6,
+      "firstAudioMs": 353.4,
+      "replyToAudioMs": 132.8
+    },
+    {
+      "turn": 1,
+      "pauseMs": 680,
+      "sttOverlapMs": 519.7,
+      "sttWorkMs": 738.9,
+      "sttMs": 219.3,
+      "sttQueueMs": 51.6,
+      "sttComputeMs": 682.5,
+      "controlMs": 219.5,
+      "firstReplyMs": 220.6,
+      "firstAudioMs": 353.4,
+      "replyToAudioMs": 132.8,
+      "renderAckMs": 360.7
+    }
+  ],
+  "input": [
+    "Est-ce que tu m’entends ?"
+  ],
+  "caller": "ff_siwis",
+  "agent": "ff_amelie",
+  "chromium": "158.0.8127.0",
+  "sha256": "c7f7b1ae5189e7554a23e2fc4393c37385ceb4b0e8d08d82298993b130646a8b"
+}

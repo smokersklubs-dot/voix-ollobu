@@ -1,0 +1,95 @@
+{
+  "protocol": "base 512 / Qwen3 0.6B Q8 / Kokoro INT8 / 3 threads / warm / partials",
+  "clock": "VAD end received to first AudioWorklet render notification. Synthetic microphone.",
+  "runs": [
+    {
+      "input": "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?",
+      "lang": "fr",
+      "voices": [
+        "ff_siwis",
+        "espeak-fr-m"
+      ],
+      "chromium": "141.0.7390.37",
+      "denied": true,
+      "preview1_localMs": 758,
+      "preview1_firstAudioMs": 745,
+      "preview1_renderAckMs": 758,
+      "preview2_localMs": 55,
+      "preview2_firstAudioMs": 43,
+      "preview2_renderAckMs": 55,
+      "previewStopped": true,
+      "call_sttMs": 616,
+      "call_firstTokenMs": 1050,
+      "call_firstReplyMs": 1603,
+      "call_firstAudioMs": 3316,
+      "call_renderAckMs": 3340,
+      "call_localMs": 3337,
+      "voiceSwitch": true,
+      "dictation": true
+    },
+    {
+      "input": "What is the capital of France?",
+      "lang": "en",
+      "voices": [
+        "af_heart",
+        "am_michael"
+      ],
+      "chromium": "141.0.7390.37",
+      "denied": true,
+      "preview1_localMs": 802,
+      "preview1_firstAudioMs": 795,
+      "preview1_renderAckMs": 802,
+      "preview2_localMs": 900,
+      "preview2_firstAudioMs": 897,
+      "preview2_renderAckMs": 900,
+      "previewStopped": true,
+      "call_sttMs": 438,
+      "call_firstTokenMs": 733,
+      "call_firstReplyMs": 920,
+      "call_firstAudioMs": 1898,
+      "call_renderAckMs": 1911,
+      "call_localMs": 1910,
+      "voiceSwitch": true,
+      "dictation": true
+    },
+    {
+      "input": "你好，你今天过得怎么样？",
+      "lang": "zh",
+      "voices": [
+        "zf_xiaobei",
+        "zm_yunxi"
+      ],
+      "chromium": "141.0.7390.37",
+      "denied": true,
+      "preview1_localMs": 1103,
+      "preview1_firstAudioMs": 1095,
+      "preview1_renderAckMs": 1103,
+      "preview2_localMs": 1044,
+      "preview2_firstAudioMs": 1037,
+      "preview2_renderAckMs": 1044,
+      "previewStopped": true,
+      "call_sttMs": 475,
+      "call_firstTokenMs": 906,
+      "call_firstReplyMs": 1066,
+      "call_firstAudioMs": 2317,
+      "call_renderAckMs": 2330,
+      "call_localMs": 2330,
+      "voiceSwitch": true,
+      "dictation": true
+    }
+  ],
+  "overlap": {
+    "first": "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?",
+    "second": "Quelle est la capitale de la France ?",
+    "lang": "fr",
+    "voice": "ff_siwis",
+    "turns": 2,
+    "partials": 2,
+    "lateEvents": 0,
+    "onsetAfterFirstRenderMs": 240,
+    "lastOutputAfterOnsetMs": 60,
+    "bargeInAfterOnsetMs": 61,
+    "secondTurnDrained": true,
+    "chromium": "141.0.7390.37"
+  }
+}

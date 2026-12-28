@@ -1,0 +1,27 @@
+✔ mono 20 ms sans dérive à 16000 Hz, sans retour micro (27.176728ms)
+✔ mono 20 ms sans dérive à 44100 Hz, sans retour micro (43.372982ms)
+✔ mono 20 ms sans dérive à 48000 Hz, sans retour micro (33.772839ms)
+✔ mono 20 ms sans dérive à 96000 Hz, sans retour micro (41.975491ms)
+✔ rejet antirepliement et purge de la trame partielle entre micros (9.128678ms)
+✔ lecture contiguë à la frontière des WAV et arrêt sans faux acquittement (4.566633ms)
+✔ atténuation locale au troisième bloc fort, sans perte de parole (10.827268ms)
+✔ visèmes acoustiques, phonèmes fournis et neutralisation du compagnon (1.13481ms)
+✔ premier échantillon de signal après un bloc de silence (4.602817ms)
+✔ permission refusée et consentement manquant, aucune ouverture réseau (3.384371ms)
+✔ fin pendant la demande d’autorisation, libération du micro tardif (4.891547ms)
+✔ écoute seulement après trame et accusé, coupure, changement des deux périphériques (2.412736ms)
+✔ aperçu sans micro, acquittements après le rendu, phonème et visème au bon instant (2.371815ms)
+✔ interruption en plein décodage, barge-in spontané et vieux événements refusés (1.530436ms)
+✔ dictée séparée, brouillon seulement (1.463075ms)
+✔ reconnexion sans rejeu et rotation du ticket, fermeture définitive sur révocation (562.600442ms)
+✔ Ollobu natif avec cookie, aucun ticket et seul played sur le fil (1.833984ms)
+✔ serveur natif ancien, VAD confirmée et distinction des événements produits localement (1.379168ms)
+✔ la déconnexion du micro coupe le canal et interdit les trames tardives (1.310765ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 668.882198

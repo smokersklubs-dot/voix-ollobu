@@ -11,6 +11,7 @@ Préparer, pas improviser :
 Aucune phrase d'un client n'entraîne le modèle commun sans accord
 clair et anonymisation. Les prix, marges et secrets sont exclus.
 """
+
 import json
 import os
 import random
@@ -30,7 +31,8 @@ def taux_erreur_mots(reference, hypothese):
             distances[j] = min(
                 distances[j] + 1,
                 distances[j - 1] + 1,
-                precedent + (0 if mot_ref == mot_hyp else 1))
+                precedent + (0 if mot_ref == mot_hyp else 1),
+            )
             precedent = courant
     return round(distances[len(hyp)] / len(ref), 3)
 
@@ -49,12 +51,19 @@ class JeuDePhrases:
         with open(self.chemin, "w", encoding="utf-8") as f:
             json.dump(self.phrases, f, ensure_ascii=False, indent=2)
 
-    def ajouter(self, langue, texte, audio=None, accord=False,
-                anonymise=True):
-        if not accord:
-            return None, "Accord du client requis avant tout réglage fin."
-        phrase = {"langue": langue, "texte": texte, "audio": audio,
-                  "accord": True, "anonymise": anonymise}
+    def ajouter(self, langue, texte, audio=None, accord=False, anonymise=True):
+        if accord is not True or anonymise is not True:
+            return (
+                None,
+                "Accord du client et anonymisation requis avant tout réglage fin.",
+            )
+        phrase = {
+            "langue": langue,
+            "texte": texte,
+            "audio": audio,
+            "accord": True,
+            "anonymise": anonymise,
+        }
         self.phrases.append(phrase)
         self._sauver()
         return phrase, "ok"
@@ -70,8 +79,10 @@ class JeuDePhrases:
         entrainement, test = self.separer(langue)
         total = len(entrainement) + len(test)
         return {
-            "langue": langue, "phrases": total,
-            "entrainement": len(entrainement), "test": len(test),
+            "langue": langue,
+            "phrases": total,
+            "entrainement": len(entrainement),
+            "test": len(test),
             "minimum_conseille": minimum,
             "pret": total >= minimum,
             "manque": max(0, minimum - total),

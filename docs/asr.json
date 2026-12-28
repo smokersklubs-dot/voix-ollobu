@@ -1,0 +1,406 @@
+{
+  "base-0": {
+    "summary": {
+      "fr": 0.3,
+      "en": 0.0,
+      "zh": 0.44,
+      "medianMs": 2185.0,
+      "medianRTF": 0.798
+    },
+    "details": [
+      {
+        "lang": "fr",
+        "voice": "ff_siwis",
+        "expected": "Bonjour, comment allez-vous aujourd’hui ?",
+        "observed": "Bonjour, comment allez-vous aujourd'hui ?",
+        "errors": 0,
+        "units": 6,
+        "ms": 2367.9,
+        "rtf": 0.868
+      },
+      {
+        "lang": "fr",
+        "voice": "ff_siwis",
+        "expected": "Quelle est la capitale de la France ?",
+        "observed": "Quelle est la capitale de la France ?",
+        "errors": 0,
+        "units": 7,
+        "ms": 1928.9,
+        "rtf": 0.788
+      },
+      {
+        "lang": "fr",
+        "voice": "espeak-fr-m",
+        "expected": "Je voudrais un café avec du lait.",
+        "observed": "Je m'ouvrai ma café à mes coulées.",
+        "errors": 6,
+        "units": 7,
+        "ms": 1890.3,
+        "rtf": 0.724
+      },
+      {
+        "lang": "en",
+        "voice": "af_heart",
+        "expected": "Hello, how are you today?",
+        "observed": "Hello, how are you today?",
+        "errors": 0,
+        "units": 5,
+        "ms": 2185.0,
+        "rtf": 0.996
+      },
+      {
+        "lang": "en",
+        "voice": "am_michael",
+        "expected": "What is the capital of France?",
+        "observed": "What is the capital of France?",
+        "errors": 0,
+        "units": 6,
+        "ms": 2272.2,
+        "rtf": 0.912
+      },
+      {
+        "lang": "en",
+        "voice": "flite-slt",
+        "expected": "I would like a cup of coffee.",
+        "observed": "I would like a cup of coffee.",
+        "errors": 0,
+        "units": 7,
+        "ms": 2162.3,
+        "rtf": 0.786
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-f",
+        "expected": "你好，你今天过得怎么样？",
+        "observed": "你好,你今天我更美麗",
+        "errors": 5,
+        "units": 10,
+        "ms": 2305.5,
+        "rtf": 0.622
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-m",
+        "expected": "法国的首都在哪里？",
+        "observed": "啊,我的手都快哀哩",
+        "errors": 6,
+        "units": 8,
+        "ms": 2166.0,
+        "rtf": 0.798
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-f",
+        "expected": "我想喝一杯咖啡。",
+        "observed": "我想喝一杯咖啡",
+        "errors": 0,
+        "units": 7,
+        "ms": 2495.4,
+        "rtf": 0.901
+      }
+    ]
+  },
+  "base-512": {
+    "summary": {
+      "fr": 0.3,
+      "en": 0.0,
+      "zh": 0.44,
+      "medianMs": 627.5,
+      "medianRTF": 0.248
+    },
+    "details": [
+      {
+        "lang": "fr",
+        "voice": "ff_siwis",
+        "expected": "Bonjour, comment allez-vous aujourd’hui ?",
+        "observed": "Bonjour, comment allez-vous aujourd'hui ?",
+        "errors": 0,
+        "units": 6,
+        "ms": 675.2,
+        "rtf": 0.248
+      },
+      {
+        "lang": "fr",
+        "voice": "ff_siwis",
+        "expected": "Quelle est la capitale de la France ?",
+        "observed": "Quelle est la capitale de la France ?",
+        "errors": 0,
+        "units": 7,
+        "ms": 897.0,
+        "rtf": 0.366
+      },
+      {
+        "lang": "fr",
+        "voice": "espeak-fr-m",
+        "expected": "Je voudrais un café avec du lait.",
+        "observed": "Je m'ouvrai mon café à mes coulées.",
+        "errors": 6,
+        "units": 7,
+        "ms": 790.1,
+        "rtf": 0.303
+      },
+      {
+        "lang": "en",
+        "voice": "af_heart",
+        "expected": "Hello, how are you today?",
+        "observed": "Hello, how are you today?",
+        "errors": 0,
+        "units": 5,
+        "ms": 665.4,
+        "rtf": 0.303
+      },
+      {
+        "lang": "en",
+        "voice": "am_michael",
+        "expected": "What is the capital of France?",
+        "observed": "What is the capital of France?",
+        "errors": 0,
+        "units": 6,
+        "ms": 627.5,
+        "rtf": 0.252
+      },
+      {
+        "lang": "en",
+        "voice": "flite-slt",
+        "expected": "I would like a cup of coffee.",
+        "observed": "I would like a cup of coffee.",
+        "errors": 0,
+        "units": 7,
+        "ms": 607.0,
+        "rtf": 0.221
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-f",
+        "expected": "你好，你今天过得怎么样？",
+        "observed": "你好,你天天,我更真美啊",
+        "errors": 6,
+        "units": 10,
+        "ms": 574.6,
+        "rtf": 0.155
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-m",
+        "expected": "法国的首都在哪里？",
+        "observed": "化我的手督,在阿里",
+        "errors": 5,
+        "units": 8,
+        "ms": 533.8,
+        "rtf": 0.197
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-f",
+        "expected": "我想喝一杯咖啡。",
+        "observed": "我想喝一杯咖啡",
+        "errors": 0,
+        "units": 7,
+        "ms": 581.3,
+        "rtf": 0.21
+      }
+    ]
+  },
+  "tiny-0": {
+    "summary": {
+      "fr": 0.8,
+      "en": 0.0,
+      "zh": 1.52,
+      "medianMs": 1098.4,
+      "medianRTF": 0.399
+    },
+    "details": [
+      {
+        "lang": "fr",
+        "voice": "ff_siwis",
+        "expected": "Bonjour, comment allez-vous aujourd’hui ?",
+        "observed": "Bonjour, comme a aller vos oeux jours du vie.",
+        "errors": 8,
+        "units": 6,
+        "ms": 3274.3,
+        "rtf": 1.201
+      },
+      {
+        "lang": "fr",
+        "voice": "ff_siwis",
+        "expected": "Quelle est la capitale de la France ?",
+        "observed": "Qu'est-le la capitale de la France ?",
+        "errors": 2,
+        "units": 7,
+        "ms": 6093.5,
+        "rtf": 2.488
+      },
+      {
+        "lang": "fr",
+        "voice": "espeak-fr-m",
+        "expected": "Je voudrais un café avec du lait.",
+        "observed": "Je m'ouvre une un café à mettre du lètre.",
+        "errors": 6,
+        "units": 7,
+        "ms": 1029.0,
+        "rtf": 0.394
+      },
+      {
+        "lang": "en",
+        "voice": "af_heart",
+        "expected": "Hello, how are you today?",
+        "observed": "Hello, how are you today?",
+        "errors": 0,
+        "units": 5,
+        "ms": 1300.5,
+        "rtf": 0.593
+      },
+      {
+        "lang": "en",
+        "voice": "am_michael",
+        "expected": "What is the capital of France?",
+        "observed": "What is the capital of France?",
+        "errors": 0,
+        "units": 6,
+        "ms": 935.7,
+        "rtf": 0.375
+      },
+      {
+        "lang": "en",
+        "voice": "flite-slt",
+        "expected": "I would like a cup of coffee.",
+        "observed": "I would like a cup of coffee.",
+        "errors": 0,
+        "units": 7,
+        "ms": 1098.4,
+        "rtf": 0.399
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-f",
+        "expected": "你好，你今天过得怎么样？",
+        "observed": "你好 你堅堅佛的成功樣",
+        "errors": 7,
+        "units": 10,
+        "ms": 831.3,
+        "rtf": 0.224
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-m",
+        "expected": "法国的首都在哪里？",
+        "observed": "Fabwork的手都快哈利",
+        "errors": 11,
+        "units": 8,
+        "ms": 1040.6,
+        "rtf": 0.383
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-f",
+        "expected": "我想喝一杯咖啡。",
+        "observed": "Walking on Puhi Pay Cafe",
+        "errors": 20,
+        "units": 7,
+        "ms": 1440.8,
+        "rtf": 0.52
+      }
+    ]
+  },
+  "tiny-512": {
+    "summary": {
+      "fr": 0.65,
+      "en": 0.0,
+      "zh": 0.96,
+      "medianMs": 243.1,
+      "medianRTF": 0.094
+    },
+    "details": [
+      {
+        "lang": "fr",
+        "voice": "ff_siwis",
+        "expected": "Bonjour, comment allez-vous aujourd’hui ?",
+        "observed": "bonjour comme à l'évusageur dui",
+        "errors": 5,
+        "units": 6,
+        "ms": 335.4,
+        "rtf": 0.123
+      },
+      {
+        "lang": "fr",
+        "voice": "ff_siwis",
+        "expected": "Quelle est la capitale de la France ?",
+        "observed": "Qu'est-les la capitale de la France ?",
+        "errors": 2,
+        "units": 7,
+        "ms": 274.3,
+        "rtf": 0.112
+      },
+      {
+        "lang": "fr",
+        "voice": "espeak-fr-m",
+        "expected": "Je voudrais un café avec du lait.",
+        "observed": "Je m'ouvre une un café à mettre du lètre.",
+        "errors": 6,
+        "units": 7,
+        "ms": 458.4,
+        "rtf": 0.176
+      },
+      {
+        "lang": "en",
+        "voice": "af_heart",
+        "expected": "Hello, how are you today?",
+        "observed": "Hello, how are you today?",
+        "errors": 0,
+        "units": 5,
+        "ms": 722.9,
+        "rtf": 0.33
+      },
+      {
+        "lang": "en",
+        "voice": "am_michael",
+        "expected": "What is the capital of France?",
+        "observed": "What is the capital of France?",
+        "errors": 0,
+        "units": 6,
+        "ms": 233.1,
+        "rtf": 0.094
+      },
+      {
+        "lang": "en",
+        "voice": "flite-slt",
+        "expected": "I would like a cup of coffee.",
+        "observed": "I would like a cup of coffee.",
+        "errors": 0,
+        "units": 7,
+        "ms": 195.9,
+        "rtf": 0.071
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-f",
+        "expected": "你好，你今天过得怎么样？",
+        "observed": "你好你堅堅獎獎勵",
+        "errors": 7,
+        "units": 10,
+        "ms": 227.6,
+        "rtf": 0.061
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-m",
+        "expected": "法国的首都在哪里？",
+        "observed": "法國的手都擋哈里",
+        "errors": 4,
+        "units": 8,
+        "ms": 216.4,
+        "rtf": 0.08
+      },
+      {
+        "lang": "zh",
+        "voice": "espeak-zh-f",
+        "expected": "我想喝一杯咖啡。",
+        "observed": "Wash on PEOPRAC",
+        "errors": 13,
+        "units": 7,
+        "ms": 243.1,
+        "rtf": 0.088
+      }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "trace": [
+    {
+      "event": "lookupReady",
+      "turn": 1,
+      "ms": 132
+    },
+    {
+      "event": "lastInput",
+      "ms": 2467
+    },
+    {
+      "event": "vad",
+      "ms": 2988,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "final",
+      "ms": 3004,
+      "turn": 1,
+      "text": "Bonjour, sur quoi vous les vous travaillez aujourd'hui."
+    },
+    {
+      "event": "rendered",
+      "ms": 5937,
+      "turn": 1,
+      "text": "Je travaille aujourd'hui sur les projets de développement web et de marketing."
+    },
+    {
+      "event": "signal",
+      "ms": 5937,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "drained",
+      "ms": 10978,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "deferredNotice",
+      "ms": 11069,
+      "text": "4 timbres français configurés"
+    }
+  ],
+  "metrics": [
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.3,
+      "sttWorkMs": 355.9,
+      "sttMs": 15.6,
+      "firstTokenMs": 206.6,
+      "firstReplyMs": 635.9,
+      "firstAudioMs": 2935.1,
+      "renderAckMs": 2950.3
+    },
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.3,
+      "sttWorkMs": 355.9,
+      "sttMs": 15.6,
+      "firstTokenMs": 206.6,
+      "firstReplyMs": 635.9,
+      "firstAudioMs": 2935.1,
+      "renderAckMs": 2950.3
+    }
+  ],
+  "input": [
+    "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?"
+  ],
+  "caller": "ff_siwis",
+  "agent": "ff_siwis",
+  "chromium": "141.0.7390.37",
+  "sha256": "0fa5cee785d2540922850372542b2e6f3a4f601acb9344f8df90aea4d731f8a7"
+}
