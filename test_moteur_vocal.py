@@ -109,4 +109,20 @@ _ok2, _ = decision_mise_en_production(
     {"taux_erreur": 0.09, "latence": 0.7})
 assert _ok2 is False
 
+from voix_client import VoixClient, TEXTES_ENREGISTREMENT
+_voix = VoixClient(_os.path.join(tempfile.mkdtemp(), "voix.json"))
+_creation, _etat_v = _voix.creer("client-a")
+assert _creation is None and "Accord" in _etat_v
+_voix.creer("client-a", langue="fr", accord_ecrit=True)
+for _i, _texte in enumerate(TEXTES_ENREGISTREMENT["fr"][:3]):
+    _voix.ajouter_enregistrement("client-a", f"audio-{_i}.wav", _texte)
+assert _voix.plan("client-a")["pret_a_cloner"] is True
+_v1, _r1 = _voix.nouvelle_version("client-a", 0.72)
+_v2, _r2 = _voix.nouvelle_version("client-a", 0.65)
+assert _voix.plan("client-a")["version_active"]["numero"] == 1
+_v3, _r3 = _voix.nouvelle_version("client-a", 0.81)
+assert _voix.plan("client-a")["version_active"]["numero"] == 3
+assert _voix.revoquer("client-a") is True
+assert _voix.plan("client-a") is None
+
 print("Tous les tests du moteur vocal passent.")

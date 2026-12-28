@@ -49,6 +49,8 @@ La formule : **oreilles + cerveau + voix + faible latence = conversation**.
   oreilles Whisper et aux prononciations de la voix, niveau 2
 - `reglage_fin.py` et `NIVEAU3_REGLAGE_FIN.md` : niveau 3 préparé,
   phrases validées par langue, mesures avant/après, retour arrière
+- `voix_client.py` et `NIVEAU4_VOIX_CLIENT.md` : niveau 4 préparé,
+  voix du client consentie, versions mesurées, révocation complète
 - `test_moteur_vocal.py` : tests automatiques
 
 ## Essayer
