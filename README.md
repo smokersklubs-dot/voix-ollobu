@@ -51,6 +51,8 @@ La formule : **oreilles + cerveau + voix + faible latence = conversation**.
   phrases validées par langue, mesures avant/après, retour arrière
 - `voix_client.py` et `NIVEAU4_VOIX_CLIENT.md` : niveau 4 préparé,
   voix du client consentie, versions mesurées, révocation complète
+- `cerveau_local.py` et `CHOIX_MODELE_IA.md` : modèle IA local,
+  confidentialité d'abord, dizaines de clients, fiche de poste
 - `test_moteur_vocal.py` : tests automatiques
 
 ## Essayer

@@ -125,4 +125,10 @@ assert _voix.plan("client-a")["version_active"]["numero"] == 3
 assert _voix.revoquer("client-a") is True
 assert _voix.plan("client-a") is None
 
+from cerveau_local import adresse_modele, nom_modele, etat_cerveau, FICHE_POSTE
+assert adresse_modele().startswith("http")
+assert nom_modele()
+assert "Cerveau local" in etat_cerveau()
+assert "marge" in FICHE_POSTE and "accord" in FICHE_POSTE
+
 print("Tous les tests du moteur vocal passent.")
