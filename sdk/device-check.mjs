@@ -37,7 +37,7 @@ function fresh() {
 }
 // Exact whole-ms distribution for the optional phone view. No timestamps,
 // samples, text, event objects or ordered turn history are added to report().
-function callDistribution() {
+export function callDistribution() {
   const bins=new Map();
   let starts=0,count=0,below800=0,lastMs=null;
   function valueAt(sorted,rank) {

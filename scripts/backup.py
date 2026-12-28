@@ -57,7 +57,7 @@ def snapshot(source, destination, excluded=()):
         raise ValueError("Base source absente ou non régulière")
     if any(
         os.path.lexists(str(dst) + database + suffix)
-        for database in ("", ".learning.db", ".desk.db")
+        for database in ("", ".learning.db", ".desk.db", ".pc.db")
         for suffix in ("", "-wal", "-shm", "-journal")
     ):
         raise FileExistsError("Destination déjà utilisée")

@@ -357,3 +357,7 @@ body[data-phone="report"] #phoneReport { margin:1rem 0 }
 #routePanel button { min-height:44px; padding:.45rem; line-height:1.25; white-space:normal }
 #routeSave { width:100%; background:var(--jade); color:white; margin-top:.5rem }
 #routePanel button:disabled { opacity:.5 }
+
+#pcPanel { margin-block: 12px; }
+#pcPanel summary { cursor: pointer; }
+#pcCode { display: block; overflow-wrap: anywhere; user-select: all; padding: 8px; }

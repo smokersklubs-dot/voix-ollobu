@@ -71,6 +71,7 @@ def configure(origin):
             "VOICE_CREATIONS",
             "VOICE_V11_ENDPOINT",
             "VOICE_QWEN_MMAP",
+            "VOICE_QWEN_COMPACT",
             "VOICE_WARM_PREFIXES",
             "VOICE_WORLD",
             "VOICE_WORLD_DIR",

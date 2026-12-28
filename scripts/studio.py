@@ -36,6 +36,7 @@ def main():
         MODEL_WARMUP="1",
         VOICE_CREATIONS=os.getenv("VOICE_CREATIONS", "0"),
         VOICE_QWEN_MMAP=os.getenv("VOICE_QWEN_MMAP", "1"),
+        VOICE_QWEN_COMPACT=os.getenv("VOICE_QWEN_COMPACT", "0"),
         VOICE_V11_ENDPOINT=os.getenv("VOICE_V11_ENDPOINT", "0"),
         VOICE_WARM_PREFIXES=os.getenv("VOICE_WARM_PREFIXES", "stock"),
         VOICE_WORLD=os.getenv("VOICE_WORLD", ""),
@@ -84,6 +85,7 @@ def main():
                 raise SystemExit("Le chargement des modèles a dépassé le délai.")
             env.update(
                 VOICE_STT_URL=base,
+                VOICE_PC_AGENT=os.getenv("VOICE_PC_AGENT", "0"),
                 VOICE_REQUIRE_SCOPE="1",
                 VOICE_KOKORO_URL=base,
                 VOICE_LLM_URL=os.getenv("VOICE_LLM_URL", base),

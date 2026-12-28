@@ -1,6 +1,7 @@
 """Adapters for the local speech bench. Ollobu itself keeps its own agent loop."""
 
 import asyncio
+import contextlib
 import io
 import json
 import os
@@ -214,7 +215,9 @@ class Providers:
             glossary=glossary,
         )
 
-    async def answer(self, text, lang, history, *, style="neutral", draft=False):
+    async def answer(
+        self, text, lang, history, *, style="neutral", draft=False, pc=None
+    ):
         if draft and not self.low_latency:
             raise RuntimeError("Anticipation locale désactivée")
         if not self.llm_url:
@@ -273,6 +276,16 @@ class Providers:
             temperature=0.45,
             chat_template_kwargs={"enable_thinking": False},
         )
+
+        def cpu():
+            return self._local_answer(payload, draft)
+
+        source = pc.route(messages, draft, cpu) if pc is not None else cpu()
+        async with contextlib.aclosing(source) as stream:
+            async for token in stream:
+                yield token
+
+    async def _local_answer(self, payload, draft):
         async with aiohttp.ClientSession() as client:
             async with client.post(
                 self.llm_url + ("/internal/draft" if draft else "/v1/chat/completions"),

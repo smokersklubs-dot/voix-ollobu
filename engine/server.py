@@ -9,12 +9,12 @@ import secrets
 import sqlite3
 import time
 from collections import Counter, defaultdict, deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from aiohttp import WSMsgType, web
 
-from . import world
+from . import pc, world
 from .host import VoiceHost
 from .learning import Conflict, Learning
 from .providers import Providers
@@ -35,6 +35,7 @@ class Ticket:
     direct: bool
     preview_digest: bytes | None
     tenant: str | None = None
+    pc_id: str | None = None
 
     @classmethod
     def issue(cls, account, bot, now, body, *, tenant=None):
@@ -127,6 +128,7 @@ class State:
             len(q)
             >= {
                 "ticket": 30,
+                "pc": 40,
                 "turn": 24,
                 "estimate": 32,
                 "draft": 28,
@@ -192,6 +194,22 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
             ) from None
 
     app = web.Application(client_max_size=8192, middlewares=[guard])
+    # Never substitute a personal PC for the application's authoritative host,
+    # for mission execution, or for a custom/cloud dialogue model.
+    pool = None
+    if (
+        os.getenv("VOICE_PC_AGENT") == "1"
+        and host is None
+        and isinstance(s.providers, Providers)
+        and s.providers.llm == "local"
+        and s.providers.model == pc.MODEL
+    ):
+        pool = pc.Pool(s, path)
+        pool.install(app)
+    storage = pool
+    if not storage and Path(str(path) + ".pc.db").is_file():
+        storage = pc.Pool(s, path)
+        app.on_cleanup.append(storage.cleanup)
 
     async def headers(r, res):
         # A link for listening on a shared device can prohibit mic access more
@@ -235,6 +253,11 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
         grant = Ticket.issue(
             account, bot, now, body, tenant=member.tenant if member else None
         )
+        if "pcId" in body:
+            if pool is None or grant.mode != "call" or grant.direct:
+                raise web.HTTPForbidden()
+            pool.validate(account, body["pcId"])
+            grant = replace(grant, pc_id=body["pcId"])
         if not s.permit(account, "ticket"):
             raise web.HTTPTooManyRequests()
         if s.workspace:
@@ -326,6 +349,8 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
         for call in active:
             call.closed = True
             call.invalidate()
+        if storage:
+            await storage.forget(a)
         await asyncio.gather(*(call.socket.close(code=4403) for call in active))
 
     async def revoke(r):
@@ -361,6 +386,7 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
                     if code in world.languages() - world.BASE_LANGS
                 ],
                 workspace=s.workspace is not None,
+                pcAgent=pool is not None,
                 stt=s.providers.stt,
                 llm="host" if host is not None else s.providers.llm,
                 direct=host is None and bool(getattr(s.providers, "direct_url", None)),
@@ -446,6 +472,8 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
             if mode != "preview" and not direct:
                 s.save(a, bot, opts)
             call = Session(ws, s, a, bot, mode, opts, direct=direct, host=host)
+            if item.pc_id and pool:
+                call.pc = pc.Binding(pool, a, item.pc_id)
             s.clients[a].add(call)
             s.counts[a]["sessions"] += 1
             await call.ready()

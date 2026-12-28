@@ -1,3 +1,4 @@
+import { mountPC } from './pc.mjs';
 import { phoneSession } from './telephone.mjs';
 import { VoiceClient } from '/sdk/voice.mjs';
 import { createCompanionDriver, companionProfiles } from '/sdk/companion-driver.mjs';
@@ -109,6 +110,7 @@ const phone = phonePage
 const canAccess = () => phone ? phone.active() : Boolean($('key').value.trim()) && $('botId').checkValidity();
 const learning = mountLearning($, canAccess);
 const desk = mountWorkspace($, canAccess);
+const pc = mountPC($, canAccess);
 function note(message = '') {
   $('notice').textContent = message;
   $('notice').hidden = !message;
@@ -149,6 +151,7 @@ function controls() {
   $('directBox').hidden = !direct;
   if (!direct) $('direct').checked = false;
   $('direct').disabled = active || pending;
+  pc.controls(mode === 'call' && !$('direct').checked, active || pending);
   $('callTrace').hidden = mode !== 'call' || $('direct').checked;
   persona();
   if ($('direct').checked) {
@@ -511,6 +514,7 @@ function event(e) {
     trace.handle(e.type === 'signal' ? {...e, inputToSignalMs} : e);
   }
   const onsetMs = check.handle(e);
+  pc.observe(e, onsetMs);
   phoneReport?.update(e.type);
   routeReview?.handle(e);
   if (Number.isFinite(onsetMs)) metrics({onsetMs});
@@ -671,7 +675,7 @@ async function start(which) {
       onFrame:f=>{ check.frame(f); routeReview?.frame(f); portrait(f); }
     });
     session = new VoiceClient({
-      ...settings(), voice: voice?.id || '', botId:$('botId').value,
+      ...pc.ticket(), ...settings(), voice: voice?.id || '', botId:$('botId').value,
       ...(phone ? {getTicket:phone.ticket} : {key:$('key').value.trim()}),
       consent:true, mode, direct:$('direct').checked, inputId:$('input').value, outputId:$('output').value,
       onEvent:e => { if (client === session) event(e); }
@@ -708,6 +712,7 @@ function resetSettings() {
 }
 function resetIdentity() {
   ++accountRevision;
+  pc.reset();
   learning.reset();
   desk.reset();
   trace.reset();
@@ -850,6 +855,7 @@ try {
   const response = await fetch('/v1/voices', {cache:'no-store',signal:AbortSignal.timeout(8000)});
   if (!response.ok) throw Error();
   const data = await response.json();
+  pc.enable(!phone && data.pcAgent === true);
   $('desk').hidden = data.workspace !== true;
   const priorities = {kokoro:0,kitten:1,supertonic:2,flite:3,espeak:4};
   for (const language of data.languages || []) {

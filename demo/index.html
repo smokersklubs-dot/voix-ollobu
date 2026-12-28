@@ -295,6 +295,21 @@
         </div>
         <label class="checkbox"><input type="checkbox" id="consent"><span>J’autorise le traitement de ma voix ou du texte de test par ce service et ses moteurs locaux.</span></label>
         <p class="note">La clé reste dans cette page. Les réglages d’appel et de dictée sont liés à ton compte et au compagnon.</p>
+        <details id="pcPanel" hidden>
+          <summary>Utiliser mon PC Windows</summary>
+          <p class="note" role="status" id="pcStatus"></p>
+          <button type="button" class="link" id="pcRefresh">Actualiser</button>
+          <button type="button" class="link" id="pcPair">Créer un code</button>
+          <div id="pcInvite" hidden>
+            <p class="note">Code personnel à usage unique, valable 3 minutes. Ne le partage pas.</p>
+            <code id="pcCode" translate="no"></code>
+          </div>
+          <label class="checkbox" id="pcOpt" hidden><input type="checkbox" id="pcUse"><span>Pour cet appel, j’autorise l’envoi à ce PC du texte, des transcriptions provisoires, de la consigne et des six derniers messages. Le son reste sur le service vocal.</span></label>
+          <button type="button" class="link" id="pcForget" hidden>Révoquer ce PC</button>
+          <p class="note" role="status" id="pcRoute"></p>
+          <p class="note" id="pcFast"></p>
+          <p class="note" id="pcCPU"></p>
+        </details>
         <button type="button" class="link" id="openLearning" aria-controls="learning">Gérer l’apprentissage facultatif</button>
       </section>
       <section class="card">

@@ -1,0 +1,88 @@
+{
+  "singleCall": true,
+  "autoReconnect": false,
+  "physical": false,
+  "windowsOrGPU": false,
+  "releaseBenchmark": false,
+  "protocol": "Loopback. Real Chromium Web Audio, synthetic Siwis input, Whisper, Kitten Pico Amélie. PC responses are fixed test markers, excluded from latency measurements.",
+  "clock": "Last active input to browser events, including end-of-turn silence.",
+  "slowAgentDelayMs": 2000,
+  "pcJobTurns": [
+    1,
+    3,
+    4
+  ],
+  "cancelledOnAgent": [
+    3
+  ],
+  "counts": {
+    "pc_requests": 3,
+    "pc_answer": 2,
+    "pc_offline": 1,
+    "pc_timeout": 1
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "agent": "online",
+      "pcRoute": "answer",
+      "backend": "test-double",
+      "question": "Quelle est la capitale de la France ?",
+      "sha256": "ba11465d508812b022be75d25e17ecbade72825b778aeaa2dd9f7ef6c9dfd793",
+      "recognized": "Quelle est la capitale de la France ?",
+      "answer": "Essai du poste.",
+      "renderConfirmed": true
+    },
+    {
+      "turn": 2,
+      "agent": "disconnected",
+      "pcRoute": "offline",
+      "backend": "Qwen3 0.6B Q8 CPU",
+      "question": "Quelle est la capitale du Japon ?",
+      "sha256": "a574d0082d8d3f9bd73f0d3d6b8dd90b72cd3259ed7c868e3c0d19208d73883d",
+      "recognized": "Quelle est la capitale du Japon ?",
+      "answer": "Tokyo.",
+      "renderConfirmed": true,
+      "timingsMs": {
+        "sttMs": 432,
+        "replyMs": 1037,
+        "onsetMs": 1231,
+        "drainedMs": 1751
+      }
+    },
+    {
+      "turn": 3,
+      "agent": "slow",
+      "pcRoute": "timeout",
+      "backend": "Qwen3 0.6B Q8 CPU",
+      "question": "Donne-moi une idée de petit déjeuner.",
+      "sha256": "2f989ef6082259cb9b7a5f893c0326927ba989d1b58e85fff59085cc2f6b3810",
+      "recognized": "Donne-moi une idée de petits déjeuner.",
+      "answer": "Un plat de confiture et un café.",
+      "renderConfirmed": true,
+      "timingsMs": {
+        "sttMs": 518,
+        "replyMs": 1068,
+        "onsetMs": 1320,
+        "drainedMs": 3094
+      }
+    },
+    {
+      "turn": 4,
+      "agent": "restored",
+      "pcRoute": "answer",
+      "backend": "test-double",
+      "question": "Propose un nom pour une marque de café.",
+      "sha256": "144a91250c079411dd5022a9b3db92c8ab9868f35c1932ab62d1ac323aed7246",
+      "recognized": "Propose un nom pour une marque de café.",
+      "answer": "Retour du poste.",
+      "renderConfirmed": true
+    }
+  ],
+  "browser": "158.0.8127.0",
+  "threads": {
+    "WHISPER_THREADS": "6",
+    "VOICE_LLM_THREADS": "6",
+    "MODEL_THREADS": "3"
+  }
+}

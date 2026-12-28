@@ -70,12 +70,13 @@ jobs:
         run: |
           docker build --target studio -t voix-studio:test .
           docker run --rm --network none --read-only --cap-drop=ALL voix-studio:test \
-            python -c 'from engine.server import ROOT; assert all((ROOT / path).is_file() for path in ("demo/index.html", "demo/telephone.mjs", "demo/phone-routes.mjs", "demo/phone-report.mjs", "sdk/audio-worklet.mjs", "sdk/voice.mjs"))'
+            python -c 'from engine.server import ROOT; assert all((ROOT / path).is_file() for path in ("demo/index.html", "demo/pc.mjs", "demo/telephone.mjs", "demo/phone-routes.mjs", "demo/phone-report.mjs", "sdk/audio-worklet.mjs", "sdk/voice.mjs"))'
       - name: Appel local avec micro synthétique et rendu Chromium
         run: |
           python -m pip install -c constraints-linux.txt playwright==1.62.0
           python -m playwright install --with-deps --only-shell chromium
           python -m tests.browser_call_trace
+          python -m tests.browser_pc_studio
       - name: Association privée HTTPS et bilan mobile dans deux profils Chromium
         run: python -m tests.browser_telephones
       - name: Session du SDK privé dans Chromium
@@ -84,3 +85,28 @@ jobs:
         run: python -m tests.browser_routes
       - name: Deux entreprises et quotas dans Chromium
         run: python -m tests.browser_metering
+
+  windows:
+    if: github.ref == 'refs/heads/codex/voix-v6-13-22' && github.event.deleted != true
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Agent Windows et protocole Ollama
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-pc.txt
+          python -W error -m unittest -v tests.test_pc_ollama tests.test_pc_windows
+      - name: Installation et retrait · PowerShell 5
+        shell: powershell
+        run: ./tests/pc-win.ps1
+      - name: Installation et retrait · PowerShell 7
+        shell: pwsh
+        run: ./tests/pc-win.ps1

@@ -580,3 +580,14 @@ test('la suspension locale concerne exclusivement les appels v1 et reste désact
     assert.ok(!work.some(m=>m.op==='record' && m.localBargeIn));
   }
 });
+
+test('le PC choisi est limité au ticket, sans identifiant dans les trames audio', async t => {
+  const pcId='8c'.repeat(16);
+  const {connect,requests,sent} = setup(t,{pcId,mode:'call'});
+  await connect();
+  assert.equal(JSON.parse(requests[0].opts.body).pcId,pcId);
+  assert.equal(JSON.stringify(sent).includes(pcId),false);
+  for (const options of [{mode:'preview'},{mode:'dictation'},{native:true},{direct:true},{pcId:'abc'}]) {
+    assert.throws(()=> new VoiceClient({botId:'bot',mode:'call',pcId,...options}),/Association/);
+  }
+});

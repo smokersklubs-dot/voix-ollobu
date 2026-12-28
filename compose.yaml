@@ -20,6 +20,7 @@ services:
       WHISPER_AUDIO_CTX: ${WHISPER_AUDIO_CTX:-512}
       VOICE_QWEN: "1"
       VOICE_QWEN_MMAP: "${VOICE_QWEN_MMAP:-1}"
+      VOICE_QWEN_COMPACT: "${VOICE_QWEN_COMPACT:-0}"
       VOICE_WARM_PREFIXES: "${VOICE_WARM_PREFIXES:-stock}"
       WHISPER_FR_SMALL: "1"
       WHISPER_ADAPT: ${WHISPER_ADAPT:-1}
@@ -55,6 +56,7 @@ services:
       VOICE_KITTEN_LEVELS: ${VOICE_KITTEN_LEVELS:-1}
       VOICE_KITTEN_FR: ${VOICE_KITTEN_FR:-0}
       VOICE_BIND: 0.0.0.0
+      VOICE_PC_AGENT: "${VOICE_PC_AGENT:-0}"
       VOICE_REQUIRE_SCOPE: "1"
       VOICE_KEYS_JSON: ${VOICE_KEYS_JSON:?Initialiser le compte avec python -m scripts.init}
       VOICE_STT_URL: http://models:8766

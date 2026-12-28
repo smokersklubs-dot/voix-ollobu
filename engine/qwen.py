@@ -107,6 +107,19 @@ def memory_map():
     )
 
 
+def prompt_limits():
+    """Bound prompt and score buffers for memory-constrained CPU workers."""
+    if (
+        policy()["llm"] == "cpu"
+        and os.getenv("VOICE_LOW_LATENCY") == "1"
+        and os.getenv("VOICE_QWEN_COMPACT") == "1"
+    ):
+        # llama-cpp-python allocates a float32 score matrix with n_batch
+        # vocabulary rows. Split longer prompts internally; never truncate.
+        return 64, 64, 1024
+    return 256, 128, 4096
+
+
 def warm_prefix_mode():
     """Keep legacy stock matching, opt into snapshots or disable both."""
     mode = os.getenv("VOICE_WARM_PREFIXES", "stock")
@@ -117,9 +130,19 @@ def routes(app, models):
     lane = asyncio.Lock()
     reuse_prefix = warm_prefix_mode()
     prefixes = None
+    prompt_batch, physical_batch, context = prompt_limits()
 
     def generate(prompt):
-        nonlocal prefixes
+        nonlocal prefixes, context
+        # Qwen uses byte BPE. Reserve at least one token per UTF-8 byte,
+        # the 96 generated tokens, and room for control tokens. Promote once
+        # on the serial inference lane, preserving all history and stop rules.
+        if context < 4096 and len(prompt.encode("utf-8")) + 128 > context:
+            if models.chat is not None:
+                models.chat.close()
+                models.chat = None
+            prefixes = None
+            context = 4096
         if models.chat is None:
             import llama_cpp as llama
 
@@ -128,9 +151,9 @@ def routes(app, models):
                 verbose=False,
                 n_threads=THREADS,
                 n_threads_batch=THREADS,
-                n_batch=256,
-                n_ubatch=128,
-                n_ctx=4096,
+                n_batch=prompt_batch,
+                n_ubatch=physical_batch,
+                n_ctx=context,
                 use_mmap=memory_map(),
                 n_gpu_layers=layers(llama),
             )

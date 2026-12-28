@@ -83,6 +83,7 @@ class Session:
         direct=False,
         host: VoiceHost | None = None,
     ):
+        self.pc = None
         self.direct = direct
         self.host = host
         self.call_id = secrets.token_urlsafe(15)
@@ -427,6 +428,7 @@ class Session:
                                 list(self.history),
                                 style=persona(self.capture_opts),
                                 draft=True,
+                                **({"pc": self.pc} if self.pc else {}),
                             ),
                         )
                         self.private_tasks.add(self.draft.task)
@@ -730,6 +732,8 @@ class Session:
                                 if getattr(self.providers, "supports_style", False)
                                 else {}
                             )
+                            if self.pc:
+                                kwargs["pc"] = self.pc
                             return self.providers.answer(
                                 text, lang, list(self.history), **kwargs
                             )
@@ -758,6 +762,8 @@ class Session:
                                             1000 * max(0, self.origin - draft.started),
                                             1,
                                         )
+                                    if self.pc:
+                                        self.times["pcRoute"] = self.pc.reason
                                     self.stamp("firstTokenMs")
                                     if getattr(self.providers, "live_timings", False):
                                         await self.emit("metrics", **self.times)

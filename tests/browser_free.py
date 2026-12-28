@@ -83,9 +83,9 @@ async def generate(directory, questions=QUESTIONS, follow_up=FOLLOW_UP):
             pool.shutdown(wait=True)
 
 
-async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
-    key = secrets.token_urlsafe(32)
-    worker = "http://127.0.0.1:8784"
+def local_models(port):
+    """Shared local French model configuration for the Chromium replays."""
+    worker = f"http://127.0.0.1:{port}"
     env = {
         k: v
         for k, v in os.environ.items()
@@ -100,11 +100,12 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
         VOICE_LOW_LATENCY=os.getenv("VOICE_LOW_LATENCY", "1"),
         VOICE_WARM_PREFIXES=os.getenv("VOICE_WARM_PREFIXES", "stock"),
         VOICE_QWEN_MMAP=os.getenv("VOICE_QWEN_MMAP", "1"),
+        VOICE_QWEN_COMPACT=os.getenv("VOICE_QWEN_COMPACT", "0"),
         VOICE_V11_ENDPOINT=os.getenv("VOICE_V11_ENDPOINT", "0"),
         VOICE_LLM_THREADS=os.getenv("VOICE_LLM_THREADS", "6"),
         VOICE_LAZY_KOKORO="1",
         MODEL_THREADS=os.getenv("MODEL_THREADS", "3"),
-        MODELS_PORT="8784",
+        MODELS_PORT=str(port),
         MODELS_BIND="127.0.0.1",
         VOICE_KITTEN_FR="pico",
         WHISPER_FR_SMALL="1",
@@ -117,6 +118,13 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
         VOICE_LLM_URL=worker,
         MODEL_DIR="models",
     )
+    return env
+
+
+async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
+    key = secrets.token_urlsafe(32)
+    env = local_models(8784)
+    worker = env["VOICE_STT_URL"]
     with ExitStack() as stack:
         with socket.socket() as test:
             test.bind(("127.0.0.1", 8784))
@@ -191,6 +199,7 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
                 for k in (
                     "VOICE_WARM_PREFIXES",
                     "VOICE_QWEN_MMAP",
+                    "VOICE_QWEN_COMPACT",
                     "VOICE_V11_ENDPOINT",
                     "VOICE_PARTIALS",
                 )
