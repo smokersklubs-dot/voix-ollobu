@@ -1,0 +1,263 @@
+{
+  "protocol": "loopback studio WebSocket dictation, injected synthetic 16 kHz, forced language, Whisper small Q5_1 CPU",
+  "drafts": 32,
+  "exact": 20,
+  "items": [
+    {
+      "lang": "ar",
+      "voice": "sf_st_ar_f1",
+      "sha256": "c54585b13f18187a445b6928cc4cdc7f898473030f5e919842f2f67e58d211c8",
+      "reference": "مرحبًا، طلبك جاهز للتسليم.",
+      "heard": "مرحبا طلبك جاهز للتسليم.",
+      "exact": false
+    },
+    {
+      "lang": "bg",
+      "voice": "sf_st_bg_f2",
+      "sha256": "bbd225be26845b9df25b4da57286fa6068df1710b0c4bc98ca016e9a60e733be",
+      "reference": "Здравейте, вашата поръчка е готова за доставка.",
+      "heard": "Здравейте! Вашта поръчка готова за доставка.",
+      "exact": false
+    },
+    {
+      "lang": "cs",
+      "voice": "sf_st_cs_f3",
+      "sha256": "2d67bc35fcea02c7bb0c9b53fb3ee8fc0641801b7ee6f6b5ec046f91b4162a78",
+      "reference": "Dobrý den, vaše objednávka je připravena k doručení.",
+      "heard": "Dobrý den, vaše objednávka je připravena k doručení.",
+      "exact": true
+    },
+    {
+      "lang": "da",
+      "voice": "sf_st_da_f4",
+      "sha256": "6d06548ca63ed362f1662a184789ac69c57546e148bc0b02bdde08e83e3a0334",
+      "reference": "Hej, din ordre er klar til levering.",
+      "heard": "Hvad er det, du ikke har klart til at lide det?",
+      "exact": false
+    },
+    {
+      "lang": "de",
+      "voice": "sf_st_de_f5",
+      "sha256": "1929c19e2f5c51708d6f1015cf570f3b434fbb34b551315734ec5f545f7ecf72",
+      "reference": "Guten Tag, Ihre Bestellung ist bereit für die Lieferung.",
+      "heard": "Guten Tag, Ihre Bestellung ist bereit für die Lieferung.",
+      "exact": true
+    },
+    {
+      "lang": "el",
+      "voice": "sm_st_el_m1",
+      "sha256": "78fc9d9f06e39d4a2546b84fa93d616b1effc944f5f428be7125ee91c238440c",
+      "reference": "Γεια σας, η παραγγελία σας είναι έτοιμη για παράδοση.",
+      "heard": "Γεια σας! Η παραγγελία σας είναι έτοιμη για παράδοση.",
+      "exact": true
+    },
+    {
+      "lang": "en",
+      "voice": "am_st_en_m2",
+      "sha256": "749d824ffd8de1d1244caddd7d1bba7a518c3d8f64c20b9a0d3298cd1dd0751c",
+      "reference": "Good morning, your order is ready for delivery.",
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "lang": "es",
+      "voice": "em_st_es_m3",
+      "sha256": "5a3d28913c2d4df352b30c51f960c08202d1548465fa489451d974c0ffad6516",
+      "reference": "Buenos días, el pedido está listo para la entrega.",
+      "heard": "Buenos días, el pedido está listo para la entrega.",
+      "exact": true
+    },
+    {
+      "lang": "et",
+      "voice": "sm_st_et_m4",
+      "sha256": "67f45f802963a7710a3e57dcc66cf003660900e9c2e88ec4c55ac3d0ae587c02",
+      "reference": "Tere, teie tellimus on kohaletoimetamiseks valmis.",
+      "heard": "Tere, teie telimus on kohele toimetamiseks valmis.",
+      "exact": false
+    },
+    {
+      "lang": "fi",
+      "voice": "sm_st_fi_m5",
+      "sha256": "82a6a39bca04a65f232ea5adfd2694078970ca4e50f4b61649116af5d23cb0f6",
+      "reference": "Hei, tilauksesi on valmis toimitettavaksi.",
+      "heard": "Hei, tilauksesi on valmis toimitettavaksi.",
+      "exact": true
+    },
+    {
+      "lang": "fr",
+      "voice": "ff_st_fr_f1",
+      "sha256": "9d81201ebdae77b0822a20e7805028cd9980c65d126fc8e7234d7d4c3eb0a743",
+      "reference": "Bonjour, votre commande est prête pour la livraison.",
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "lang": "hi",
+      "voice": "hf_st_hi_f2",
+      "sha256": "b368dab5d1f899ab1688f9d048eb0643660894371d93b347e6f29544f1870f6b",
+      "reference": "नमस्ते, आपका सामान तैयार है।",
+      "heard": "नमस्ते अपका सामान तेयार है",
+      "exact": false
+    },
+    {
+      "lang": "hr",
+      "voice": "sf_st_hr_f3",
+      "sha256": "324f3432ab108bb0aaf1b1f5a2fd9749a2f83801a88e56b5d878715b1e865cdb",
+      "reference": "Dobar dan, vaša narudžba je spremna za dostavu.",
+      "heard": "Dobar dan, vaša naruđba je spremna za dostavu.",
+      "exact": false
+    },
+    {
+      "lang": "hu",
+      "voice": "sf_st_hu_f4",
+      "sha256": "0dc4da7897207728fb23dc25892426bcb1bbd46e58a0ceac97e03131b1faf421",
+      "reference": "Jó napot, a rendelése készen áll a szállításra.",
+      "heard": "Jó napot a Rendelése készen áll a szálításra.",
+      "exact": false
+    },
+    {
+      "lang": "id",
+      "voice": "sf_st_id_f5",
+      "sha256": "9e2bbf450dc2ce5f9c239fac6b028264b0da8e0d49e8bfe720102681b9557550",
+      "reference": "Selamat pagi, pesanan Anda siap untuk dikirim.",
+      "heard": "Selamat pagi, pesanan Anda siap untuk dikirim.",
+      "exact": true
+    },
+    {
+      "lang": "it",
+      "voice": "im_st_it_m1",
+      "sha256": "da0065ef32d10524ca21c9e17c0dd9fafd97a8034daeaec25b76a48302aa062e",
+      "reference": "Buongiorno, il tuo ordine è pronto per la consegna.",
+      "heard": "Buongiorno, il tuo ordine è pronto per la consegna.",
+      "exact": true
+    },
+    {
+      "lang": "ja",
+      "voice": "jm_st_ja_m2",
+      "sha256": "7e457bd1f621315519fc6d2660f9eaa357b2657d405cb7394a9af8b4d6745f30",
+      "reference": "こんにちは、ご注文の商品を発送する準備ができました。",
+      "heard": "こんにちは。ご注文の商品を発送する準備ができました。",
+      "exact": true
+    },
+    {
+      "lang": "ko",
+      "voice": "sm_st_ko_m3",
+      "sha256": "fc4bf45680f332771094f0fcb2f63622b33226973dd7435c2f154c178ee066a9",
+      "reference": "안녕하세요, 주문하신 상품이 준비되었습니다.",
+      "heard": "안녕하세요. 주문하신 상품이 준비되었습니다.",
+      "exact": true
+    },
+    {
+      "lang": "lt",
+      "voice": "sm_st_lt_m4",
+      "sha256": "159c59d4f8a1d679ce7ec68a52eeb9f6eb5892f4e80ba6852f1f279417e1ba01",
+      "reference": "Sveiki, jūsų užsakymas paruoštas pristatymui.",
+      "heard": "Sveiki, jūsų šsakimas paroštas pristatimai.",
+      "exact": false
+    },
+    {
+      "lang": "lv",
+      "voice": "sm_st_lv_m5",
+      "sha256": "dc9fdb948c20d0e91d1c9d765425323ac9def7e171eaf2cc07f2990c8edd8038",
+      "reference": "Labdien, jūsu pasūtījums ir gatavs piegādei.",
+      "heard": "Labdīn jūs pasotīm sirgata uz piegādēj.",
+      "exact": false
+    },
+    {
+      "lang": "nl",
+      "voice": "sf_st_nl_f1",
+      "sha256": "f14d2945ab401e4d65a45114e347b10b670626fe26135a6addf9082b3e656473",
+      "reference": "Goedendag, uw bestelling is klaar voor bezorging.",
+      "heard": "Goedendag, uw bestelling is klaar voor bezorging.",
+      "exact": true
+    },
+    {
+      "lang": "pl",
+      "voice": "sf_st_pl_f2",
+      "sha256": "0f5d4438ff82761d00f09be50118c219a7e5617c23779c7429509e4233bcb14d",
+      "reference": "Dzień dobry, zamówienie jest gotowe do wysyłki.",
+      "heard": "Dzień dobry. Zamówienie jest gotowe do wysyłki.",
+      "exact": true
+    },
+    {
+      "lang": "pt",
+      "voice": "pf_st_pt_f3",
+      "sha256": "8603a1af17b6db052e6f29bafc6d92d5e1c3c2c3c2310d9353d41f7a5e1090f9",
+      "reference": "Bom dia, o seu pedido está pronto para entrega.",
+      "heard": "Bom dia! O seu pedido está pronto para entrega.",
+      "exact": true
+    },
+    {
+      "lang": "ro",
+      "voice": "sf_st_ro_f4",
+      "sha256": "a89b91fee098f24bd657bd1e6bce2ecb47be9e74e258d08c3d023fb3437ea8d1",
+      "reference": "Bună ziua, comanda este pregătită pentru livrare.",
+      "heard": "Buna ziua comanda este pregătită pentru livrare.",
+      "exact": false
+    },
+    {
+      "lang": "ru",
+      "voice": "sf_st_ru_f5",
+      "sha256": "6eac843991c4b343467a2d3a5fca8f2877a0ece72ee4406e518fa39511ccc505",
+      "reference": "Здравствуйте, ваш заказ готов к отправке.",
+      "heard": "Здравствуйте, ваш заказ готов к отправке.",
+      "exact": true
+    },
+    {
+      "lang": "sk",
+      "voice": "sm_st_sk_m1",
+      "sha256": "265ece2623801e63fb3d45bba5802bc7e53ce9c0030bdc19bf2a535b40ba4b54",
+      "reference": "Dobrý deň, vaša objednávka je pripravená na doručenie.",
+      "heard": "Dobrý deň, vaša objednávka je pripravená na dorúčenie.",
+      "exact": false
+    },
+    {
+      "lang": "sl",
+      "voice": "sm_st_sl_m2",
+      "sha256": "ae67088798e24b0771d66422e212883ea334eec3774b8a15e90aba6cd2e587d8",
+      "reference": "Dober dan, vaše naročilo je pripravljeno za dostavo.",
+      "heard": "Dobar dan, vaše naročilo je pripravljeno za dostavo.",
+      "exact": false
+    },
+    {
+      "lang": "sv",
+      "voice": "sm_st_sv_m3",
+      "sha256": "32a0f0fb8b5d2441377b53fd09e282ec3f34365bd709993e9025b4a7caa14d18",
+      "reference": "Hej, din beställning är klar för leverans.",
+      "heard": "Hej, din beställning är klar för leverans.",
+      "exact": true
+    },
+    {
+      "lang": "tr",
+      "voice": "sm_st_tr_m4",
+      "sha256": "838674b0b297669ff3c9794ee39af59d3394de582831107402dcfe9ad4fd7a77",
+      "reference": "Merhaba, siparişiniz teslimata hazır.",
+      "heard": "Merhaba siparişiniz teslimata hazır.",
+      "exact": true
+    },
+    {
+      "lang": "uk",
+      "voice": "sm_st_uk_m5",
+      "sha256": "795507e7af5c19f29f979211255149dea631cf73f46bd30302d4c302efcc2ea3",
+      "reference": "Вітаю, ваше замовлення готове до відправлення.",
+      "heard": "Вітаю, Ваше замовлення готове до відправлення.",
+      "exact": true
+    },
+    {
+      "lang": "vi",
+      "voice": "sf_st_vi_f1",
+      "sha256": "f07fd797c3ffc2ea21dec473e39edd8d368e165d39d44eaa21f50c5a52334a0f",
+      "reference": "Xin chào, đơn hàng của bạn đã sẵn sàng để giao.",
+      "heard": "Xin chào, đơn hàng của bạn đã sẵn sàng để giao.",
+      "exact": true
+    },
+    {
+      "lang": "zh",
+      "voice": "zm_yunxi",
+      "sha256": "e038553ffde1c8eb266c7a8ebdea57a65e2300a0cb8f1980d97d3dd7b43a9577",
+      "reference": "你好，你的订单已经准备好了。",
+      "heard": "你好你的订单已经准备好了。",
+      "exact": true
+    }
+  ]
+}

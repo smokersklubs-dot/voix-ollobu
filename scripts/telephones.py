@@ -68,6 +68,14 @@ def configure(origin):
     # The only network hop for any model is the existing local inference process.
     for name in tuple(os.environ):
         if name.startswith("VOICE_") and name not in (
+            "VOICE_CREATIONS",
+            "VOICE_V11_ENDPOINT",
+            "VOICE_QWEN_MMAP",
+            "VOICE_WARM_PREFIXES",
+            "VOICE_WORLD",
+            "VOICE_WORLD_DIR",
+            "VOICE_WORLD_KITTEN",
+            "VOICE_SUPERTONIC",
             "VOICE_KITTEN_FR",
             "VOICE_KITTEN_LEVELS",
             "VOICE_LOW_LATENCY",

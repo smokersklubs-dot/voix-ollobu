@@ -70,6 +70,11 @@ async def test_device(browser, profile, origin, code, sample, voice):
         await page.check("#consent")
         await page.select_option("#lang", "fr" if sample else "en")
         await page.select_option("#voice", voice)
+        await page.click("#routePanel summary")
+        await page.select_option("#routeDevice", "simulator")
+        await page.select_option("#routePath", "speaker")
+        await expect(page.locator("#routeSave")).to_be_disabled()
+        await expect(page.locator("#routeUseful")).to_be_disabled()
         await page.evaluate(SIGNAL, sample)
         await page.click("#start")
         await expect(page.locator("#signal")).to_have_text("Micro confirmé")
@@ -79,6 +84,11 @@ async def test_device(browser, profile, origin, code, sample, voice):
         )
         await expect(page.locator("#phoneCount")).to_have_text("1 tour mesuré")
         await expect(page.locator("#phoneMedian")).to_have_text("—")
+        await expect(page.locator("#routePath")).to_be_disabled()
+        await page.click("#routeUseful")
+        await expect(page.locator("#routeUseful")).to_be_disabled()
+        await page.select_option("#routeHeard", "pass")
+
         await page.click("#phoneDetails summary")
         await expect(page.locator("#phoneRest")).to_have_text("1")
         assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -144,6 +154,29 @@ async def test_device(browser, profile, origin, code, sample, voice):
         )
         excluded = check.returncode == 2 and json.loads(check.stdout)["excluded"] == 1
         assert excluded
+        async with page.expect_download() as downloading:
+            await page.click("#routeSave")
+        routes = await (await downloading.value).path()
+        raw = routes.read_text()
+        assert all(
+            word not in raw
+            for word in (code, "Paris", "privée", origin, "test1", "test2", "Hello")
+        )
+        records = json.loads(raw)
+        assert records["device"] == "simulator" and records["automated"]
+        assert records["speaker"]["bins"] == [[onset["minMs"], 1, 1, 0]]
+        assert records["speaker"]["observations"]["sessions"]["dictation"] == 0
+        assert records["bluetooth"]["bins"] == []
+        review = await asyncio.to_thread(
+            subprocess.run,
+            ["node", "scripts/mobile_review.mjs", str(routes)],
+            capture_output=True,
+            check=False,
+        )
+        assert (
+            review.returncode == 2
+            and "simulation" in json.loads(review.stdout)["blockers"]
+        )
         assert not errors, errors
         return {
             "hardwareVerified": result["hardwareVerified"],
@@ -164,7 +197,7 @@ async def test_device(browser, profile, origin, code, sample, voice):
         await ctx.close()
 
 
-async def run():
+async def run(scenario=test_device):
     real = os.getenv("TELEPHONE_MODELS") == "1"
     with ExitStack() as stack:
         stack.enter_context(patch.dict(os.environ))
@@ -255,7 +288,7 @@ async def run():
                         profile = dict(pw.devices[name])
                         if name == "Pixel 7":
                             profile["viewport"] = {"width": 320, "height": 740}
-                        row = await test_device(
+                        row = await scenario(
                             browser,
                             profile,
                             origin,

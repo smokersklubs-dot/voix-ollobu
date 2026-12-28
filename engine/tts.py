@@ -21,10 +21,10 @@ from functools import lru_cache
 
 import aiohttp
 
-from . import kitten
+from . import kitten, world
 from .alignment import MIME, PredictiveStream
 from .audio import wav as _wav
-from .catalogue import ALL_VOICES, AMBER_EXPRESSION
+from .catalogue import ALL_VOICES, AMBER_EXPRESSION, EXTRA_VOICES, extra_profiles
 from .catalogue import profile as voice_profile
 from .glossary import pronounce
 from .levels import balance, voice_gain
@@ -91,6 +91,11 @@ def _endpoint() -> str:
         return ""
 
 
+# The installed eSpeak build spells Japanese kanji as English placeholders.
+# Preserve the diagnostic selectors but never route a user's call to them.
+ESPEAK_DISABLED = frozenset({"ja"})
+
+
 def voices() -> list[dict]:
     """Available = moteur détecté ou endpoint privé configuré, sans test réseau."""
     ff = _flite_voices()
@@ -110,7 +115,8 @@ def voices() -> list[dict]:
                 license="CMU Flite",
             )
         )
-    for lang in _PHONES:
+    expanded = world.languages()
+    for lang in [*_PHONES, *sorted(expanded - world.BASE_LANGS)]:
         for gender, label in (("female", "F3"), ("male", "M3")):
             rows.append(
                 dict(
@@ -119,7 +125,7 @@ def voices() -> list[dict]:
                     lang=lang,
                     provider="espeak",
                     gender=gender,
-                    available=es,
+                    available=es and lang not in ESPEAK_DISABLED,
                     license="GPL-3.0-or-later",
                 )
             )
@@ -139,6 +145,19 @@ def voices() -> list[dict]:
         if meta["pack"] in packs:
             enabled = kk and "fr" in langs and (not ids or code in ids)
             rows.append({**meta, "available": enabled})
+    if expanded:
+        for meta in extra_profiles(EXTRA_VOICES):
+            if meta["lang"] in expanded:
+                rows.append(
+                    {
+                        **meta,
+                        "provider": "kokoro",
+                        "available": kk and (not ids or meta["id"] in ids),
+                    }
+                )
+        for code, meta in world.PROFILES.items():
+            if world.active(code):
+                rows.append({**meta, "available": kk and (not ids or code in ids)})
     return rows
 
 
@@ -148,7 +167,7 @@ def _diction(text: str, lang: str, *, glossary=None) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     text = re.sub(
         r"\bOllobu\b",
-        {"fr": "Ollobou", "en": "Ollow boo", "zh": "奥洛布"}[lang],
+        {"fr": "Ollobou", "en": "Ollow boo", "zh": "奥洛布"}.get(lang, "Ollobu"),
         text,
         flags=re.I,
     )
@@ -269,7 +288,13 @@ class TimedWav(bytes):
 @asynccontextmanager
 async def _espeak(text, profile, speed, pitch, gap):
     variant = "f3" if profile["gender"] == "female" else "m3"
-    code = _PHONES[profile["lang"]] + "+" + variant
+    code = (
+        _PHONES.get(
+            profile["lang"], "pt-br" if profile["lang"] == "pt" else profile["lang"]
+        )
+        + "+"
+        + variant
+    )
     if _HAS_WORKER:
         script = os.path.join(os.path.dirname(__file__), "_espeak_worker.py")
         args = [
@@ -327,7 +352,9 @@ async def _kokoro(text, voice, speed, *, style=None):
     if not endpoint:
         raise ValueError("Kokoro local indisponible")
     data = {
-        "model": "kitten" if voice in kitten.KITTEN_FR else "kokoro",
+        "model": world.PROFILES[voice]["provider"]
+        if voice in world.PROFILES
+        else ("kitten" if voice in kitten.KITTEN_FR else "kokoro"),
         "input": text,
         "speed": speed,
         "response_format": "pcm",
@@ -336,7 +363,9 @@ async def _kokoro(text, voice, speed, *, style=None):
     }
     headers = {"Accept-Encoding": "identity", "X-Ollobu-Diction": "ready"}
     formats = {"audio/pcm", "audio/x-pcm", "application/octet-stream"}
-    if voice in kitten.KITTEN_FR and style is not None:
+    if (
+        voice in kitten.KITTEN_FR or voice in world.KIT or voice in world.MIXES
+    ) and style is not None:
         # Keep the wire PCM raw. The studio trims once, after prosody.
         headers["X-Ollobu-Level"] = "client-v1"
         headers["X-Ollobu-Alignment"] = "kitten-v1"

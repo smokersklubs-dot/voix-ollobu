@@ -1,0 +1,944 @@
+{
+  "scope": "loopback HTTP, CPU, one stock line per language, no mic, no LLM, synthesis only",
+  "pack": "base",
+  "expected": 66,
+  "received": 66,
+  "languages": {
+    "en": 29,
+    "es": 3,
+    "fr": 17,
+    "hi": 4,
+    "it": 2,
+    "pt": 3,
+    "zh": 8
+  },
+  "distinctWavs": 66,
+  "records": [
+    {
+      "voice": "ff_siwis",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "ff_siwis"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2880.0,
+      "wavMs": 3797.5,
+      "sha256": "9579e9369391bb1bd47702d0d842b298e5bfc38738785ece39e021221a24a86d",
+      "rms": 3560.4,
+      "saturated": 0
+    },
+    {
+      "voice": "ff_nacre",
+      "lang": "fr",
+      "kind": "mix",
+      "source": [
+        "ff_siwis",
+        "am_michael"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2837.3,
+      "wavMs": 1957.4,
+      "sha256": "7ef6011b6cb59249c929ff19d99d75135b0081bc782bae0aadad857f1da97f32",
+      "rms": 3147.4,
+      "saturated": 0
+    },
+    {
+      "voice": "af_heart",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "af_heart"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2624.0,
+      "wavMs": 1382.9,
+      "sha256": "5359abdfd2720eaa92f4b1311f16e97757f14a5a1762e1b4ad776f0fd0520f97",
+      "rms": 2582.8,
+      "saturated": 0
+    },
+    {
+      "voice": "am_michael",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "am_michael"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2986.7,
+      "wavMs": 2204.9,
+      "sha256": "9a645fe3c4acf185963371a11c022b7c05dc3bf017df73963e2996d98a226615",
+      "rms": 2298.5,
+      "saturated": 0
+    },
+    {
+      "voice": "af_alloy",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "af_alloy"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 3178.7,
+      "wavMs": 1709.9,
+      "sha256": "8e02baa48766fe70ef890a24fc5b6871d1011f3600173d871a92a67b940abe3b",
+      "rms": 2792.5,
+      "saturated": 0
+    },
+    {
+      "voice": "af_aoede",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "af_aoede"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2517.3,
+      "wavMs": 1368.1,
+      "sha256": "307704677cf6cd592418a66d93993fde3cf4b775ce3146c2a97720cf60484648",
+      "rms": 4591.6,
+      "saturated": 0
+    },
+    {
+      "voice": "af_bella",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "af_bella"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2794.7,
+      "wavMs": 1477.2,
+      "sha256": "cbd173e3dd7ad07f5cfd0a33eb554055287c30cacf7c060398858f92feed19d4",
+      "rms": 2837.9,
+      "saturated": 0
+    },
+    {
+      "voice": "af_jessica",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "af_jessica"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2730.7,
+      "wavMs": 1381.1,
+      "sha256": "e8312b0d4a90b05165b74820b436afb607406d9789a88472741ebe482cd3fe21",
+      "rms": 2681.9,
+      "saturated": 0
+    },
+    {
+      "voice": "af_kore",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "af_kore"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2858.7,
+      "wavMs": 1653.7,
+      "sha256": "0ff68a1e8b22b3b744d151df578f262f995404733eed11a040ebec7c9bf2fc91",
+      "rms": 4042.3,
+      "saturated": 0
+    },
+    {
+      "voice": "af_nicole",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "af_nicole"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 3605.3,
+      "wavMs": 1861.8,
+      "sha256": "78cb4cad47316d0ea733d11847a9d96095aedf041a6fab2353b66ff5a099027d",
+      "rms": 2772.1,
+      "saturated": 0
+    },
+    {
+      "voice": "af_nova",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "af_nova"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 3114.7,
+      "wavMs": 1699.7,
+      "sha256": "52336ffe2492e6ae090b12284afaefc98629629250bdfba19b4c025bd5522c29",
+      "rms": 1598.1,
+      "saturated": 0
+    },
+    {
+      "voice": "af_river",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "af_river"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2773.3,
+      "wavMs": 1452.2,
+      "sha256": "43e5456434bc39c5b80e8d02285f845e438ba0cb2932087bbf7f05be43a1e0bd",
+      "rms": 2832.6,
+      "saturated": 0
+    },
+    {
+      "voice": "af_sarah",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "af_sarah"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2560.0,
+      "wavMs": 1782.4,
+      "sha256": "55f8ce22cbe46dc87f7220f0fb100336c265ee8baaa735c2f9fa3ea7470419ae",
+      "rms": 3186.3,
+      "saturated": 0
+    },
+    {
+      "voice": "af_sky",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "af_sky"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2730.7,
+      "wavMs": 1290.3,
+      "sha256": "aa789360f78a5e074c1cb55a604fcabe8983356fa6cb2421719bc5b880d33242",
+      "rms": 2301.0,
+      "saturated": 0
+    },
+    {
+      "voice": "am_adam",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "am_adam"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2560.0,
+      "wavMs": 1657.6,
+      "sha256": "6dd2b9b6081df3d6b2d69946ce7c6ddc7acde277aa17c82f65b97a9ced6e2032",
+      "rms": 4111.0,
+      "saturated": 0
+    },
+    {
+      "voice": "am_echo",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "am_echo"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2965.3,
+      "wavMs": 1547.0,
+      "sha256": "56f7cb9657394f2a7b3a11f4c6edf9034b82ea0eeac26fb11e3b74d3034f5145",
+      "rms": 2766.9,
+      "saturated": 0
+    },
+    {
+      "voice": "am_eric",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "am_eric"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2453.3,
+      "wavMs": 1251.3,
+      "sha256": "07589acc0cecfd850b6485149c5a1a77ab5d7b181387582bd694c956e9b6aadf",
+      "rms": 3116.5,
+      "saturated": 0
+    },
+    {
+      "voice": "am_fenrir",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "am_fenrir"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2645.3,
+      "wavMs": 1371.6,
+      "sha256": "8d6ff020d75e3c33e07d334974b0103e134a1e309212ae206bad6e57bc0e5da4",
+      "rms": 3546.5,
+      "saturated": 0
+    },
+    {
+      "voice": "am_liam",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "am_liam"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2602.7,
+      "wavMs": 1090.0,
+      "sha256": "ec07e76509e04f0da5451d5aa498fb715dd01e56727f36b87f594d9d114f1ed2",
+      "rms": 2917.9,
+      "saturated": 0
+    },
+    {
+      "voice": "am_onyx",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "am_onyx"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 3114.7,
+      "wavMs": 1265.7,
+      "sha256": "124ed53e60eaa74227683a29c050b5cea42dcc54d81950401263a6da257f48f1",
+      "rms": 2476.2,
+      "saturated": 0
+    },
+    {
+      "voice": "am_puck",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "am_puck"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2688.0,
+      "wavMs": 1143.9,
+      "sha256": "46bbd135ab4c5fa5090fe5eb4f41cdb3a10a1f601e8763a0dc467c07ad6ae10e",
+      "rms": 3968.0,
+      "saturated": 0
+    },
+    {
+      "voice": "am_santa",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "am_santa"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2858.7,
+      "wavMs": 1304.2,
+      "sha256": "3fc813c72b259eac20dc8560a7c4f08d0019d73d0ee6452c5b654383ce7bf97c",
+      "rms": 2579.0,
+      "saturated": 0
+    },
+    {
+      "voice": "bf_alice",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "bf_alice"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2816.0,
+      "wavMs": 1170.0,
+      "sha256": "3d8283c61c672fbf6dc92f5c8c79990dde4079b36e865e373be1be8917e4545f",
+      "rms": 3239.3,
+      "saturated": 0
+    },
+    {
+      "voice": "bf_emma",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "bf_emma"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2474.7,
+      "wavMs": 1162.4,
+      "sha256": "2684cc58df81506a92b63e2647d5fc5eb5d86aa1fe742873330e9f20bd2e5269",
+      "rms": 3407.9,
+      "saturated": 0
+    },
+    {
+      "voice": "bf_isabella",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "bf_isabella"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2645.3,
+      "wavMs": 1237.0,
+      "sha256": "742c27f7ecdce902ffcdde8829520e2da211e624878976cca5a1c2d8db565607",
+      "rms": 4609.4,
+      "saturated": 0
+    },
+    {
+      "voice": "bf_lily",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "bf_lily"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2816.0,
+      "wavMs": 1262.3,
+      "sha256": "1ac18b1b9726f06916fe07ba48a622676e7d87ace4d04737b1febb368e437f38",
+      "rms": 3174.3,
+      "saturated": 0
+    },
+    {
+      "voice": "bm_daniel",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "bm_daniel"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2730.7,
+      "wavMs": 1358.5,
+      "sha256": "28b450d8b5ab09fcb49affeb76c0d82c8f7e5e6cacc102b4989040033de069f9",
+      "rms": 2998.1,
+      "saturated": 0
+    },
+    {
+      "voice": "bm_fable",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "bm_fable"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 3264.0,
+      "wavMs": 1329.4,
+      "sha256": "f57f9bc130aae4f7481d10767a91113b900843f95a785beef166f90b01a6eb9d",
+      "rms": 2372.4,
+      "saturated": 0
+    },
+    {
+      "voice": "bm_george",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "bm_george"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 3114.7,
+      "wavMs": 1325.4,
+      "sha256": "bb6d43f749cf3dd9012d028ec20647895844e351982694953de1b251c0ecd219",
+      "rms": 3009.8,
+      "saturated": 0
+    },
+    {
+      "voice": "bm_lewis",
+      "lang": "en",
+      "kind": "native",
+      "source": [
+        "bm_lewis"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2922.7,
+      "wavMs": 1420.6,
+      "sha256": "423f8ad03726ccaefdea976d6233a420fbe807e8b27c065d766df9f142cba7d1",
+      "rms": 2340.7,
+      "saturated": 0
+    },
+    {
+      "voice": "zf_xiaobei",
+      "lang": "zh",
+      "kind": "native",
+      "source": [
+        "zf_xiaobei"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2730.7,
+      "wavMs": 2867.2,
+      "sha256": "5cf8778a1c4059c20380c1c95ae424e35b3add34c44bf6937644e7eeb08b6c80",
+      "rms": 3462.1,
+      "saturated": 0
+    },
+    {
+      "voice": "zf_xiaoni",
+      "lang": "zh",
+      "kind": "native",
+      "source": [
+        "zf_xiaoni"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2346.7,
+      "wavMs": 1429.4,
+      "sha256": "3e68cf6c903a671ab83cc499f5e250974baa88015fc6cd44081da45ebbb7a11e",
+      "rms": 3911.5,
+      "saturated": 0
+    },
+    {
+      "voice": "zf_xiaoxiao",
+      "lang": "zh",
+      "kind": "native",
+      "source": [
+        "zf_xiaoxiao"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2282.7,
+      "wavMs": 1230.3,
+      "sha256": "da746feb5306706da4b8e6e3ed57a17eb316d5b4fe2738a1748ea777ef1a54a2",
+      "rms": 5290.6,
+      "saturated": 0
+    },
+    {
+      "voice": "zf_xiaoyi",
+      "lang": "zh",
+      "kind": "native",
+      "source": [
+        "zf_xiaoyi"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2282.7,
+      "wavMs": 1434.2,
+      "sha256": "4f2455e4bf4770f47653d4ac67af33751f08fcd145d24c0ccdacada01e686e31",
+      "rms": 3803.1,
+      "saturated": 0
+    },
+    {
+      "voice": "zm_yunxi",
+      "lang": "zh",
+      "kind": "native",
+      "source": [
+        "zm_yunxi"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2261.3,
+      "wavMs": 1264.6,
+      "sha256": "e038553ffde1c8eb266c7a8ebdea57a65e2300a0cb8f1980d97d3dd7b43a9577",
+      "rms": 2913.8,
+      "saturated": 0
+    },
+    {
+      "voice": "zm_yunjian",
+      "lang": "zh",
+      "kind": "native",
+      "source": [
+        "zm_yunjian"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2304.0,
+      "wavMs": 1369.6,
+      "sha256": "324bcdf814fb8e2124b5c966d2342ba5680e817123cd21b20e64ebfb9dbcdace",
+      "rms": 3094.3,
+      "saturated": 0
+    },
+    {
+      "voice": "zm_yunxia",
+      "lang": "zh",
+      "kind": "native",
+      "source": [
+        "zm_yunxia"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2282.7,
+      "wavMs": 1326.8,
+      "sha256": "6106fc63c2191e3e3771de1e58baf4f28c79cc9a62cb43f454f0bc95ccb05eb8",
+      "rms": 3076.4,
+      "saturated": 0
+    },
+    {
+      "voice": "zm_yunyang",
+      "lang": "zh",
+      "kind": "native",
+      "source": [
+        "zm_yunyang"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2282.7,
+      "wavMs": 1294.1,
+      "sha256": "9ceb87fbb3f19993d6d92d974a24737db5e2ed04219469fb98c9fbbae453a7e9",
+      "rms": 2251.2,
+      "saturated": 0
+    },
+    {
+      "voice": "af_amber",
+      "lang": "en",
+      "kind": "mix",
+      "source": [
+        "af_heart",
+        "af_bella"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2709.3,
+      "wavMs": 1362.9,
+      "sha256": "4e9971d5c5acb0f96c2921951dc6960d54374cfe92d4968c1a83a88877a74420",
+      "rms": 2586.6,
+      "saturated": 0
+    },
+    {
+      "voice": "ff_amelie",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "amelie"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2860.2,
+      "wavMs": 852.5,
+      "sha256": "0b7e903d58ca6f37daa1f2cadf325cd53e0693eaa7cd58ad45c37ed2b8d3d2f1",
+      "rms": 2143.8,
+      "saturated": 0
+    },
+    {
+      "voice": "ff_lea",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "lea"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2853.4,
+      "wavMs": 323.1,
+      "sha256": "671e610fb87cf4ef8346ea124cb44e532bd35c642e49fdb2196ce846142a12e0",
+      "rms": 2138.6,
+      "saturated": 0
+    },
+    {
+      "voice": "fm_theo",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "theo"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2876.7,
+      "wavMs": 234.5,
+      "sha256": "cbf5e89ce76ad6cc7c70506951d10572de19dd58b9007dd2e300ebe0765a8e2a",
+      "rms": 1983.8,
+      "saturated": 0
+    },
+    {
+      "voice": "fm_baptiste",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "baptiste"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2439.8,
+      "wavMs": 231.7,
+      "sha256": "a2b1ecb68c83460dfe9836866b0b64177541e416a3ae6d806bba639f1b34b7f9",
+      "rms": 2334.7,
+      "saturated": 0
+    },
+    {
+      "voice": "ff_juliette",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "juliette"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2729.0,
+      "wavMs": 1214.9,
+      "sha256": "350f625aabdc630f6e0635f87d06f53511a4ccc364b44dc29efdf7bb5c9231aa",
+      "rms": 2172.1,
+      "saturated": 0
+    },
+    {
+      "voice": "fm_gabriel",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "gabriel"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2785.1,
+      "wavMs": 839.8,
+      "sha256": "8128204ac78040eb1fbc57ec19a7e60fc5bb3b950c382a0e3c2541873c6314ff",
+      "rms": 2055.1,
+      "saturated": 0
+    },
+    {
+      "voice": "fm_nicolas",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "nicolas"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2672.6,
+      "wavMs": 462.0,
+      "sha256": "27132bd4547c3392d7982c4fbd0baea3b652ceeea9890d515000f78189d0dda3",
+      "rms": 2310.8,
+      "saturated": 0
+    },
+    {
+      "voice": "ff_camille",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "camille"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2857.0,
+      "wavMs": 3755.2,
+      "sha256": "8a1d0233ccfcd0642fe04c41c9835d342d68a92f9ceb386917d91ddb6d4f228f",
+      "rms": 2254.4,
+      "saturated": 0
+    },
+    {
+      "voice": "ff_chloe",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "chloe"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2692.3,
+      "wavMs": 2539.9,
+      "sha256": "7bf267f0e8d65d68f6ee55f441622b625ca423510dc2432ed80cc6b37b39632b",
+      "rms": 2406.6,
+      "saturated": 0
+    },
+    {
+      "voice": "ff_manon",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "manon"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2750.5,
+      "wavMs": 2168.3,
+      "sha256": "1b5955c24b8a03c7f09aca69e613185d66f87496292e06d7a6e2681921c4873e",
+      "rms": 2498.8,
+      "saturated": 0
+    },
+    {
+      "voice": "fm_louis",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "louis"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2865.8,
+      "wavMs": 2200.9,
+      "sha256": "eee983fdaf899d7f7714c6975db1c3122f247f966678eae9cd6c7791ec7a120e",
+      "rms": 2325.0,
+      "saturated": 0
+    },
+    {
+      "voice": "fm_antoine",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "antoine"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2846.7,
+      "wavMs": 2011.5,
+      "sha256": "b1eb1fb3e447ce945a061272bde5e1cdb4010f532c06bb5ee960896915850254",
+      "rms": 2422.8,
+      "saturated": 0
+    },
+    {
+      "voice": "fm_julien",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "julien"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2564.8,
+      "wavMs": 1888.8,
+      "sha256": "469d711ca4a71a0ac8f6d040c13f5c37bf9e7deed61cda19ecc69842bb95ba39",
+      "rms": 2371.1,
+      "saturated": 0
+    },
+    {
+      "voice": "fm_mathis",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "mathis"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2282.5,
+      "wavMs": 1892.1,
+      "sha256": "ecd8c07b89c6df8bff1ef72ffe12c26224659d2ddf27b11bfb47bd2e6e3db062",
+      "rms": 2209.0,
+      "saturated": 0
+    },
+    {
+      "voice": "fm_etienne",
+      "lang": "fr",
+      "kind": "native",
+      "source": [
+        "etienne"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2385.4,
+      "wavMs": 1608.0,
+      "sha256": "09c96df20237bae657b5228c59b6c812ac99578f035dcd796a975725c5853f31",
+      "rms": 2418.8,
+      "saturated": 0
+    },
+    {
+      "voice": "ef_dora",
+      "lang": "es",
+      "kind": "native",
+      "source": [
+        "ef_dora"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2794.7,
+      "wavMs": 1288.7,
+      "sha256": "2ceff01170ed94e505ba625adefb76770f23961960150507a9baae7a305869ba",
+      "rms": 2254.4,
+      "saturated": 0
+    },
+    {
+      "voice": "em_alex",
+      "lang": "es",
+      "kind": "native",
+      "source": [
+        "em_alex"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2794.7,
+      "wavMs": 1158.0,
+      "sha256": "1b24fedd3475d04fbbec8c44102b8370735a5310167310b924abeb288033b536",
+      "rms": 2445.7,
+      "saturated": 0
+    },
+    {
+      "voice": "em_santa",
+      "lang": "es",
+      "kind": "native",
+      "source": [
+        "em_santa"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2880.0,
+      "wavMs": 1231.1,
+      "sha256": "cb5171078b4da8dbdcd2556e51d201dc584ff846368051b09c432308a8ec8cd8",
+      "rms": 2435.4,
+      "saturated": 0
+    },
+    {
+      "voice": "if_sara",
+      "lang": "it",
+      "kind": "native",
+      "source": [
+        "if_sara"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 3050.7,
+      "wavMs": 1688.5,
+      "sha256": "346780c29e82842d1709610cc56dc596fa1c8368931982498f2ed8fcafda9f4b",
+      "rms": 6534.5,
+      "saturated": 0
+    },
+    {
+      "voice": "im_nicola",
+      "lang": "it",
+      "kind": "native",
+      "source": [
+        "im_nicola"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 3456.0,
+      "wavMs": 1602.3,
+      "sha256": "500151d793c2fcd120fa43b8acafe54e740a039f3346f9a54edad570332264c6",
+      "rms": 3794.8,
+      "saturated": 0
+    },
+    {
+      "voice": "pf_dora",
+      "lang": "pt",
+      "kind": "native",
+      "source": [
+        "pf_dora"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2880.0,
+      "wavMs": 1241.2,
+      "sha256": "f6b521260ef9f33b01609fb511e89b9794ec6fe856f298f71745cc08e828ad63",
+      "rms": 2305.4,
+      "saturated": 0
+    },
+    {
+      "voice": "pm_alex",
+      "lang": "pt",
+      "kind": "native",
+      "source": [
+        "pm_alex"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2858.7,
+      "wavMs": 1270.5,
+      "sha256": "d1eb496582135249fc2d1717f0c4620e343e31d8ab090e66aea03d4bf48e5699",
+      "rms": 2492.5,
+      "saturated": 0
+    },
+    {
+      "voice": "pm_santa",
+      "lang": "pt",
+      "kind": "native",
+      "source": [
+        "pm_santa"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2965.3,
+      "wavMs": 1598.2,
+      "sha256": "cc8b16b2a8279a0287d1701488f6733b219b6af2f456e7f769a25d977eac45d0",
+      "rms": 2420.1,
+      "saturated": 0
+    },
+    {
+      "voice": "hf_alpha",
+      "lang": "hi",
+      "kind": "native",
+      "source": [
+        "hf_alpha"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2624.0,
+      "wavMs": 1837.5,
+      "sha256": "535ee295d449a45c7786de1663634febb58ae78b9ae75cc15963379f891004b7",
+      "rms": 5946.0,
+      "saturated": 0
+    },
+    {
+      "voice": "hf_beta",
+      "lang": "hi",
+      "kind": "native",
+      "source": [
+        "hf_beta"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2197.3,
+      "wavMs": 1728.4,
+      "sha256": "590f7e0e6db03db5d0a6b88054be5f5f157d49e956d66632587536a3a1ca0ae2",
+      "rms": 4933.7,
+      "saturated": 0
+    },
+    {
+      "voice": "hm_omega",
+      "lang": "hi",
+      "kind": "native",
+      "source": [
+        "hm_omega"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2645.3,
+      "wavMs": 1547.4,
+      "sha256": "94bb944bd2e4579bc66a83846417402d55a6695fbad64e8471d085a404f26f19",
+      "rms": 4760.5,
+      "saturated": 0
+    },
+    {
+      "voice": "hm_psi",
+      "lang": "hi",
+      "kind": "native",
+      "source": [
+        "hm_psi"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2368.0,
+      "wavMs": 1240.6,
+      "sha256": "c350a137ea9d0a7d4ffd8a0ac8a77cf3cfb9078cc17a080255a17a145dea300c",
+      "rms": 4249.8,
+      "saturated": 0
+    }
+  ]
+}

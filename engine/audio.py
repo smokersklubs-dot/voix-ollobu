@@ -2,6 +2,7 @@
 
 import io
 import math
+import os
 import sys
 import wave
 from array import array
@@ -46,8 +47,16 @@ def level(pcm):
 class Endpoint:
     """Hysteresis, pre-roll and longer pauses while the phrase is still short."""
 
+    _REGULAR = (54, 140, 250, 400, 600, 800, 1000)
+    # A non-preemptible partial on the same lane as the private decoder can
+    # delay a final result by its entire remaining compute time.
+    _LIVE = (100, *_REGULAR[1:])
+    _EXPERIMENT = (130, 195, *_REGULAR[2:])
+
     def __init__(self, early=False, *, short_reads=False):
         self.accelerate = False
+        self.v11 = os.getenv("VOICE_V11_ENDPOINT") == "1"
+        self.live_previews = self._EXPERIMENT if self.v11 else self._LIVE
         self.short_reads = early and short_reads
         self.read_ready = False
         self.early = early
@@ -102,7 +111,10 @@ class Endpoint:
                     self.preparing = False
                     yield "resume", None
                 if self.accelerate and self.read_ready and self.preparing:
-                    limit = min(limit, 21)
+                    # Only a verified private draft or read-only result can
+                    # shorten a long, clear turn. Breaths and uncertain words
+                    # leave read_ready unset; renewed energy revokes it above.
+                    limit = min(limit, 19 if self.v11 and self.voiced >= 55 else 21)
                 elif self.short_reads and self.read_ready and self.preparing:
                     limit = min(limit, 19)
                 wait = 5 if self.short_reads else 8
@@ -138,7 +150,8 @@ class Endpoint:
                 self.hot = self.voiced = self.quiet = 0
                 yield "end", segment
             elif (
-                n in (100 if self.accelerate else 54, 140, 250, 400, 600, 800, 1000)
+                n in (self.live_previews if self.accelerate else self._REGULAR)
                 and self.quiet < 5
+                and not (self.v11 and self.accelerate and self.preparing)
             ):
                 yield "partial", b"".join(self.frames)

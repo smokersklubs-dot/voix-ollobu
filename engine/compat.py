@@ -7,6 +7,7 @@ from pathlib import Path
 
 import aiohttp
 
+from . import world
 from .audio import pcm_info, wav
 from .providers import Providers
 from .tts import synthesize, voices
@@ -41,7 +42,9 @@ def transcribe_file(filename, language="auto", *, glossary=None):
     pcm, _ = pcm_info(payload, 16000)
     if len(pcm) > 60 * 32000:
         raise ValueError("Over 60 seconds")
-    if language not in ("auto", "fr", "en", "zh"):
+    if not isinstance(language, str) or (
+        language != "auto" and not world.supports(language)
+    ):
         raise ValueError("Invalid language")
     return asyncio.run(Providers().transcribe(pcm, language, glossary=glossary))[0]
 
@@ -52,7 +55,18 @@ def render_file(text, profile):
     _require_sync()
     pref = charger_profils()[profile]
     lang = pref["langue"].split("-")[0].lower()
-    default = {"fr": "ff_siwis", "zh": "zf_xiaobei", "en": "af_heart"}[lang]
+    if not world.supports(lang):
+        raise ValueError("Unsupported language")
+    default = {"fr": "ff_siwis", "zh": "zf_xiaobei", "en": "af_heart"}.get(lang)
+    if default is None:
+        default = next(
+            (
+                v["id"]
+                for v in voices()
+                if v["lang"] == lang and v["available"] and v["provider"] != "espeak"
+            ),
+            "",
+        )
     voice = os.getenv("VOICE_V4_" + lang.upper(), default)
     if not any(
         entry["id"] == voice and entry["available"] and entry["lang"] == lang

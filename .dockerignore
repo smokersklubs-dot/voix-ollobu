@@ -2,6 +2,7 @@
 !requirements*.txt
 !engine/
 !engine/*.py
+!engine/world-assets.json
 !demo/
 !demo/*.js
 !demo/*.css

@@ -18,7 +18,7 @@ async function loadOllobu() {
   const working = revision === 'worktree';
   if (!working && revision !== 'HEAD') assert.match(revision,/^[0-9a-f]{40}$/);
   const commit = git('rev-parse',working ? 'HEAD' : revision);
-  const allowed = new Set(['mobile/src/voice/serverCall','mobile/src/voice/text','mobile/src/lib/screen',
+  const allowed = new Set(['mobile/src/voice/serverCall','mobile/src/voice/playbackIds','mobile/src/voice/text','mobile/src/lib/screen',
     'server/src/clientshared/locales','server/src/clientshared/companionVisemes',
     'server/src/clientshared/companionSpeechMotion', 'server/src/voice/kokoro',
     'server/src/voice/fish','server/src/voice/pcmstream','server/src/voice/vad',
@@ -224,4 +224,83 @@ test('Ollobu whisperFields, kokoroVoices, kokoroTts, kokoroTtsStream → infére
   const text=whisper.whisperText((await res.json()).text);
   t.diagnostic(JSON.stringify({commit,working,blocks:blocks.length,wavMs:vad.wavDurationMs(wav),text}));
   assert.match(text,/bonjour[, ]+comment allez[ -]vous/i);
+});
+
+// Current host's AudioPort consumes OS playback positions. Inject controlled
+// positions, without pretending the handset, speaker or avatar was observed.
+test('ServerCall mobile V12 · sorties tardives, bouche, reprise et échec natif', {
+  timeout:10000, skip:checkout ? false : 'OLLOBU_CHECKOUT absent, test externe non exécuté'
+}, async t=>{
+  const {ServerCall,blob}=await loadOllobu();
+  let callbacks={}, ids=[], sent=[], errors=[], shapes=[], levels=[], state={}, capture=false;
+  const ws={
+    readyState:1,
+    send(msg){sent.push(JSON.parse(msg))},
+    close(code){this.readyState=3;this.code=code}
+  };
+  const call=new ServerCall({
+    connect:()=>ws,lang:'fr-FR',muted:()=>false,lines(){},toast:assert.fail,
+    patch:props=>Object.assign(state,props), failed:reason=>errors.push(reason),
+    outputViseme:v=>shapes.push(v),outputLevel:v=>levels.push(v),
+    audio:{
+      startCapture(){capture=true;return true},stopCapture(){capture=false},
+      setVolume(){},stopPlayback(){},
+      play(id){ids.push(id)},
+      onPcm:()=>()=>{},
+      onPlayed:fn=>{callbacks.played=fn;return ()=>{}},
+      onPlaybackLevel:fn=>{callbacks.level=fn;return ()=>{}},
+      onPlaybackFailed:fn=>{callbacks.failed=fn;return ()=>{}}
+    }
+  });
+  const reply=msg=>ws.onmessage({data:JSON.stringify(msg)});
+  const pushAudio=id=>{
+    reply({type:'audio',id,ms:100,visemes:{version:1,durationMs:100,cues:[
+      {startMs:0,endMs:50,shape:'wide'},{startMs:50,endMs:100,shape:'round'}
+    ]}});
+    ws.onmessage({data:new ArrayBuffer(16)});
+    return ids.at(-1);
+  };
+  assert.ok(call.start());
+  t.after(()=>call.stop());
+  ws.onopen();
+  reply({type:'ready',captureAck:true});
+  assert.equal(state.listening,false);
+  reply({type:'capture_ready'});
+  assert.equal(state.listening,true);
+  const a=pushAudio(301);
+  assert.equal(state.outputAudible,false);
+  callbacks.level(a,.15,20);
+  assert.equal(state.outputAudible,true);
+  assert.equal(shapes.at(-1),'wide');
+  callbacks.level(a,.25,70);
+  callbacks.level(a,.05,30);
+  assert.equal(shapes.at(-1),'round');
+  assert.equal(levels.at(-1),.25);
+  call.bargeIn();
+  assert.equal(state.outputAudible,false);
+  assert.equal(shapes.at(-1),null);
+  reply({type:'barge_in'});
+  const b=pushAudio(302);
+  assert.ok(b>a);
+  callbacks.failed(a);
+  callbacks.level(a,.34,90);
+  callbacks.played(a);
+  assert.equal(state.outputAudible,false);
+  assert.equal(shapes.at(-1),null);
+  callbacks.level(b,.32,20);
+  callbacks.played(b);
+  assert.equal(shapes.at(-1),null);
+  assert.equal(state.outputAudible,false);
+  assert.equal(capture,true);
+  const c=pushAudio(303);
+  callbacks.failed(c);
+  callbacks.played(c);
+  callbacks.level(c,.38,28);
+  assert.equal(ws.code,4009);
+  assert.equal(capture,false);
+  assert.deepEqual(errors,['playback']);
+  assert.deepEqual(sent.filter(m=>m.type==='played').map(m=>m.id),[302]);
+  assert.equal(state.outputAudible,false);
+  assert.equal(shapes.at(-1),null);
+  t.diagnostic(JSON.stringify({blob,simulatedAudioPort:true,hardware:false,acknowledged:[302]}));
 });

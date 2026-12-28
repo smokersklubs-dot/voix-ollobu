@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data:; base-uri 'none'; form-action 'none'">
+<title>Ollobu · Studio des langues</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#143832;--green:#196550;--lime:#d4fc9e;--muted:#526963;--line:#dce4db}
+body{margin:0;background:#f6f7f1;color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}
+main{width:min(1060px,93%);margin:auto;padding-bottom:100px}
+header,.row,.pill,.toolbar,.profile,.brand,.rail,.audiobar,.voice,.quick,.filterline{display:flex;align-items:center;gap:12px}
+header,.row,.toolbar,.filterline{justify-content:space-between}
+header{padding:21px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:25px;font-weight:800;letter-spacing:-.06em;gap:9px}
+small,.secondary{color:var(--muted);font-size:13px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:#20865c;margin-right:6px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(34px,4.7vw,50px);line-height:1.04;letter-spacing:-.065em;margin:28px 0 8px}
+h2{font-size:24px;line-height:1.25;letter-spacing:-.04em}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button{border:none;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+button:disabled{opacity:.52;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ee8b51;outline-offset:3px}
+svg{display:block;flex:none}
+button svg{pointer-events:none}
+.sub{margin:0 0 22px;color:var(--muted);font-size:15px}
+.soft,.pill{min-height:42px;border-radius:26px;padding:8px 16px;font-size:14px;font-weight:600;white-space:nowrap;gap:8px}
+.soft{border:1px solid #becfc7}
+.soft:hover:not(:disabled){background:#e8eee8}
+.pill{background:var(--lime);color:var(--ink)}
+#hero{padding:25px 31px 28px;background:radial-gradient(ellipse at 85% 130%,#276951,transparent 65%),#103933;color:white;border-radius:26px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:#b5edcd}
+#headline{display:flex;align-items:center;gap:9px;margin-top:12px;flex-wrap:wrap}
+#name{font-size:32px;letter-spacing:-.045em;font-weight:700;line-height:1.15}
+#source{font-size:13px;color:#c5ddda}
+#sentence{font-size:clamp(20px,2.4vw,27px);line-height:1.3;letter-spacing:-.024em;margin:11px 0 20px;overflow-wrap:anywhere}
+.rail{gap:15px}
+.round,.heart,.nav,.avatar{display:grid;place-items:center;flex:none;border-radius:50%;width:43px;height:43px}
+.round{background:var(--lime);color:var(--ink);width:56px;height:56px}
+.nav{color:white;width:30px}
+.wave{flex:1;position:relative;min-width:30px}
+#wave{width:100%;height:65px}
+#progress{appearance:none;position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.wave:focus-within{outline:2px solid #cefc95}
+time{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#cde0d9}
+.quick{margin:15px 0 25px;flex-wrap:wrap;gap:10px}
+.quick small{margin-right:4px}
+.quick button{background:white;border:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.quick button[aria-pressed=true],.soft[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.toolbar{margin-top:22px;flex-wrap:wrap}
+.options{display:flex;gap:7px;flex-wrap:wrap}
+.filterline{gap:9px;margin:14px 0;flex-wrap:wrap}
+input[type=search],select{background:white;border:1px solid #d5ded6;border-radius:13px;padding:12px 13px;font-size:16px;height:48px}
+input[type=search]{flex:1;min-width:160px}
+select{max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.voice{background:white;border-radius:17px;border:1px solid var(--line);gap:3px;padding:8px}
+.voice.active{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:#eff8e6}
+.voice:hover{border-color:#7c9e8d}
+.profile{text-align:left;padding:5px;flex:1;gap:10px;overflow-wrap:anywhere}
+.profile b,.profile small{display:block}
+.profile b{font-size:17px;margin-bottom:2px;letter-spacing:-.025em}
+.profile small{font-size:12px;line-height:1.5}
+.avatar{background:#e5efdf;color:var(--ink);width:40px;height:40px}
+.voice[data-provider=supertonic] .avatar{background:#f9e6d9}
+.voice[data-provider=kokoro] .avatar{background:#e5e9f9}
+.voice.active .avatar{background:var(--green);color:white}
+.heart{color:#4d6a63}
+.heart[aria-pressed=true]{color:#aa432c}
+#hero .heart,#dock .heart{color:var(--lime)}
+#notice{color:#ab3026}
+#notice:not(:empty),#empty{margin:12px 0}
+#dock{position:fixed;z-index:3;bottom:15px;left:50%;transform:translateX(-50%);width:min(660px,92%);background:var(--ink);color:white;padding:11px 15px;border-radius:23px;box-shadow:0 5px 25px #0e312c30}
+#dock[hidden]{display:none}
+#dock .round{width:43px;height:43px}
+#dock-name{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}
+footer{line-height:1.55;border-top:1px solid var(--line);margin-top:24px;padding-top:21px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filterline{display:grid;grid-template-columns:1fr 1fr}.profile small{font-size:12px}.rail{gap:8px}#hero{padding:22px}}
+@media(max-width:550px){main{width:92%}header{padding:14px 0}.brand{font-size:22px}.grid{grid-template-columns:1fr;gap:7px}
+h1{margin-top:20px}.sub{font-size:14px;margin-bottom:16px}#hero{padding:17px 15px;border-radius:20px}
+.eyebrow{font-size:10px;letter-spacing:.07em}.row{gap:6px}
+#headline{gap:3px 7px;margin-top:10px}#name{font-size:27px}#source{width:100%;font-size:12px}
+#sentence{margin:12px 0 14px}#wave{height:44px}
+.rail{display:grid;grid-template-columns:25px 45px 25px minmax(0,1fr);gap:4px 8px}
+.round{width:45px;height:45px}.nav{width:26px}time{grid-column:4;text-align:right;font-size:12px}
+.quick{gap:7px;margin:11px 0 21px}.quick small{display:block;width:100%}
+.soft,.pill{font-size:13px;min-height:40px;padding:8px 12px}.pill{gap:6px}.options{gap:5px}
+.filterline{gap:7px;margin:11px 0}.filterline input{grid-column:span 2;width:100%}.filterline select{width:100%;padding:9px;height:44px}
+#gender{grid-column:span 2}.toolbar{margin-top:19px;gap:9px}.profile{padding:4px}.voice{padding:7px}
+#dock{bottom:max(9px,env(safe-area-inset-bottom));gap:5px;padding:9px 10px}#dock-name{font-size:13px}
+}
+@media(max-width:440px){.filterline select{grid-column:span 2}}
+</style></head>
+<body><main>
+<header>
+<div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#133b33"/><path d="M8 16v5m5-10v14m5-18v22m5-17v12m5-9v6" stroke="#cefc95" stroke-width="3" stroke-linecap="round"/></svg>Ollobu</div>
+<small><span class="dot"></span>Écoute hors ligne</small>
+</header>
+<h1>Studio des langues</h1>
+<p class="sub" id="summary"></p>
+<section id="hero" aria-label="Lecteur des extraits">
+<div class="row"><span id="language" class="eyebrow"></span><button class="pill" id="tour"></button></div>
+<div id="headline"><span id="name" aria-live="polite"></span><button id="save" class="heart"></button><span id="source"></span></div>
+<p id="sentence" dir="auto"></p>
+<div class="rail">
+<button class="nav" id="prev" aria-label="Extrait précédent"></button>
+<button class="round" id="play" aria-label="Lecture"></button>
+<button class="nav" id="next" aria-label="Extrait suivant"></button>
+<div class="wave"><svg id="wave" viewBox="0 0 420 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+<input type="range" min="0" max="1000" value="0" id="progress" aria-label="Position de lecture"></div>
+<time id="stamp"></time></div>
+</section>
+<p id="notice" role="alert"></p>
+<div class="quick"><small>Créations françaises</small><button class="soft" id="seve">Sève</button><button class="soft" id="silex">Silex</button></div>
+<div class="toolbar"><h2>Extraits <span id="count"></span></h2>
+<div class="options"><button class="soft" id="favorites" aria-pressed="false">Favoris · 0</button><button class="soft" id="export" disabled>Exporter en JSON</button></div></div>
+<div class="filterline">
+<input id="search" type="search" aria-label="Rechercher" placeholder="Nom, langue, identifiant…">
+<select id="lang" aria-label="Langue"><option value="">Toutes les langues</option></select>
+<select id="engine" aria-label="Moteur"><option value="">Tous les moteurs</option></select>
+<select id="gender" aria-label="Timbre"><option value="">Tous les timbres</option><option value="female">Féminin</option><option value="male">Masculin</option></select>
+</div>
+<div class="row" style="margin:0 0 14px"><small>Un clic sur un nom lance l’extrait.</small><button class="soft" id="reset">Réinitialiser</button></div>
+<section id="grid" class="grid" aria-label="Extraits filtrés"></section>
+<p id="empty" hidden>Aucun extrait dans cette sélection. Essayez un autre filtre ou marquez un favori avec le cœur.</p>
+<footer class="secondary">Le catalogue comprend des profils natifs, des mélanges et des préréglages réutilisés dans plusieurs langues. Les extraits sont des synthèses de test. Chaque licence indiquée concerne le modèle source. OpenRAIL-M comporte des restrictions d’usage. Vérifiez les droits avant toute diffusion. Aucun accès au micro. Les favoris restent dans la page jusqu’à sa fermeture. L’export contient uniquement les références des profils choisis.</footer>
+<div id="dock" class="audiobar" hidden>
+<button class="round" id="dock-play" aria-label="Lecture"></button>
+<button id="dock-name" title="Revenir au lecteur"></button>
+<button class="heart" id="dock-save"></button>
+<button class="nav" id="dock-next" aria-label="Extrait suivant"></button>
+</div>
+<audio id="sound" preload="metadata"></audio>
+</main><script>
+'use strict';
+const {clips,languages}=__WORLD__;
+const byId=new Map(clips.map(c=>[c.id,c]));
+const $=id=>document.getElementById(id);
+const sound=$('sound'), saved=new Set(), langs=Object.keys(languages);
+const providers={kitten:'KittenTTS 2',kokoro:'Kokoro',supertonic:'Supertonic 3'};
+const kind={mix:'Mélange',preset:'Préréglage',native:'Profil natif'};
+const names={female:'Féminin',male:'Masculin'};
+const preferred={fr:'ff_seve',en:'af_heart',zh:'zm_yunxi',es:'ef_dora',it:'if_sara',pt:'pm_alex'};
+const sequence=langs.map(k=>byId.get(preferred[k])||clips.find(c=>c.lang===k));
+const icons={play:'M6 4L20 12 6 20Z',pause:'M5 4h5v16H5zM14 4h5v16h-5z',next:'M4 5L15 12 4 19ZM16 5h3v14h-3z',prev:'M20 5L9 12 20 19ZM5 5h3v14H5z',stop:'M5 5h14v14H5z',heart:'M12 20.7 3.8 12.5C-1 7.7 5.5-.2 10.7 5.2L12 6.5 13.3 5.2C18.5-.2 25 7.7 20.2 12.5Z'};
+function icon(key,w=20,outline=false){return '<svg aria-hidden="true" width="'+w+'" height="'+w+'" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="'+(outline?'none':'currentColor')+'" d="'+icons[key]+'"/></svg>'}
+let current=sequence[0],position=-1,revision=0,onlySaved=false,shown=[],last=null;
+const playing=()=>!sound.paused&&!sound.ended;
+const selected=(b,on)=>b.setAttribute('aria-pressed',String(on));
+function heart(b,c){
+  const on=saved.has(c.id);selected(b,on);
+  b.innerHTML=icon('heart',21,!on);b.setAttribute('aria-label','Favori '+c.name+' · '+languages[c.lang][0]);
+  b.onclick=()=>{if(on)saved.delete(c.id);else saved.add(c.id);list();controls()};
+}
+function stamp(t){return Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0')+'.'+Math.floor(t*10)%10}
+function draw(){
+  const time=sound.currentTime||0, duration=Number.isFinite(sound.duration)?sound.duration:current.duration;
+  const ratio=duration?time/duration:0;
+  $('stamp').textContent=stamp(time)+' / '+stamp(duration);$('progress').value=ratio*1000;
+  const bars=$('wave').children;
+  for(let i=0;i<bars.length;i++)bars[i].setAttribute('fill',i<ratio*bars.length?'#d4fc9e':'#87b6aa');
+}
+function cardState(c){
+  if(!c)return;
+  const root=$('clip-'+c.id);
+  if(!root)return;
+  const active=current===c;
+  root.classList.toggle('active',active);
+  const title=active&&playing()?'Pause':'Écouter';
+  root.querySelector('.profile').setAttribute('aria-label',title+' '+c.name+' · '+languages[c.lang][0]);
+  root.querySelector('.avatar').innerHTML=icon(active&&playing()?'pause':'play',16);
+}
+function controls(){
+  const active=playing(), touring=position>=0;
+  $('language').textContent=languages[current.lang][0]+(touring?' · '+(position+1)+'/'+langs.length:'');
+  $('name').textContent=current.name;
+  $('source').textContent=providers[current.provider]+' · '+kind[current.kind]+' · '+current.license;
+  $('sentence').lang=current.lang;$('sentence').textContent=languages[current.lang][2];
+  $('tour').innerHTML=icon(touring?'stop':'play',14)+(touring?'Arrêter le tour':'Tour des '+langs.length+' langues');
+  selected($('tour'),touring);
+  for(const id of ['play','dock-play']){
+    $(id).innerHTML=icon(active?'pause':'play',id==='play'?24:18);
+    $(id).setAttribute('aria-label',active?'Pause':'Écouter '+current.name);
+  }
+  for(const id of ['save','dock-save'])heart($(id),current);
+  $('dock-name').textContent=current.name+' · '+languages[current.lang][0]+(touring?' · '+(position+1)+'/'+langs.length:'');
+  for(const id of ['seve','silex']){
+    const c=byId.get((id==='seve'?'ff_':'fm_')+id), b=$(id);
+    b.innerHTML=icon(current===c&&active?'pause':'play',15)+c.name;selected(b,c===current);
+    b.onclick=()=>activate(c);
+  }
+  cardState(last);cardState(current);last=current;
+}
+function start(){
+  const id=revision;
+  sound.play().catch(e=>{if(id===revision&&e.name!=='AbortError')$('notice').textContent='Lecture bloquée. Ouvrez la page dans votre navigateur et appuyez sur Lecture.'});
+}
+function change(c,play=true){
+  ++revision;sound.pause();current=c;$('notice').textContent='';
+  sound.src=c.src;
+  $('wave').innerHTML=c.bars.map((h,i)=>'<rect x="'+(i*5)+'" width="3" rx="1.5" y="'+((100-h)/2)+'" height="'+h+'"/>').join('');
+  controls();draw();if(play)start();
+}
+function toggle(){if(playing())sound.pause();else start()}
+function activate(c){const same=c===current&&position<0;position=-1;if(same)toggle();else change(c)}
+function step(by){
+  const items=position>=0?sequence:(shown.length?shown:clips);
+  const i=position>=0?position:items.indexOf(current);
+  const j=i<0?(by>0?0:items.length-1):(i+by+items.length)%items.length;
+  if(position>=0)position=j;
+  change(items[j]);
+}
+function fold(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+function list(){
+  const q=fold($('search').value);
+  shown=clips.filter(c=>(!onlySaved||saved.has(c.id))&&(!$('lang').value||$('lang').value===c.lang)
+    &&(!$('engine').value||$('engine').value===c.provider)&&(!$('gender').value||$('gender').value===c.gender)
+    &&fold([c.name,c.id,c.lang,languages[c.lang][0],providers[c.provider],c.license].join(' ')).includes(q));
+  $('favorites').textContent='Favoris · '+saved.size;selected($('favorites'),onlySaved);
+  $('export').disabled=!saved.size;$('count').textContent='· '+shown.length;$('empty').hidden=!!shown.length;
+  const grid=$('grid');grid.replaceChildren();
+  for(const c of shown){
+    const row=document.createElement('article');row.className='voice';row.id='clip-'+c.id;row.dataset.provider=c.provider;
+    row.innerHTML='<button class="profile"><span class="avatar"></span><span><b></b><small></small><small></small></span></button><button class="heart"></button>';
+    row.querySelector('b').textContent=c.name;
+    const meta=row.querySelectorAll('small');
+    meta[0].textContent=languages[c.lang][0]+' · '+names[c.gender];
+    meta[1].textContent=providers[c.provider]+' · '+c.license;
+    row.querySelector('.profile').onclick=()=>activate(c);
+    heart(row.querySelector('.heart'),c);
+    grid.append(row);cardState(c);
+  }
+}
+$('summary').textContent=clips.length+' extraits dans '+langs.length+' langues. Comparez les timbres et exportez vos favoris.';
+const sorted=[...langs].sort((a,b)=>languages[a][0].localeCompare(languages[b][0],'fr'));
+for(const k of sorted)$('lang').add(new Option(languages[k][0]+' · '+clips.filter(c=>c.lang===k).length,k));
+for(const [k,v] of Object.entries(providers))$('engine').add(new Option(v,k));
+for(const id of ['lang','engine','gender','search'])$(id).oninput=list;
+$('favorites').onclick=()=>{onlySaved=!onlySaved;list()};
+$('reset').onclick=()=>{for(const id of ['lang','engine','gender','search'])$(id).value='';onlySaved=false;list()};
+$('export').onclick=()=>{
+  const data=Array.from(saved, id=>{const {name,lang,provider,license,kind}=byId.get(id);return {id,name,lang,provider,license,kind}});
+  const a=document.createElement('a');a.download='Ollobu-favoris.json';
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({favorites:data},null,2)],{type:'application/json'}));
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('progress').oninput=e=>{if(Number.isFinite(sound.duration))sound.currentTime=sound.duration*Number(e.target.value)/1000};
+$('play').onclick=$('dock-play').onclick=toggle;
+$('next').onclick=$('dock-next').onclick=()=>step(1);
+$('prev').onclick=()=>step(-1);
+for(const id of ['next','dock-next','prev'])$(id).innerHTML=icon(id==='prev'?'prev':'next');
+$('tour').onclick=()=>{
+  if(position>=0){position=-1;sound.pause();sound.currentTime=0;controls();draw();return}
+  position=0;change(sequence[0]);
+};
+$('dock-name').onclick=()=>$('hero').scrollIntoView();
+new IntersectionObserver(entries=>{$('dock').hidden=entries[0].isIntersecting}).observe($('hero'));
+sound.ontimeupdate=draw;
+sound.onpause=sound.onplay=controls;
+sound.onended=()=>{
+  if(!sound.ended)return;
+  if(position>=0&&position+1<sequence.length){step(1);return}
+  position=-1;controls();draw();
+};
+sound.onerror=()=>{position=-1;controls();$('notice').textContent='Extrait inaccessible sur ce navigateur.'};
+list();change(current,false);
+</script></body></html>

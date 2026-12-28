@@ -1,0 +1,42 @@
+{
+  "scope": "loopback HTTP, CPU, one stock line per language, no mic, no LLM, synthesis only",
+  "pack": "creations",
+  "expected": 2,
+  "received": 2,
+  "languages": {
+    "fr": 2
+  },
+  "distinctWavs": 2,
+  "records": [
+    {
+      "voice": "ff_seve",
+      "lang": "fr",
+      "kind": "mix",
+      "source": [
+        "chloe",
+        "manon"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2665.8,
+      "wavMs": 3959.2,
+      "sha256": "ef10f42412a9dcf43bae57e7bf018c4c340eeafcab4fdac46b8723ffbf32ec16",
+      "rms": 1577.4,
+      "saturated": 0
+    },
+    {
+      "voice": "fm_silex",
+      "lang": "fr",
+      "kind": "mix",
+      "source": [
+        "louis",
+        "julien"
+      ],
+      "license": "Apache-2.0",
+      "durationMs": 2740.1,
+      "wavMs": 2347.9,
+      "sha256": "542852ddffbdff3b9009a948717b47464d43e793fec1922e0c029ad7aec869e7",
+      "rms": 2777.6,
+      "saturated": 0
+    }
+  ]
+}

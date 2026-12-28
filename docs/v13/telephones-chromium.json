@@ -1,0 +1,48 @@
+{
+  "chromium": "158.0.8127.0",
+  "tls": "localhost test certificate",
+  "models": "fixture STT and dialogue + Flite",
+  "microphone": "synthetic",
+  "measurement": {
+    "clock": "SDK performance.now()",
+    "lastInputRmsAtLeast": 0.008,
+    "firstOutputRmsAtLeast": 0.015,
+    "acousticDelayMeasured": false
+  },
+  "runs": [
+    {
+      "hardwareVerified": false,
+      "emulated": "ios",
+      "voice": "flite-slt",
+      "captureReceipts": 2,
+      "confirmedCalls": 1,
+      "onsetMs": 1021,
+      "distinctVisemes": 0,
+      "restAfterPlayback": 1,
+      "phonemeFrames": 0,
+      "acousticFrames": 0,
+      "drafts": 1,
+      "cookieRevoked": true,
+      "reportExcludedFromHardware": true,
+      "profile": "iPhone 13",
+      "width": 390
+    },
+    {
+      "hardwareVerified": false,
+      "emulated": "android",
+      "voice": "flite-slt",
+      "captureReceipts": 2,
+      "confirmedCalls": 1,
+      "onsetMs": 1079,
+      "distinctVisemes": 0,
+      "restAfterPlayback": 1,
+      "phonemeFrames": 0,
+      "acousticFrames": 0,
+      "drafts": 1,
+      "cookieRevoked": true,
+      "reportExcludedFromHardware": true,
+      "profile": "Pixel 7",
+      "width": 320
+    }
+  ]
+}

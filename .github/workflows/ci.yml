@@ -56,6 +56,10 @@ jobs:
           diff -u docs/consolidation/catalogue.json "$RUNNER_TEMP/catalogue.json"
           python -m scripts.score_v8 docs/v7/conversation.json docs/consolidation/conversation.json > "$RUNNER_TEMP/consolidation.json"
           diff -u docs/consolidation/bilan.json "$RUNNER_TEMP/consolidation.json"
+      - name: Recalculer les latences V11 sans inférence
+        run: |
+          python -m scripts.score_v11 docs/consolidation/conversation.json docs/v11/conversation.json > "$RUNNER_TEMP/v11.json"
+          diff -u docs/v11/bilan.json "$RUNNER_TEMP/v11.json"
       - name: SDK et lecteur
         run: node --test tests/sdk*.mjs
       - name: Configurations Docker Compose
@@ -66,7 +70,7 @@ jobs:
         run: |
           docker build --target studio -t voix-studio:test .
           docker run --rm --network none --read-only --cap-drop=ALL voix-studio:test \
-            python -c 'from engine.server import ROOT; assert all((ROOT / path).is_file() for path in ("demo/index.html", "demo/telephone.mjs", "demo/phone-report.mjs", "sdk/audio-worklet.mjs", "sdk/voice.mjs"))'
+            python -c 'from engine.server import ROOT; assert all((ROOT / path).is_file() for path in ("demo/index.html", "demo/telephone.mjs", "demo/phone-routes.mjs", "demo/phone-report.mjs", "sdk/audio-worklet.mjs", "sdk/voice.mjs"))'
       - name: Appel local avec micro synthétique et rendu Chromium
         run: |
           python -m pip install -c constraints-linux.txt playwright==1.62.0
@@ -76,3 +80,7 @@ jobs:
         run: python -m tests.browser_telephones
       - name: Session du SDK privé dans Chromium
         run: python -m tests.browser_private_sdk
+      - name: Sorties audio déclarées et révocation
+        run: python -m tests.browser_routes
+      - name: Deux entreprises et quotas dans Chromium
+        run: python -m tests.browser_metering

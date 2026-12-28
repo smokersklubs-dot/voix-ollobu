@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from aiohttp import web
 
 from .controls import normalize
+from .metering import Meter, Plan
 from .service_intents import STATUS, consultation
 
 FOLLOW = {
@@ -58,7 +59,15 @@ class Workspace:
 
     def __init__(self, members, *, short_reads=False, clock=time.time, lookup=None):
         self.lookup = lookup
-        self.members = {a: Member(**m) for a, m in members.items()}
+        self.members = {}
+        self.plans = {}
+        for account, config in members.items():
+            fields = dict(config)
+            plan = Plan.parse(fields.pop("plan")) if "plan" in fields else None
+            member = Member(**fields)
+            self.members[account] = member
+            if self.plans.setdefault(member.tenant, plan) != plan:
+                raise ValueError("Forfait incohérent pour cette entreprise")
         if not self.members or not all(NAME.fullmatch(a) for a in self.members):
             raise ValueError("Comptes invalides")
         limits = {}
@@ -84,6 +93,7 @@ class Workspace:
           id TEXT PRIMARY KEY, ref TEXT, state TEXT, expires INTEGER,
           UNIQUE(tenant,account,bot,ref));
         """)
+        self.meter = Meter(db, self.plans, self.clock)
         with db:
             for a in self.members:
                 self.claim(a)
@@ -104,6 +114,7 @@ class Workspace:
     def purge(self):
         now = int(self.clock())
         with self.db:
+            self.meter.purge(now)
             self.db.execute("DELETE FROM desk.usage WHERE day < ?", (now // 86400,))
             self.db.execute("DELETE FROM desk.missions WHERE expires<=?", (now,))
             self.db.execute(

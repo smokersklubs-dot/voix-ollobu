@@ -111,6 +111,40 @@
           <p class="note">Du dernier son du micro à la première trame vocale rendue, silence compris. Les tours coupés ou sans mesure complète sont exclus. Le P90 indique le délai dans lequel démarrent au moins 90 % des réponses mesurées.</p>
           <p class="note">Ces mesures logicielles ne prouvent ni le son au haut-parleur, ni la justesse de la réponse, ni la précision des lèvres. Les formes de bouche peuvent être estimées.</p>
         </details>
+        <details id="routePanel">
+          <summary>Comparer haut-parleur et Bluetooth</summary>
+          <p class="note">Facultatif. Garde la même voix française, Amélie ou Théo à vitesse normale. Sur chaque sortie, pose dix questions libres et note chaque réponse après lecture.</p>
+          <label for="routeDevice">Appareil utilisé</label>
+          <select id="routeDevice">
+            <option value="unknown">Non déclaré</option>
+            <option value="iphone">iPhone physique</option>
+            <option value="samsung">Samsung physique</option>
+            <option value="simulator">Simulation</option>
+          </select>
+          <label for="routePath">Sortie choisie sur le téléphone</label>
+          <select id="routePath">
+            <option value="">Sans comparaison</option>
+            <option value="speaker">Haut-parleur</option>
+            <option value="bluetooth">Bluetooth</option>
+          </select>
+          <p class="note">Ce choix ne change pas la sortie. Raccroche avant de la changer dans le système et ici.</p>
+          <p id="routeGuide" role="status"></p>
+          <div class="routeActions">
+            <button type="button" id="routeUseful" disabled>Utile</button>
+            <button type="button" id="routeWrong" disabled>Peu utile</button>
+          </div>
+          <label for="routeHeard">Son réellement entendu sur la sortie indiquée</label>
+          <select id="routeHeard">
+            <option value="unverified">Non vérifié</option>
+            <option value="pass">Oui, sur cette sortie</option>
+            <option value="fail">Non ou problème de son</option>
+          </select>
+          <p id="route-speaker" class="note"></p>
+          <p id="route-bluetooth" class="note"></p>
+          <button type="button" id="routeSave" disabled>Exporter les deux sorties</button>
+          <p id="routeStatus" class="note" role="status"></p>
+          <p class="note">Mesure du navigateur, hors délai du haut-parleur et du Bluetooth. Ce fichier séparé contient des compteurs et tes choix, sans son ni texte dicté. Aucun envoi automatique.</p>
+        </details>
         <div class="row">
           <button type="button" id="copyPhoneReport" disabled>Copier le bilan</button>
           <a href="#deviceReport">Observations et JSON</a>

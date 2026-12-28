@@ -34,6 +34,14 @@ def main():
     }
     env.update(
         MODEL_WARMUP="1",
+        VOICE_CREATIONS=os.getenv("VOICE_CREATIONS", "0"),
+        VOICE_QWEN_MMAP=os.getenv("VOICE_QWEN_MMAP", "1"),
+        VOICE_V11_ENDPOINT=os.getenv("VOICE_V11_ENDPOINT", "0"),
+        VOICE_WARM_PREFIXES=os.getenv("VOICE_WARM_PREFIXES", "stock"),
+        VOICE_WORLD=os.getenv("VOICE_WORLD", ""),
+        VOICE_WORLD_DIR=os.getenv("VOICE_WORLD_DIR", ""),
+        VOICE_WORLD_KITTEN=os.getenv("VOICE_WORLD_KITTEN", "0"),
+        VOICE_SUPERTONIC=os.getenv("VOICE_SUPERTONIC", "0"),
         VOICE_KITTEN_FR=pack,
         VOICE_KITTEN_LEVELS=os.getenv("VOICE_KITTEN_LEVELS", "1"),
         WHISPER_FR_SMALL=os.getenv("WHISPER_FR_SMALL", "1"),

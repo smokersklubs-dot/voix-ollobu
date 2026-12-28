@@ -1,0 +1,35 @@
+{
+  "chromium": "158.0.8127.0",
+  "hardwareVerified": false,
+  "previewLanguages": 32,
+  "previews": [
+    {
+      "lang": "ar",
+      "voice": "sf_st_ar_f1",
+      "rendered": 18,
+      "played": 18,
+      "predictedMarks": 0
+    },
+    {
+      "lang": "de",
+      "voice": "kf_kit_de_lena",
+      "rendered": 23,
+      "played": 23,
+      "predictedMarks": 54
+    },
+    {
+      "lang": "fr",
+      "voice": "ff_seve",
+      "rendered": 16,
+      "played": 16,
+      "predictedMarks": 43
+    },
+    {
+      "lang": "fr",
+      "voice": "fm_silex",
+      "rendered": 17,
+      "played": 17,
+      "predictedMarks": 42
+    }
+  ]
+}

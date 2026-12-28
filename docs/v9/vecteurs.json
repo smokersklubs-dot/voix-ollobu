@@ -1,0 +1,1053 @@
+{
+  "scope": "Native model rows only, SHA-256 of C-order little-endian float32. Not a speaker identification.",
+  "native": 147,
+  "languages": {
+    "da": 3,
+    "de": 13,
+    "en": 28,
+    "es": 16,
+    "fi": 5,
+    "fr": 16,
+    "hi": 4,
+    "it": 15,
+    "nl": 5,
+    "pt": 16,
+    "ru": 13,
+    "sv": 3,
+    "tr": 2,
+    "zh": 8
+  },
+  "uniqueTensorHashes": 147,
+  "sourceLabels": 111,
+  "items": [
+    {
+      "id": "af_alloy",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "af_alloy",
+      "tensorSha256": "c4a6b876047fd7fb472edf4ebd63cfac7c3b958a7cae7c106e8f038ca6308c45"
+    },
+    {
+      "id": "af_aoede",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "af_aoede",
+      "tensorSha256": "4a004c33430762e2461eedb2013fad808ef4ab3121f5300f554476caf58d8361"
+    },
+    {
+      "id": "af_bella",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "af_bella",
+      "tensorSha256": "f69d836209b78eb8c66e75e3cda491e26ea838a3674257e9d4e5703cbaf55c8b"
+    },
+    {
+      "id": "af_heart",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "af_heart",
+      "tensorSha256": "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b"
+    },
+    {
+      "id": "af_jessica",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "af_jessica",
+      "tensorSha256": "a240a5e3c15b43563d6e923bdca8ef5613a23471d9b77653694012435df23bd8"
+    },
+    {
+      "id": "af_kore",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "af_kore",
+      "tensorSha256": "9be5221b6a941c04b561959b8ff0b06e809444dcc4ab7e75a7b23606f691819e"
+    },
+    {
+      "id": "af_nicole",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "af_nicole",
+      "tensorSha256": "cd2191ab31b914ed7b318416b0e4440fdf392ddad9106a060819aa600a64f59a"
+    },
+    {
+      "id": "af_nova",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "af_nova",
+      "tensorSha256": "18778272caa0d0eebaea251c35fd635f038434f9eee5e691d02a174bd328414f"
+    },
+    {
+      "id": "af_river",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "af_river",
+      "tensorSha256": "00a2bcf82b1d86e8f19902ede58c65ccf6c0e43b44b7d74fad54e5d8933c9c30"
+    },
+    {
+      "id": "af_sarah",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "af_sarah",
+      "tensorSha256": "4409fbc125afabacc615d94db5398d847006a737b0247d6892b7a9a0007a2f0a"
+    },
+    {
+      "id": "af_sky",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "af_sky",
+      "tensorSha256": "4435255c9744f3f31659e0d714ab7689bf65d9e77ec1cce060f083912614f0b9"
+    },
+    {
+      "id": "am_adam",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "am_adam",
+      "tensorSha256": "162b035ed91cfc48b6046982184c645f72edcdd1b82843347f605d7bf7b15716"
+    },
+    {
+      "id": "am_echo",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "am_echo",
+      "tensorSha256": "3968b92c3c4cd1c4416dbded36c13eaa388a90d5788d02a13e4d781f5f8cf3c3"
+    },
+    {
+      "id": "am_eric",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "am_eric",
+      "tensorSha256": "e8b5be17edd1e3636901ce7598baafe2dc8dd8ff707a0c23bf9e461add7e2832"
+    },
+    {
+      "id": "am_fenrir",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "am_fenrir",
+      "tensorSha256": "c27989f741f7ee34d273a39d8a595cc0837d35f5ced9a29b7cc162614616df43"
+    },
+    {
+      "id": "am_liam",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "am_liam",
+      "tensorSha256": "52403be32fd047c6a44517cb0bcd6b134f2a18baa73e70ef41651e0eab921ade"
+    },
+    {
+      "id": "am_michael",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "am_michael",
+      "tensorSha256": "1d1f21dd8da39c30705cd4c75d039d265e9bc4a2a93ed09bc9e1b1225eb95ba1"
+    },
+    {
+      "id": "am_onyx",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "am_onyx",
+      "tensorSha256": "da5d135b424164916d75a68ffb4c2abce3d7d5ccc82dd1ee6cf447ce286145e6"
+    },
+    {
+      "id": "am_puck",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "am_puck",
+      "tensorSha256": "fcf73c989033e9233e0b98713eca600c8c74dcc1614b37009d5450ff4a2274a0"
+    },
+    {
+      "id": "am_santa",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "am_santa",
+      "tensorSha256": "61150cf726ab6c5ed7a99f90a304f91f5a72c00c592e89ec94e5df11c319227a"
+    },
+    {
+      "id": "bf_alice",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "bf_alice",
+      "tensorSha256": "08afa6ba24da61ea5e8efa139e5aadc938d83f0a6da5a900adaf763ac1da5573"
+    },
+    {
+      "id": "bf_emma",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "bf_emma",
+      "tensorSha256": "669fe0647f9dd04fcab92f1439a40eeb4c8b4ab1f82e4996fe3d918ce4a63b73"
+    },
+    {
+      "id": "bf_isabella",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "bf_isabella",
+      "tensorSha256": "3754352c4aaa46d17f27654ab7518d65b62ad6163a0f55a5f4330c2da2c4e94f"
+    },
+    {
+      "id": "bf_lily",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "bf_lily",
+      "tensorSha256": "5e0ee32ebe64a467124976b14e69590746f1c4ce41a12b587a50c862edfea335"
+    },
+    {
+      "id": "bm_daniel",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "bm_daniel",
+      "tensorSha256": "6b3194bbceffb746733cbc22c8f593dd44e401a71d53895a2dca891bc595a1e8"
+    },
+    {
+      "id": "bm_fable",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "bm_fable",
+      "tensorSha256": "f889083196807b4adb15e9204252165f503b8d33d3982e681c52443c49d798f1"
+    },
+    {
+      "id": "bm_george",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "bm_george",
+      "tensorSha256": "c4b235a4c1f2cd3b939fed08b899ce9385638b763f7b73a59616c4fc9bd6c9bc"
+    },
+    {
+      "id": "bm_lewis",
+      "pack": "kokoro",
+      "lang": "en",
+      "source": "bm_lewis",
+      "tensorSha256": "b8f671cef828c30e66fdf0b0756a76bba58f6bb3398cbbf27058642acbcedb97"
+    },
+    {
+      "id": "ef_dora",
+      "pack": "kokoro",
+      "lang": "es",
+      "source": "ef_dora",
+      "tensorSha256": "f66ec66bd295acb18372e37008533a9a3228483ccd294e7538d5d9294ac9a532"
+    },
+    {
+      "id": "ef_kit_es_carmen",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "carmen",
+      "tensorSha256": "93a585fa7ce4c84c24c52df8323f55137f97ec6a9411532fe651fe7402472572"
+    },
+    {
+      "id": "ef_kit_es_diana",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "diana",
+      "tensorSha256": "549f61a6b2bd4c795c6a33982bc0556bcd58c591d089268994460aec677c4c00"
+    },
+    {
+      "id": "ef_kit_es_edith",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "edith",
+      "tensorSha256": "de2e6f0efdb50532b5c283d6f4edadad2f2775333082274dcf96cc7804582e3b"
+    },
+    {
+      "id": "ef_kit_es_eleanor",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "eleanor",
+      "tensorSha256": "b54089c54fd7dce08ccaae0e9166105b17c38af24d489080efe4a7cf5ba429f0"
+    },
+    {
+      "id": "ef_kit_es_grace",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "grace",
+      "tensorSha256": "d6d25460d3bb8993c3ec33d8dcf368386d77a3cd37704356922c6f203abddd04"
+    },
+    {
+      "id": "ef_kit_es_iris",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "iris",
+      "tensorSha256": "d7d6222ef086fc5762c9a380f19465fcf87500405683fae0bacc12e9e7d6ee5e"
+    },
+    {
+      "id": "ef_kit_es_lucia",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "lucia",
+      "tensorSha256": "ea89c58c093697ea5e3908b3e88eff220070de98351fccd8c55c617357ed573f"
+    },
+    {
+      "id": "ef_kit_es_martha",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "martha",
+      "tensorSha256": "aec9885f833ca92f94649b0155f264a6fba81ca1bce28eb8739df730f4e9ec77"
+    },
+    {
+      "id": "ef_kit_es_serena",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "serena",
+      "tensorSha256": "16ffeea1a230056f9c73e9ed4adb9d6f431124979732cfc42083fe09d8264daf"
+    },
+    {
+      "id": "em_alex",
+      "pack": "kokoro",
+      "lang": "es",
+      "source": "em_alex",
+      "tensorSha256": "27809e9eafdcbcfff90a3016c697568676531de2a2c39cee29c96c7bd6b83e95"
+    },
+    {
+      "id": "em_kit_es_diego",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "diego",
+      "tensorSha256": "e232995d4d077d1e12991560227c6bd60854e17a332f19c9664e91a9d30a80de"
+    },
+    {
+      "id": "em_kit_es_javier",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "javier",
+      "tensorSha256": "315a6abb9b9e0152f58abd8c9652a32244775a0cc3171305e122e2d9ddc71bfb"
+    },
+    {
+      "id": "em_kit_es_otis",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "otis",
+      "tensorSha256": "74a8ce104e7cd0b293c30779f22453ec169fef0bc8f0cd6bdb2211bc6b816b1e"
+    },
+    {
+      "id": "em_kit_es_vincent",
+      "pack": "kitten-tts-2-mini",
+      "lang": "es",
+      "source": "vincent",
+      "tensorSha256": "dc14275854bd31694f88ad0f2ae5236119fb6afac16c1790ccff4dc35188084c"
+    },
+    {
+      "id": "em_santa",
+      "pack": "kokoro",
+      "lang": "es",
+      "source": "em_santa",
+      "tensorSha256": "ad43b774e1ca24d05c6161297d8aeb770ac3d29bb95daf516727af5f7d543683"
+    },
+    {
+      "id": "ff_amelie",
+      "pack": "kitten-tts-2-pico",
+      "lang": "fr",
+      "source": "amelie",
+      "tensorSha256": "de1d4c19ed92a19c8b20e78a9df21a73e775e94999956ecb0b8ee6edb9c0a75d"
+    },
+    {
+      "id": "ff_camille",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fr",
+      "source": "camille",
+      "tensorSha256": "9cd2bec60fe55bbb66ecc2c90ed70dd27dd39e7907ebf2c85e3eb5c8105fe20b"
+    },
+    {
+      "id": "ff_chloe",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fr",
+      "source": "chloe",
+      "tensorSha256": "2af49da74351e3618777e0c25428417f4c5958e795a55a481cb1ed3e37e4aee0"
+    },
+    {
+      "id": "ff_juliette",
+      "pack": "kitten-tts-2-nano",
+      "lang": "fr",
+      "source": "juliette",
+      "tensorSha256": "7299f0ed12e25543918aca5d1e89ddcb0bfa9ec09098e2014248ef0752462172"
+    },
+    {
+      "id": "ff_lea",
+      "pack": "kitten-tts-2-pico",
+      "lang": "fr",
+      "source": "lea",
+      "tensorSha256": "ecc39906ff63f727ed9690d0c89aa9b0b4265a1229a428a941274719dd4221e3"
+    },
+    {
+      "id": "ff_manon",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fr",
+      "source": "manon",
+      "tensorSha256": "d67ff38884e96fdb11c529c8be39e0595ef41bffea6bd104895e59878be2344f"
+    },
+    {
+      "id": "ff_siwis",
+      "pack": "kokoro",
+      "lang": "fr",
+      "source": "ff_siwis",
+      "tensorSha256": "a35f5675ad08948e326ae75fd0ea16ba5d0042e4f76b5f3d1df77d0a48c54861"
+    },
+    {
+      "id": "fm_antoine",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fr",
+      "source": "antoine",
+      "tensorSha256": "cf5dab6c6a3326c131c27b47f2d40a9a8bc0873046d7e3ae829768dc027748f5"
+    },
+    {
+      "id": "fm_baptiste",
+      "pack": "kitten-tts-2-pico",
+      "lang": "fr",
+      "source": "baptiste",
+      "tensorSha256": "17fbdf5880c0ea7845552af69f356e9e7591403b7565528699d796de48fab7cb"
+    },
+    {
+      "id": "fm_etienne",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fr",
+      "source": "etienne",
+      "tensorSha256": "403763d25faa56012643ea5e95ff2886f947359118228a59657cf6b670962ace"
+    },
+    {
+      "id": "fm_gabriel",
+      "pack": "kitten-tts-2-nano",
+      "lang": "fr",
+      "source": "gabriel",
+      "tensorSha256": "37ecd4d850845e1f0eded7d8448b952e2934df982f4f1d7fedc207156972bfad"
+    },
+    {
+      "id": "fm_julien",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fr",
+      "source": "julien",
+      "tensorSha256": "761b0a043ac550d4b367bd66b3dc4109f49e2e3dad8ec1e65a69bb20c5431b79"
+    },
+    {
+      "id": "fm_louis",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fr",
+      "source": "louis",
+      "tensorSha256": "67190d4affadc79faae3afa573f3e734c87840504d1738a81e3e85e1cdbfa499"
+    },
+    {
+      "id": "fm_mathis",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fr",
+      "source": "mathis",
+      "tensorSha256": "72d38c960fc0d86a0e540266eaa782151a2b8c557bbcf123d70df38bcd395e56"
+    },
+    {
+      "id": "fm_nicolas",
+      "pack": "kitten-tts-2-nano",
+      "lang": "fr",
+      "source": "nicolas",
+      "tensorSha256": "9023dbbb61d3363a93e78d890f9d0cd2dded103f96ae106fbc49eb5cc7ef0788"
+    },
+    {
+      "id": "fm_theo",
+      "pack": "kitten-tts-2-pico",
+      "lang": "fr",
+      "source": "theo",
+      "tensorSha256": "c8882389aa72b5e4d0560f2efbae7c46df7425872b4d431732f0fda833f7bb46"
+    },
+    {
+      "id": "hf_alpha",
+      "pack": "kokoro",
+      "lang": "hi",
+      "source": "hf_alpha",
+      "tensorSha256": "040be6a4425411cc01fda5fd06693c76bfa78572632852bc8cda9c99232ffb56"
+    },
+    {
+      "id": "hf_beta",
+      "pack": "kokoro",
+      "lang": "hi",
+      "source": "hf_beta",
+      "tensorSha256": "cd83ae0bb9b2e4e4fb92b4973bd8d1822ca0036d3c498bf4fc89aa8e33917cc7"
+    },
+    {
+      "id": "hm_omega",
+      "pack": "kokoro",
+      "lang": "hi",
+      "source": "hm_omega",
+      "tensorSha256": "b02d9222d9ed00ce26b302173a862c2c93f96cc40b5c422b8d14910b9ff34137"
+    },
+    {
+      "id": "hm_psi",
+      "pack": "kokoro",
+      "lang": "hi",
+      "source": "hm_psi",
+      "tensorSha256": "644daf88ba8aeb7bd08950bbdcd4453bb280864e49dc4df93fabc6be32e03f37"
+    },
+    {
+      "id": "if_kit_it_chiara",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "chiara",
+      "tensorSha256": "c7fd05d524fa9f3db20c9c2a065efc278fe3bd7b0651c94770a2619b67e0ef81"
+    },
+    {
+      "id": "if_kit_it_diana",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "diana",
+      "tensorSha256": "b7976f1dc90bf2faa394f6944a587810fa7a55397352cfcc4f6d95d77ecffac5"
+    },
+    {
+      "id": "if_kit_it_edith",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "edith",
+      "tensorSha256": "7e74a478229bfca642fbc54a98af6896e4f8886ee40fec168941dac27eb09343"
+    },
+    {
+      "id": "if_kit_it_eleanor",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "eleanor",
+      "tensorSha256": "d79283db05840e39e158aa038676f3519f5ea6b33d8875fd46c037a97d98c42c"
+    },
+    {
+      "id": "if_kit_it_giulia",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "giulia",
+      "tensorSha256": "bb04ee1e684443ae2c0060414283b13111037e99797f8ef49d8e8dc089496bdb"
+    },
+    {
+      "id": "if_kit_it_grace",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "grace",
+      "tensorSha256": "5e9e02d2b04b1b896da9ab70f9ea18f663428e54bfbe3a1109600abaa2938582"
+    },
+    {
+      "id": "if_kit_it_iris",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "iris",
+      "tensorSha256": "2adddd9b1b7af31facc69e6315425890f9f769a40d7b68329a4953173eff7fbc"
+    },
+    {
+      "id": "if_kit_it_martha",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "martha",
+      "tensorSha256": "ece97aa1b5d9e8f33aa9ee17f8513b64d0c884d413e1d14addff04a9e79abb88"
+    },
+    {
+      "id": "if_kit_it_serena",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "serena",
+      "tensorSha256": "86213c60e1214e5e9c57fd3be27c6e4401c6411bfad02dea3430db2dcfd8cfe0"
+    },
+    {
+      "id": "if_sara",
+      "pack": "kokoro",
+      "lang": "it",
+      "source": "if_sara",
+      "tensorSha256": "409b69248798fcdc2542330c76953d230710f19b057e59cb82fdc3c4cf71265c"
+    },
+    {
+      "id": "im_kit_it_luca",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "luca",
+      "tensorSha256": "a093033588e4f09b6cd13e6f6522fc00b01345f17e27c245c9ccfed2bbff5c0b"
+    },
+    {
+      "id": "im_kit_it_marco",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "marco",
+      "tensorSha256": "afd31c319b0bf2ff13482ad1c31f23a15d0014eafe0a688520c1d1e7f5311d43"
+    },
+    {
+      "id": "im_kit_it_otis",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "otis",
+      "tensorSha256": "9344492d5661436212ff7a5ce14c1820cff6a6e6178e75658f6ef8867f70d4f1"
+    },
+    {
+      "id": "im_kit_it_vincent",
+      "pack": "kitten-tts-2-mini",
+      "lang": "it",
+      "source": "vincent",
+      "tensorSha256": "f7aac2aadf5ed7d4b060b87a24006e1d5742502a2370ccd96bd02abdcd9f56e7"
+    },
+    {
+      "id": "im_nicola",
+      "pack": "kokoro",
+      "lang": "it",
+      "source": "im_nicola",
+      "tensorSha256": "bc578e510d52a96d6940d46f12e96d7b3df00905dbea075113226d100e6e1ab0"
+    },
+    {
+      "id": "kf_kit_da_freja",
+      "pack": "kitten-tts-2-mini",
+      "lang": "da",
+      "source": "freja",
+      "tensorSha256": "6af0ef28e3c2597938bff970e2e5e7d2dfbbdb02f2d9f6ee56a8ca05183b2132"
+    },
+    {
+      "id": "kf_kit_de_diana",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "diana",
+      "tensorSha256": "d76e778f718379820085fa65274bc42c4eddeca94392e1cf039c6b5915e9c86a"
+    },
+    {
+      "id": "kf_kit_de_edith",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "edith",
+      "tensorSha256": "89719750b05588be15168572783348a2ac60bbb9c151c0939c5ea2047e3c3e16"
+    },
+    {
+      "id": "kf_kit_de_eleanor",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "eleanor",
+      "tensorSha256": "a91555fd91a44756d3ee1b2e5fe8dc4fd41c47718656f46112e66d591d23afae"
+    },
+    {
+      "id": "kf_kit_de_grace",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "grace",
+      "tensorSha256": "073d29999882b16b68cfb76b7815fc37d0fbd39cfeb0533a041b3cc47e1c33ef"
+    },
+    {
+      "id": "kf_kit_de_greta",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "greta",
+      "tensorSha256": "c0a143b95228713413330ca892e42d7d799a6fef9a697b5084ef4e4a2a3dad96"
+    },
+    {
+      "id": "kf_kit_de_iris",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "iris",
+      "tensorSha256": "12a431eae0a68554ca68961640ced6f79bb7a8a4aaa59b2447d1fdfd2286ddd1"
+    },
+    {
+      "id": "kf_kit_de_lena",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "lena",
+      "tensorSha256": "26be2e532caa7165fa07955d507401b144cb5579dc85d2a871d8e57318c88390"
+    },
+    {
+      "id": "kf_kit_de_martha",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "martha",
+      "tensorSha256": "1b94eed6c472f960ae6f083ad1cae374811066c5cd0cfcb5987629dbcd8d0179"
+    },
+    {
+      "id": "kf_kit_de_serena",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "serena",
+      "tensorSha256": "1c40fa138807ddeae89a62b1601001ba6eaee12e58c6157d26620f12f40c2a63"
+    },
+    {
+      "id": "kf_kit_fi_aino",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fi",
+      "source": "aino",
+      "tensorSha256": "6c0f34340fefa7a96e115aaa09c075a30fe3615a8f53421ba27e5aa18f5a2402"
+    },
+    {
+      "id": "kf_kit_fi_helmi",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fi",
+      "source": "helmi",
+      "tensorSha256": "a7c616a98aac4131697afc92c125a3dddf6b7ceb15af91685db19e8d2fdf2007"
+    },
+    {
+      "id": "kf_kit_nl_fenna",
+      "pack": "kitten-tts-2-mini",
+      "lang": "nl",
+      "source": "fenna",
+      "tensorSha256": "6d42d2727dd0965e8f5eeb0b52abd0de590d1ac5e023230f2afbe9d9ec5ff8ea"
+    },
+    {
+      "id": "kf_kit_nl_sanne",
+      "pack": "kitten-tts-2-mini",
+      "lang": "nl",
+      "source": "sanne",
+      "tensorSha256": "24044d7d76cdc9420f0c3d7bf0131a4de8ae57276c4307d6f0a70c1f0857e8b9"
+    },
+    {
+      "id": "kf_kit_ru_anastasia",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "anastasia",
+      "tensorSha256": "dc4dab9141c453b97f43e41704b07424b317ef9fa2223196bbcf6c8cfde810dd"
+    },
+    {
+      "id": "kf_kit_ru_diana",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "diana",
+      "tensorSha256": "f8827260b539973f95e5590f070e555505f6e5f8005190d8da8e98ba938f8220"
+    },
+    {
+      "id": "kf_kit_ru_edith",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "edith",
+      "tensorSha256": "1e09d208055bbae36bbf6efaa7b084959eb8e0d55fec7516a2bc722592494066"
+    },
+    {
+      "id": "kf_kit_ru_eleanor",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "eleanor",
+      "tensorSha256": "f615cdb1d1ffc9043eaa7bedfb73ad0d1adc7c3b7c874a3454a7f50c08e6ae37"
+    },
+    {
+      "id": "kf_kit_ru_grace",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "grace",
+      "tensorSha256": "98724b05a1031695177eff14f3982b7925dd5bcfa5d595028306b063a2affca3"
+    },
+    {
+      "id": "kf_kit_ru_iris",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "iris",
+      "tensorSha256": "bc587576ee51c8db98a5ad7f56d10f18994034d1f96e3c97776a37fbb9ef81aa"
+    },
+    {
+      "id": "kf_kit_ru_martha",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "martha",
+      "tensorSha256": "e6e3d14307c505e2f1d898d3c1105b97bf420783bece4eb3984f5e9da8559ea9"
+    },
+    {
+      "id": "kf_kit_ru_natasha",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "natasha",
+      "tensorSha256": "f60a2d8e14f9f4bbce994624d7377c4b4875eee7aee0db53de7ecec5fd8d2169"
+    },
+    {
+      "id": "kf_kit_ru_serena",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "serena",
+      "tensorSha256": "0ef5c6a203206b127d2ace6ca418343d844ac367912a659b56072b0679d4b4b8"
+    },
+    {
+      "id": "kf_kit_sv_astrid",
+      "pack": "kitten-tts-2-mini",
+      "lang": "sv",
+      "source": "astrid",
+      "tensorSha256": "5f637100157b140e6be2c2c31cfd8e5003ffc002850aa81776615b19ecd31def"
+    },
+    {
+      "id": "kf_kit_sv_elsa",
+      "pack": "kitten-tts-2-mini",
+      "lang": "sv",
+      "source": "elsa",
+      "tensorSha256": "7e63c27a709bff060aa22f5356283c24e8ed953f0c56fd96f09c536da5f09867"
+    },
+    {
+      "id": "kf_kit_tr_elif",
+      "pack": "kitten-tts-2-mini",
+      "lang": "tr",
+      "source": "elif",
+      "tensorSha256": "6c950499897e2441a5f281038e5f55f64632d90a87cb14ae89b8f7bf5f445257"
+    },
+    {
+      "id": "kf_kit_tr_zeynep",
+      "pack": "kitten-tts-2-mini",
+      "lang": "tr",
+      "source": "zeynep",
+      "tensorSha256": "be8c39b866c1be4d5645f8d5769446ee8b370733e3aef10941caf46a763d8b27"
+    },
+    {
+      "id": "km_kit_da_mads",
+      "pack": "kitten-tts-2-mini",
+      "lang": "da",
+      "source": "mads",
+      "tensorSha256": "c29f6087083fae0ae2048c312f23cc300a817fbfacc7a5030760e0f24f268985"
+    },
+    {
+      "id": "km_kit_da_rasmus",
+      "pack": "kitten-tts-2-mini",
+      "lang": "da",
+      "source": "rasmus",
+      "tensorSha256": "6583b7d3515ce948bebd05d606b7c276d58c1564b5cc6f0971b2e55252014883"
+    },
+    {
+      "id": "km_kit_de_felix",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "felix",
+      "tensorSha256": "6c15baf62f3a72304c3f1d96ee1565138b2113b177de6e5c3d978a79fc902288"
+    },
+    {
+      "id": "km_kit_de_jonas",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "jonas",
+      "tensorSha256": "9ef122e99bf0af92415bda30eef6bfd64d8e9b61a82588a5baef3681b63fa96d"
+    },
+    {
+      "id": "km_kit_de_otis",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "otis",
+      "tensorSha256": "427d44a4bc735cfc680cacb29f82ab5af81f3c7760709883baa4fed270ea3d58"
+    },
+    {
+      "id": "km_kit_de_vincent",
+      "pack": "kitten-tts-2-mini",
+      "lang": "de",
+      "source": "vincent",
+      "tensorSha256": "1cec3cffeb4182f91c0000208ed4219d58600ac32ce936c68c2818f118b0d6c7"
+    },
+    {
+      "id": "km_kit_fi_eero",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fi",
+      "source": "eero",
+      "tensorSha256": "261e656390de5ce4e3d4bf83b5446ca040721a57406df912c63ef7db710ecf33"
+    },
+    {
+      "id": "km_kit_fi_juho",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fi",
+      "source": "juho",
+      "tensorSha256": "28219ce7344bc63586988f06a3b9f1eb1b5a1a5db8e95f9374d910d825d30b63"
+    },
+    {
+      "id": "km_kit_fi_ville",
+      "pack": "kitten-tts-2-mini",
+      "lang": "fi",
+      "source": "ville",
+      "tensorSha256": "04dfa0cae395da4878761b78c6f14b02436ef8b1e48e713bd8eb21703012f362"
+    },
+    {
+      "id": "km_kit_nl_bram",
+      "pack": "kitten-tts-2-mini",
+      "lang": "nl",
+      "source": "bram",
+      "tensorSha256": "92e84a4e2fafcafaebb5e1812117f3b704e93d36d9fe8738780d438516981742"
+    },
+    {
+      "id": "km_kit_nl_daan",
+      "pack": "kitten-tts-2-mini",
+      "lang": "nl",
+      "source": "daan",
+      "tensorSha256": "fb6b23c74d1b19c857fb46ec9ffb909c493e60b53019448962c4673ae434b646"
+    },
+    {
+      "id": "km_kit_nl_joris",
+      "pack": "kitten-tts-2-mini",
+      "lang": "nl",
+      "source": "joris",
+      "tensorSha256": "ccde39d5f92eccff3c7796415d175feae5f31973325aa2b0e353a8c74f76e08e"
+    },
+    {
+      "id": "km_kit_ru_dmitri",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "dmitri",
+      "tensorSha256": "3c8cded9736114cc1620bf5f6fdbca8849c5a9bacd81402719fabd3a0d5f813a"
+    },
+    {
+      "id": "km_kit_ru_ivan",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "ivan",
+      "tensorSha256": "91c0c6c4cb610c7afdd703c96a2d8834e0316ffee65347ac69484d8f13487bea"
+    },
+    {
+      "id": "km_kit_ru_otis",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "otis",
+      "tensorSha256": "ba2d569eb78c0bde2bc62235a583ea64df86f84970306c6947e205e2f84d803f"
+    },
+    {
+      "id": "km_kit_ru_vincent",
+      "pack": "kitten-tts-2-mini",
+      "lang": "ru",
+      "source": "vincent",
+      "tensorSha256": "1ce316f9f064c906700fd0a9e42d660546e9eb8330719a629e6333a680e41092"
+    },
+    {
+      "id": "km_kit_sv_oskar",
+      "pack": "kitten-tts-2-mini",
+      "lang": "sv",
+      "source": "oskar",
+      "tensorSha256": "19731c0ce8af4e63f46b57982f5ba457534252de7d6e162fa8ac330fb0843451"
+    },
+    {
+      "id": "pf_dora",
+      "pack": "kokoro",
+      "lang": "pt",
+      "source": "pf_dora",
+      "tensorSha256": "3da7b5b2d91847ebf5646f57631af6ececae3c29a89cd300f06edf9aa6cfe9ee"
+    },
+    {
+      "id": "pf_kit_pt_beatriz",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "beatriz",
+      "tensorSha256": "6ca397b9fa5b92ed92c275be356cd1591e989dd0b980ddcc4450d958f7234bd2"
+    },
+    {
+      "id": "pf_kit_pt_camila",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "camila",
+      "tensorSha256": "580e7289bcbebe2689029dcd63f7be660bdac040d7d13da0134ebed5e200728e"
+    },
+    {
+      "id": "pf_kit_pt_diana",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "diana",
+      "tensorSha256": "465926abe2321324dd884948aa5142fd32be8b8341add75dfbc84630ada74200"
+    },
+    {
+      "id": "pf_kit_pt_edith",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "edith",
+      "tensorSha256": "ea623b75638ee3a25e81a4c9f4ff2a9b76a6c1755d597e793eba282bd090bb5c"
+    },
+    {
+      "id": "pf_kit_pt_eleanor",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "eleanor",
+      "tensorSha256": "6298fd3d1c9cf2fe93a55ffa17935c8522925f5accc4b02ad432b1895ea56d2a"
+    },
+    {
+      "id": "pf_kit_pt_grace",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "grace",
+      "tensorSha256": "94b8cea1ef709d9301b8fe505adfbb34d0c41bfc4e906fab714e40e3cda8268b"
+    },
+    {
+      "id": "pf_kit_pt_iris",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "iris",
+      "tensorSha256": "8a78fbcaa9600498c8dd44e179d01a10f3349bc78973d68551e4d7e928ec643c"
+    },
+    {
+      "id": "pf_kit_pt_martha",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "martha",
+      "tensorSha256": "ea522864d68589ddd025320866bda4f3d8d7bf5410d1668b6789370d3d21e19f"
+    },
+    {
+      "id": "pf_kit_pt_serena",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "serena",
+      "tensorSha256": "d20b370d6154d68b45b6803a6ec33c51aee6c02cfe7b987594868d863c08acbb"
+    },
+    {
+      "id": "pm_alex",
+      "pack": "kokoro",
+      "lang": "pt",
+      "source": "pm_alex",
+      "tensorSha256": "0175c753f59c54e7fd5a995bedef0c5ff2fb67e0043dd3dcb2ae74ec2acbeb2a"
+    },
+    {
+      "id": "pm_kit_pt_otis",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "otis",
+      "tensorSha256": "093cb1dc2dc9627b64cc9ea7f8565af975fe82e5ce1e45e10b58482e00f5995b"
+    },
+    {
+      "id": "pm_kit_pt_rafael",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "rafael",
+      "tensorSha256": "4864ae90088c0ab1a2ab493dc5fbc9312030edc2c11ff84aadcddfd060853802"
+    },
+    {
+      "id": "pm_kit_pt_thiago",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "thiago",
+      "tensorSha256": "b175a0d03263a0c3344483f7092bd225e6d6b926af3d7654218e1f24a4a505fa"
+    },
+    {
+      "id": "pm_kit_pt_vincent",
+      "pack": "kitten-tts-2-mini",
+      "lang": "pt",
+      "source": "vincent",
+      "tensorSha256": "6d14661d749e85d38af3c6340b229643bb57c546af0a63bd0714184be3ba3d2e"
+    },
+    {
+      "id": "pm_santa",
+      "pack": "kokoro",
+      "lang": "pt",
+      "source": "pm_santa",
+      "tensorSha256": "8b012db3185778afe2e45a62cbad69db73021774fe68dda634bcc748a982eede"
+    },
+    {
+      "id": "zf_xiaobei",
+      "pack": "kokoro",
+      "lang": "zh",
+      "source": "zf_xiaobei",
+      "tensorSha256": "5dde6e1c9c4f12c8b327bc29c0cee361a23b52b952c04636858ba637ec66e640"
+    },
+    {
+      "id": "zf_xiaoni",
+      "pack": "kokoro",
+      "lang": "zh",
+      "source": "zf_xiaoni",
+      "tensorSha256": "08892b62a39af0a615cd0581238db7e19e44c578e8fa0bfd0e586e93327d9cba"
+    },
+    {
+      "id": "zf_xiaoxiao",
+      "pack": "kokoro",
+      "lang": "zh",
+      "source": "zf_xiaoxiao",
+      "tensorSha256": "03adb5d5e3ddd88b047954e974e651cb0a4b524c985057e5d872e962c7be1169"
+    },
+    {
+      "id": "zf_xiaoyi",
+      "pack": "kokoro",
+      "lang": "zh",
+      "source": "zf_xiaoyi",
+      "tensorSha256": "bc1555c5c486099196ac254bae5e0bb543c121952a3092f50b7d8724f1bc36b3"
+    },
+    {
+      "id": "zm_yunjian",
+      "pack": "kokoro",
+      "lang": "zh",
+      "source": "zm_yunjian",
+      "tensorSha256": "de48a00bdbf3649f07162269a2b6e0513604389bfac8a2e6c75cb34b323ad6fa"
+    },
+    {
+      "id": "zm_yunxi",
+      "pack": "kokoro",
+      "lang": "zh",
+      "source": "zm_yunxi",
+      "tensorSha256": "7243892fb4e560d47014090ddf010f8b8b790f3c6b029ff82b2ac06aa4e27c8b"
+    },
+    {
+      "id": "zm_yunxia",
+      "pack": "kokoro",
+      "lang": "zh",
+      "source": "zm_yunxia",
+      "tensorSha256": "6b2b8fc15b3df19a368daebe5c581c7fabf433ee5b8a17ffd6b3d723cff8936d"
+    },
+    {
+      "id": "zm_yunyang",
+      "pack": "kokoro",
+      "lang": "zh",
+      "source": "zm_yunyang",
+      "tensorSha256": "261e2c89470534dbbcb8fd98b8fdc495ec94063d9bb6c8277f7be43cccba3f42"
+    }
+  ]
+}

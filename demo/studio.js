@@ -24,6 +24,7 @@ const personalities = {
 };
 const styleName = value => Array.from($('style').options).find(o => o.value === value)?.label;
 const errors = {
+  'call.languageUnavailable': 'Cette langue est disponible uniquement en dictée ou en préécoute sur ce serveur.',
   'call.hostFailed': 'L’application n’a pas pu vérifier la réponse. Réessaie dans un instant.',
   'call.sttFailed': 'Transcription impossible. Vérifie le moteur de reconnaissance.',
   'call.ttsFailed': 'La synthèse a échoué. Vérifie le moteur ou choisis une autre voix.',
@@ -49,6 +50,9 @@ const phonePage = location.pathname === '/telephone';
 const check = createDeviceCheck({summarizeCalls:phonePage});
 const phoneReport = phonePage
   ? (await import('./phone-report.mjs')).mountPhoneReport($,check)
+  : null;
+const routeReview = phonePage
+  ? (await import('./phone-routes.mjs')).mountRouteReview($)
   : null;
 const reviewNames = {
   physicalDevice:'Appareil physique', permissions:'Permission du micro', speaker:'Haut-parleur',
@@ -86,6 +90,7 @@ function measured(status,text) {
 function resetCheck() {
   check.reset();
   phoneReport?.reset();
+  routeReview?.reset();
   $('review').open = false;
   $('review').hidden = true;
   for (const field of $('checks').querySelectorAll('select')) field.value='unverified';
@@ -219,10 +224,12 @@ function setMode(next) {
       dictation && row.dataset.field !== 'sttMs';
   }
   for (const option of $('lang').options) {
-    option.disabled = !dictation && option.value !== 'auto' &&
+    option.disabled = (mode === 'call' && option.dataset.calls === 'no') ||
+      !dictation && option.value !== 'auto' &&
       !catalog.some(v => v.lang === option.value && v.available);
   }
   if ($('lang').selectedOptions[0]?.disabled) resetSettings();
+  else choices();
   $('clock').textContent = '00:00';
   resetMetrics();
   idle();
@@ -245,10 +252,13 @@ function metrics(event) {
   }
 }
 const selected = (id = 'voice') => catalog.find(v => v.id === $(id).value);
+function selectable(v) {
+  return v.available && [...$('lang').options].some(o => o.value===v.lang && !o.disabled);
+}
 function choices() {
   for (const id of ['voice','voiceB']) {
     const before = $(id).value;
-    const available = catalog.filter(v => v.available && (settings().lang === 'auto' || v.lang === settings().lang));
+    const available = catalog.filter(v => selectable(v) && (settings().lang === 'auto' || v.lang === settings().lang));
     $(id).replaceChildren(...available.map(v => new Option(
       v.name + ' · ' + v.lang.toUpperCase() + ' · ' + v.provider, v.id)));
     if (available.some(v => v.id === before)) $(id).value = before;
@@ -267,7 +277,7 @@ const normalize = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]
 function searchVoices() {
   const terms = normalize($('query').value).split(/\s+/);
   const hits = catalog.filter(v => {
-    const language = {fr:'français',en:'anglais',zh:'chinois mandarin'}[v.lang];
+    const language = {fr:'français',en:'anglais',zh:'chinois mandarin'}[v.lang] || Array.from($('lang').options).find(o => o.value === v.lang)?.text;
     const haystack = normalize([v.id,v.name,v.locale,v.lang,v.provider,language,
       v.gender === 'female' ? 'féminine' : 'masculine'].join(' '));
     return terms.every(q=>haystack.includes(q));
@@ -283,7 +293,7 @@ function searchVoices() {
     info.append(name,document.createTextNode([v.locale || v.lang.toUpperCase(),v.provider,
       v.kind==='mix' ? 'Mix' : '', !v.available ? 'Désactivée' : ''].filter(Boolean).join(' · ')));
     row.append(info);
-    if (v.available) for (const id of mode==='preview' ? ['voice','voiceB'] : ['voice']) {
+    if (selectable(v)) for (const id of mode==='preview' ? ['voice','voiceB'] : ['voice']) {
       const b = document.createElement('button');
       b.textContent = mode==='preview' ? (id==='voice'?'A':'B') : 'Choisir';
       b.setAttribute('aria-label',b.textContent + ' · ' + v.name);
@@ -310,6 +320,7 @@ function refresh() {
     const v = selected(id);
     $(label).textContent = v ? [({female:'Féminine',male:'Masculine'})[v.gender],v.license].filter(Boolean).join(' · ') :
       'Aucune voix disponible.';
+    if (v?.experimental) $(label).textContent += ' · Voix en essai';
     if (id === 'voiceB' && v && v.id === $('voice').value)
       $(label).textContent += ' · Choisis une autre voix ou une langue avec deux voix disponibles.';
   }
@@ -464,6 +475,7 @@ function append(text, reply, style, turn, lang) {
 }
 function close() {
   const old = client;
+  routeReview?.end();
   if (old) trace.handle({type:'close'});
   client = null;
   diagnostic?.close();
@@ -500,6 +512,7 @@ function event(e) {
   }
   const onsetMs = check.handle(e);
   phoneReport?.update(e.type);
+  routeReview?.handle(e);
   if (Number.isFinite(onsetMs)) metrics({onsetMs});
   companion?.handle(e);
   if (e.type==='ready') {
@@ -652,9 +665,10 @@ async function start(which) {
   let session;
   try {
     if (!phone) resetCheck();
+    routeReview?.begin(mode,settings());
     companion = createCompanionDriver({
       botId:$('botId').value,profile:visualProfile(),
-      onFrame:f=>{ check.frame(f); portrait(f); }
+      onFrame:f=>{ check.frame(f); routeReview?.frame(f); portrait(f); }
     });
     session = new VoiceClient({
       ...settings(), voice: voice?.id || '', botId:$('botId').value,
@@ -682,8 +696,8 @@ function clearTranscript() {
   $('draft').value = $('partial').textContent = '';
 }
 function resetSettings() {
-  $('lang').value = catalog.find(v => v.lang === 'fr' && v.available)?.lang ||
-    catalog.find(v => v.available)?.lang || 'fr';
+  $('lang').value = catalog.find(v => v.lang === 'fr' && selectable(v))?.lang ||
+    catalog.find(selectable)?.lang || 'fr';
   $('style').value = 'neutral';
   $('profile').value = 'auto';
   $('speed').value = '1';
@@ -734,7 +748,10 @@ async function account(remove) {
       const prefs = await response.json();
       if (revision !== accountRevision) return;
       if (!prefs.lang) return note('Aucun réglage enregistré pour ce compagnon.');
-      if (mode !== 'dictation' && !catalog.some(v => v.available && v.id === prefs.voice))
+      if (![...$('lang').options].some(o=>o.value===prefs.lang && !o.disabled))
+        return note('Cette langue mémorisée est indisponible dans ce mode.');
+      if (mode !== 'dictation' && !catalog.some(v => selectable(v) && v.id === prefs.voice &&
+          (prefs.lang==='auto' || v.lang===prefs.lang)))
         return note('La voix mémorisée n’est plus disponible. Choisis une autre voix.');
       $('lang').value = prefs.lang;
       choices();
@@ -834,7 +851,14 @@ try {
   if (!response.ok) throw Error();
   const data = await response.json();
   $('desk').hidden = data.workspace !== true;
-  const priorities = {kokoro:0,kitten:1,flite:2,espeak:3};
+  const priorities = {kokoro:0,kitten:1,supertonic:2,flite:3,espeak:4};
+  for (const language of data.languages || []) {
+    if (!/^[a-z]{2}$/.test(language.id)) continue;
+    const item = new Option(language.label + ' · essai', language.id);
+    item.dataset.calls = language.call ? 'yes' : 'no';
+    $('lang').add(item);
+    samples[language.id] = language.sample;
+  }
   catalog = data.voices.sort((a,b) => (priorities[a.provider] ?? 4) - (priorities[b.provider] ?? 4));
   $('voiceCount').textContent = catalog.filter(v=>v.available).length + ' / ' + catalog.length + ' activées';
   $('direct').dataset.available = data.direct ? 'yes' : 'no';

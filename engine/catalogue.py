@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
-from . import kitten
+from . import kitten, world
 
 # File names from the installed voices-v1.0.bin. Keep V2 defaults first.
 _GROUPS = {
@@ -65,7 +65,7 @@ EXTRA_VOICES = {
 
 def extra_languages():
     requested = {s.strip() for s in os.getenv("VOICE_EXTRA_LANGS", "").split(",")}
-    return requested.intersection(EXTRA_LOCALES)
+    return (requested | world.languages()).intersection(EXTRA_LOCALES)
 
 
 def extra_profiles(present):
@@ -107,6 +107,7 @@ MODEL_LANG = {v: _ACCENT[ALIASES.get(v, v)[0]] for v in ALL_VOICES}
 MODEL_LANG.update({alias: MODEL_LANG[k] for k, alias in ALIASES.items()})
 MODEL_LANG[AMBER_EXPRESSION] = "en-us"
 MODEL_LANG.update(dict.fromkeys(kitten.KITTEN_FR, "fr-fr"))
+MODEL_LANG.update({code: row["lang"] for code, row in world.PROFILES.items()})
 MODEL_LANG.update({key: EXTRA_LOCALES[row[1]] for key, row in EXTRA_VOICES.items()})
 
 
@@ -143,7 +144,12 @@ def installed(filename: Path) -> list[dict]:
             entries.append(
                 {**row, "id": row["modelVoice"], "name": row["name"].split(" · ")[0]}
             )
-    return entries + kitten.installed(filename.parent) + extra_profiles(present)
+    return (
+        entries
+        + kitten.installed(filename.parent)
+        + extra_profiles(present)
+        + world.installed(filename.parent)
+    )
 
 
 def style_vector(voice, bank):

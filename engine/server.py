@@ -14,6 +14,7 @@ from pathlib import Path
 
 from aiohttp import WSMsgType, web
 
+from . import world
 from .host import VoiceHost
 from .learning import Conflict, Learning
 from .providers import Providers
@@ -33,9 +34,10 @@ class Ticket:
     mode: str | None
     direct: bool
     preview_digest: bytes | None
+    tenant: str | None = None
 
     @classmethod
-    def issue(cls, account, bot, now, body):
+    def issue(cls, account, bot, now, body, *, tenant=None):
         mode = body.get("mode")
         # Older studio clients did not specify a mode. The strict deployment
         # setting disables this compatibility path before accepting clients.
@@ -59,7 +61,7 @@ class Ticket:
             ):
                 raise web.HTTPBadRequest()
             digest = hashlib.sha256(text.encode("utf-8")).digest()
-        return cls(account, bot, now + 30, mode, direct, digest)
+        return cls(account, bot, now + 30, mode, direct, digest, tenant)
 
 
 class State:
@@ -184,6 +186,10 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
             return await handler(r)
         except (ValueError, TypeError, KeyError):
             raise web.HTTPBadRequest() from None
+        except sqlite3.Error:
+            raise web.HTTPServiceUnavailable(
+                text="Stockage vocal indisponible"
+            ) from None
 
     app = web.Application(client_max_size=8192, middlewares=[guard])
 
@@ -225,11 +231,16 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
         ):
             raise web.HTTPForbidden()
         now = time.monotonic()
-        grant = Ticket.issue(account, bot, now, body)
+        member = s.workspace.members[account] if s.workspace else None
+        grant = Ticket.issue(
+            account, bot, now, body, tenant=member.tenant if member else None
+        )
         if not s.permit(account, "ticket"):
             raise web.HTTPTooManyRequests()
-        if s.workspace and grant.mode == "call":
-            s.workspace.reserve(account)
+        if s.workspace:
+            s.workspace.meter.authorize(member, grant.mode)
+            if grant.mode == "call":
+                s.workspace.reserve(account)
         s.tickets = {k: v for k, v in s.tickets.items() if v.expires > now}
         ticket = secrets.token_urlsafe(32)
         s.tickets[ticket] = grant
@@ -244,7 +255,7 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
         if host is not None and host.allows(account, bot) is not True:
             raise web.HTTPForbidden()
         lang = r.query.get("lang")
-        if lang not in (None, "fr", "en", "zh", "auto"):
+        if lang not in (None, "auto") and not world.supports(lang):
             raise web.HTTPBadRequest()
         return web.json_response(s.prefs(account, bot, lang))
 
@@ -291,6 +302,21 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
             raise web.HTTPForbidden()
         return web.json_response(s.workspace.change(account, bot, body))
 
+    async def usage(r, *, previous=False):
+        account, bot = s.account(r), r.match_info["bot"]
+        if not s.workspace.allows(account, bot):
+            raise web.HTTPForbidden()
+        if r.query_string or r.can_read_body:
+            raise web.HTTPBadRequest()
+        if not s.permit(account, "workspace"):
+            raise web.HTTPTooManyRequests()
+        return web.json_response(
+            s.workspace.meter.report(s.workspace.members[account], previous=previous)
+        )
+
+    async def previous_usage(r):
+        return await usage(r, previous=True)
+
     async def disconnect(a):
         # Linearization point on this event loop. Every old ticket, pending
         # body read and active session is invalidated before the first await.
@@ -323,6 +349,17 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
         return web.json_response(
             dict(
                 voices=voices(),
+                languages=[
+                    {
+                        "id": code,
+                        "label": meta[0],
+                        "sample": meta[2],
+                        "experimental": True,
+                        "call": world.can_call(code, s, host),
+                    }
+                    for code, meta in world.LANGS.items()
+                    if code in world.languages() - world.BASE_LANGS
+                ],
                 workspace=s.workspace is not None,
                 stt=s.providers.stt,
                 llm="host" if host is not None else s.providers.llm,
@@ -347,7 +384,7 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
             max_msg_size=8192, heartbeat=20, compress=False, timeout=2
         )
         await ws.prepare(r)
-        call = None
+        call = admission = None
         try:
             hello = await ws.receive_json(timeout=6)
             if (
@@ -372,6 +409,9 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
             if host is not None and host.allows(a, bot) is not True:
                 await ws.close(code=4403)
                 return ws
+            if s.workspace and s.workspace.members[a].tenant != item.tenant:
+                await ws.close(code=4403)
+                return ws
             if len(s.clients[a]) >= 2:
                 await ws.close(code=4429)
                 return ws
@@ -380,6 +420,8 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
             language = hello.get("lang")
             lang = language.lower().split("-")[0] if isinstance(language, str) else None
             opts = settings(hello, s.prefs(a, bot, lang))
+            if mode == "call" and not world.can_call(opts["lang"], s, host):
+                raise ValueError("Langue indisponible pour les missions")
             if type(direct) is not bool or (
                 direct
                 and (
@@ -399,6 +441,8 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
                 )
                 await ws.close(code=4409)
                 return ws
+            if s.workspace:
+                admission = s.workspace.meter.admit(s.workspace.members[a], mode)
             if mode != "preview" and not direct:
                 s.save(a, bot, opts)
             call = Session(ws, s, a, bot, mode, opts, direct=direct, host=host)
@@ -408,18 +452,27 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
             start = second = last_audio = time.monotonic()
             n = size = controls = 0
             while not ws.closed and not call.closed:
-                frame = await ws.receive(
-                    timeout=120
+                wait = (
+                    120
                     if mode == "preview"
                     else min(
                         3600 - (time.monotonic() - start), 3600 if call.muted else 45
                     )
                 )
+                if admission:
+                    wait = min(wait, admission.plan.expires_at - s.workspace.clock())
+                if wait <= 0:
+                    raise TimeoutError
+                frame = await ws.receive(timeout=wait)
                 if call.closed:
                     break
                 if host is not None and host.allows(a, bot) is not True:
                     await ws.close(code=4403)
                     break
+                if s.workspace and s.workspace.members[a].tenant != item.tenant:
+                    raise web.HTTPForbidden()
+                if admission and s.workspace.clock() >= admission.plan.expires_at:
+                    raise web.HTTPForbidden()
                 now = time.monotonic()
                 if now - second >= 1:
                     n = size = controls = 0
@@ -440,6 +493,10 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
                     break
                 if frame.type == WSMsgType.BINARY:
                     last_audio = now
+                    if admission and mode != "preview" and not call.muted:
+                        if not 0 < len(frame.data) <= 6400 or len(frame.data) % 2:
+                            raise ValueError("pcm")
+                        admission.input(len(frame.data))
                     await call.audio(frame.data)
                 else:
                     msg = json.loads(frame.data)
@@ -460,16 +517,48 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
                             await ws.close(code=4403)
                             break
                         preview_used = True
+                    if (
+                        admission
+                        and mode == "preview"
+                        and not call.muted
+                        and msg.get("type") == "preview"
+                    ):
+                        text = msg.get("text")
+                        if (
+                            not isinstance(text, str)
+                            or not 1 <= len(text.strip()) <= 360
+                        ):
+                            raise ValueError("text")
+                        admission.preview(text)
                     if msg.get("type") == "mute":
                         last_audio = now
                     await call.receive(msg)
         except (TypeError, ValueError, KeyError, RecursionError):
             await ws.close(code=4400)
-        except TimeoutError:
-            await ws.close(code=4408)
+        except (
+            web.HTTPTooManyRequests,
+            web.HTTPForbidden,
+            TimeoutError,
+            sqlite3.Error,
+        ) as error:
+            if call:
+                call.closed = True
+                call.invalidate()
+            code = 4403
+            if isinstance(error, sqlite3.Error):
+                code = 4409
+            elif isinstance(error, web.HTTPTooManyRequests):
+                code = 4429
+            elif isinstance(error, TimeoutError) and (
+                not admission or s.workspace.clock() < admission.plan.expires_at
+            ):
+                code = 4408
+            await ws.close(code=code)
         except ConnectionError:
             pass
         finally:
+            if admission:
+                admission.release()
             if call:
                 s.clients[call.account].discard(call)
                 await call.close()
@@ -489,6 +578,8 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
     app.router.add_get("/v1/learning/{bot}", learning, allow_head=False)
     app.router.add_post("/v1/learning/{bot}", learning)
     if s.workspace:
+        app.router.add_get("/v1/usage/{bot}", usage, allow_head=False)
+        app.router.add_get("/v1/usage/{bot}/previous", previous_usage, allow_head=False)
         app.router.add_get("/v1/workspace/{bot}", workspace, allow_head=False)
         app.router.add_post("/v1/workspace/{bot}", workspace)
     app.router.add_get("/v1/me/{bot}", prefs)

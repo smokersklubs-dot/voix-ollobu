@@ -92,11 +92,15 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
         if not k.startswith(("MODEL", "VOICE_", "WHISPER_"))
     }
     env.update(
+        VOICE_PARTIALS=os.getenv("VOICE_PARTIALS", "1"),
         VOICE_QUICK_FACTS=os.getenv("VOICE_QUICK_FACTS", "0"),
         MODEL_WARMUP="1",
         WHISPER_THREADS=os.getenv("WHISPER_THREADS", "6"),
         VOICE_LOCAL_TOOLS=os.getenv("VOICE_LOCAL_TOOLS", "1"),
         VOICE_LOW_LATENCY=os.getenv("VOICE_LOW_LATENCY", "1"),
+        VOICE_WARM_PREFIXES=os.getenv("VOICE_WARM_PREFIXES", "stock"),
+        VOICE_QWEN_MMAP=os.getenv("VOICE_QWEN_MMAP", "1"),
+        VOICE_V11_ENDPOINT=os.getenv("VOICE_V11_ENDPOINT", "0"),
         VOICE_LLM_THREADS=os.getenv("VOICE_LLM_THREADS", "6"),
         VOICE_LAZY_KOKORO="1",
         MODEL_THREADS=os.getenv("MODEL_THREADS", "3"),
@@ -182,6 +186,15 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
             and env["VOICE_LOW_LATENCY"] == "1",
             "quickFacts": env["VOICE_QUICK_FACTS"] == "1",
             "lowLatency": env["VOICE_LOW_LATENCY"] == "1",
+            "optimizations": {
+                k: env[k]
+                for k in (
+                    "VOICE_WARM_PREFIXES",
+                    "VOICE_QWEN_MMAP",
+                    "VOICE_V11_ENDPOINT",
+                    "VOICE_PARTIALS",
+                )
+            },
             "threads": {
                 k: env[k]
                 for k in ("WHISPER_THREADS", "VOICE_LLM_THREADS", "MODEL_THREADS")

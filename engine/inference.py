@@ -12,10 +12,11 @@ from pathlib import Path
 import numpy as np
 from aiohttp import web
 
+from . import world
 from .alignment import MIME, prefix
 from .audio import pcm_info, wav
-from .catalogue import MODEL_LANG as LANG
 from .catalogue import EXTRA_VOICES, extra_languages, installed, style_vector
+from .catalogue import MODEL_LANG as LANG
 from .controls import DEFAULTS, RESPONSES
 from .device import policy, speech_providers
 from .glossary import HEADER, prompt, pronounce
@@ -226,7 +227,9 @@ class Models:
         offline()
         if (voice, text, speed) in self.fixed:
             return self.fixed[voice, text, speed]
-        if voice in KITTEN_FR:
+        if voice in world.TONIC:
+            return world.tonic_audio(BASE, text, voice, speed, THREADS)
+        if voice in KITTEN_FR or voice in world.KIT or voice in world.MIXES:
             return kitten_speak(BASE, text, voice, speed, THREADS)
         if self.synth is None:
             import onnxruntime as rt
@@ -336,7 +339,11 @@ def create():
                 field.extend(chunk)
             post[part.name] = bytes(field)
         lang = post.get("language", b"auto").decode("ascii")
-        if lang not in {"fr", "en", "zh", "auto"} and lang not in extra_languages():
+        if (
+            lang not in {"fr", "en", "zh", "auto"}
+            and lang not in extra_languages()
+            and not world.supports(lang)
+        ):
             raise web.HTTPBadRequest()
         raw, _ = pcm_info(post["file"], 16000)
         glossary = glossary_for(r, lang)
@@ -375,7 +382,11 @@ def create():
         fmt = body.get("response_format", "wav")
         if (
             voice not in LANG
-            or (voice in EXTRA_VOICES and EXTRA_VOICES[voice][1] not in extra_languages())
+            or (voice in world.PROFILES and not world.active(voice))
+            or (
+                voice in EXTRA_VOICES
+                and EXTRA_VOICES[voice][1] not in extra_languages()
+            )
             or (voice in KITTEN_FR and KITTEN_FR[voice]["pack"] not in kitten_packs())
             or not 0.25 <= speed <= 4
             or fmt not in ("pcm", "wav")
@@ -413,8 +424,8 @@ def create():
             )
         sent = 0
         aligned = (
-            voice in KITTEN_FR and r.headers.get("X-Ollobu-Alignment") == "kitten-v1"
-        )
+            voice in KITTEN_FR or voice in world.KIT or voice in world.MIXES
+        ) and r.headers.get("X-Ollobu-Alignment") == "kitten-v1"
         contour = r.headers.get("X-Ollobu-Contour")
         styled = aligned and contour in ("warm", "lively", "calm", "neutral")
         out = web.StreamResponse(
@@ -573,6 +584,11 @@ def create():
                         "tts", m.speak, text, voice, speed
                     )
 
+    async def verify_world(app):
+        await asyncio.to_thread(world.preflight, BASE)
+
+    if world.languages():
+        app.on_startup.append(verify_world)
     if os.getenv("MODEL_WARMUP") == "1":
         app.on_startup.append(warm)
     app.on_cleanup.append(cleanup)

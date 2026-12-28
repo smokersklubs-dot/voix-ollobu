@@ -7,7 +7,7 @@ import secrets
 import time
 from collections import OrderedDict
 
-from . import controls, local_answers
+from . import controls, local_answers, world
 from .anticipation import Draft, persona
 from .anticipation import eligible as may_overlap
 from .audio import Endpoint, pcm_info
@@ -30,8 +30,10 @@ def settings(message, prev):
     speed = message.get("speed", prev.get("speed", 1.0))
     profile = message.get("profile", prev.get("profile", "auto"))
     options = catalog()
+    if "voice" not in message and isinstance(voice, str) and voice not in options:
+        voice = ""
     if (
-        lang not in ("auto", "fr", "en", "zh")
+        (lang != "auto" and not world.supports(lang))
         or profile not in ("auto", "calm", "bright", "focused", "gentle")
         or not isinstance(voice, str)
         or not isinstance(style, str)
@@ -41,12 +43,25 @@ def settings(message, prev):
         or (voice and voice not in options)
     ):
         raise ValueError("config")
+    if (
+        lang != "auto"
+        and voice
+        and options[voice]["lang"] != lang
+        and world.languages()
+    ):
+        if "voice" in message:
+            raise ValueError("Langue et voix incompatibles")
+        voice = ""
     if not voice:
-        candidates = [k for k, v in options.items() if v["lang"] == lang] or list(
-            options
-        )
+        candidates = [k for k, v in options.items() if v["lang"] == lang]
+        if not candidates and (lang == "auto" or not world.languages()):
+            candidates = list(options)
         voice = next(
-            (k for k in candidates if options[k]["provider"] == "kokoro"),
+            (
+                k
+                for k in candidates
+                if options[k]["provider"] in ("kokoro", "kitten", "supertonic")
+            ),
             next(iter(candidates), ""),
         )
     options = dict(lang=lang, voice=voice, speed=speed, style=style)
@@ -268,7 +283,12 @@ class Session:
                 del self.pending[idx]
                 self.credit.set()
         elif kind == "configure" and not self.direct:
-            self.opts = settings(msg, self.opts)
+            new_opts = settings(msg, self.opts)
+            if self.mode == "call" and not world.can_call(
+                new_opts["lang"], self.state, self.host
+            ):
+                raise ValueError("Langue indisponible pour les missions")
+            self.opts = new_opts
             if self.mode != "preview":
                 self.state.save(self.account, self.bot, self.opts)
             await self.emit("configured", **self.opts)
@@ -493,7 +513,7 @@ class Session:
         candidates.sort(
             key=lambda k: (
                 k != pref,
-                all_voices[k]["provider"] not in ("kokoro", "kitten"),
+                all_voices[k]["provider"] not in ("kokoro", "kitten", "supertonic"),
                 all_voices[k]["gender"] != all_voices.get(pref, {}).get("gender"),
             )
         )
@@ -602,6 +622,11 @@ class Session:
                     self.times.update(getattr(result, "timings", {}))
                     if not text:
                         await self.emit("notice", key="call.noSpeech")
+                        return
+                    if self.mode == "call" and not world.can_call(
+                        lang, self.state, self.host
+                    ):
+                        await self.emit("notice", key="call.languageUnavailable")
                         return
                     metadata = {}
                     if self.book and self.snapshot:

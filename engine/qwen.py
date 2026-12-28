@@ -7,7 +7,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from .device import layers
+from .device import layers, policy
 from .dialogue import EXPLAIN_FR, instruction, spoken_prefix
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
@@ -40,10 +40,86 @@ STOCK = {
 } | {"<|im_start|>system\n" + EXPLAIN_FR}
 
 
+# Prefixes stop immediately before the first user token. Never add keys
+# derived from a request, even on a cache miss. Build on a fresh context
+# during startup, on the same single worker thread as text generation.
+_WARM_PREFIXES = tuple(
+    "<|im_start|>system\n" + text + "<|im_end|>\n<|im_start|>user\n"
+    for text in (
+        instruction("fr", "neutral", live=True),
+        instruction("fr", "neutral"),
+        EXPLAIN_FR,
+    )
+)
+
+
+class PublicPrefixes:
+    """Small, RAM-only snapshots of bundled French prompts, never of calls."""
+
+    def __init__(self, chat, api):
+        import ctypes
+
+        self.cache = {}
+        self.api = api
+        for prefix in _WARM_PREFIXES:
+            tokens = chat.tokenize(prefix.encode(), add_bos=True, special=True)
+            chat.reset()
+            chat.eval(tokens)
+            size = api.llama_state_seq_get_size(chat._ctx.ctx, 0)
+            if not 0 < size <= 16 * 1024 * 1024:
+                continue
+            buffer = (ctypes.c_uint8 * size)()
+            if api.llama_state_seq_get_data(chat._ctx.ctx, buffer, size, 0) == size:
+                self.cache[prefix] = (tokens, buffer)
+        chat.reset()
+
+    def restore(self, chat, prompt):
+        for prefix, (tokens, buffer) in self.cache.items():
+            if not prompt.startswith(prefix):
+                continue
+            # llama.cpp also compares the tokens to the complete prompt.
+            # A tokenizer may merge the final newline with the first word.
+            # Sequence removal invalidates *all* old positions, like Llama.eval.
+            # Clearing the entire four-thousand-token allocation on every turn
+            # would wake hundreds of MB of otherwise unused memory.
+            chat.reset()
+            if not chat._ctx.kv_cache_seq_rm(-1, 0, -1):
+                chat._ctx.kv_cache_clear()
+                return False
+            size = len(buffer)
+            used = self.api.llama_state_seq_set_data(chat._ctx.ctx, buffer, size, 0)
+            if used != size:
+                self.cache.clear()
+                chat._ctx.kv_cache_clear()
+                return False
+            chat.input_ids[: len(tokens)] = tokens
+            chat.n_tokens = len(tokens)
+            return True
+        return False
+
+
+def memory_map():
+    """Avoid repeated GGUF file reads under pressure on a dedicated CPU worker."""
+    return (
+        policy()["llm"] != "cpu"
+        or os.getenv("VOICE_LOW_LATENCY") != "1"
+        or os.getenv("VOICE_QWEN_MMAP", "1") != "0"
+    )
+
+
+def warm_prefix_mode():
+    """Keep legacy stock matching, opt into snapshots or disable both."""
+    mode = os.getenv("VOICE_WARM_PREFIXES", "stock")
+    return mode if mode in {"1", "stock"} else "0"
+
+
 def routes(app, models):
     lane = asyncio.Lock()
+    reuse_prefix = warm_prefix_mode()
+    prefixes = None
 
     def generate(prompt):
+        nonlocal prefixes
         if models.chat is None:
             import llama_cpp as llama
 
@@ -55,16 +131,34 @@ def routes(app, models):
                 n_batch=256,
                 n_ubatch=128,
                 n_ctx=4096,
+                use_mmap=memory_map(),
                 n_gpu_layers=layers(llama),
             )
+            if (
+                os.getenv("MODEL_WARMUP") == "1"
+                and os.getenv("VOICE_LOW_LATENCY") == "1"
+                and reuse_prefix == "1"
+                and all(
+                    hasattr(llama, "llama_state_seq_" + k)
+                    for k in ("get_size", "get_data", "set_data")
+                )
+            ):
+                prefixes = PublicPrefixes(models.chat, llama)
         # Keep at most a public, built-in system prefix. No user or history KV
         # prefix is shared between calls. llama.cpp checks matching tokens.
         system = prompt.partition("<|im_end|>")[0]
-        if system in STOCK:
-            tokens = models.chat.tokenize(system.encode(), add_bos=True, special=True)
-            models.chat.n_tokens = min(models.chat.n_tokens, max(0, len(tokens) - 1))
-        else:
+        if reuse_prefix == "0":
             models.chat.reset()
+        elif prefixes is None or not prefixes.restore(models.chat, prompt):
+            if system in STOCK:
+                tokens = models.chat.tokenize(
+                    system.encode(), add_bos=True, special=True
+                )
+                models.chat.n_tokens = min(
+                    models.chat.n_tokens, max(0, len(tokens) - 1)
+                )
+            else:
+                models.chat.reset()
         yield from models.chat.create_completion(
             prompt=prompt,
             max_tokens=96,

@@ -349,3 +349,11 @@ body[data-phone="pair"] main, body[data-phone="report"] main { display:block; ma
 #phoneCopyText { margin-top:.7rem }
 #phoneCopyStatus:empty { margin:0 }
 body[data-phone="report"] #phoneReport { margin:1rem 0 }
+
+#routePanel { padding-bottom:.75rem; border-top:1px solid var(--line) }
+#routePanel .note { line-height:1.45; margin:.6rem 0 }
+#routeGuide { font-size:.94rem; font-weight:580; margin:.8rem 0; color:var(--jade) }
+.routeActions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem }
+#routePanel button { min-height:44px; padding:.45rem; line-height:1.25; white-space:normal }
+#routeSave { width:100%; background:var(--jade); color:white; margin-top:.5rem }
+#routePanel button:disabled { opacity:.5 }

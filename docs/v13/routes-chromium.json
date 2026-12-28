@@ -1,0 +1,126 @@
+{
+  "chromium": "158.0.8127.0",
+  "tls": "localhost test certificate",
+  "models": "fixture STT and dialogue + Flite",
+  "microphone": "synthetic",
+  "measurement": {
+    "clock": "SDK performance.now()",
+    "lastInputRmsAtLeast": 0.008,
+    "firstOutputRmsAtLeast": 0.015,
+    "acousticDelayMeasured": false
+  },
+  "runs": [
+    {
+      "hardwareVerified": false,
+      "acousticDelayMeasured": false,
+      "status": "needs-review",
+      "blockers": [
+        "simulation",
+        "incompatible-platform",
+        "incomplete-or-failed-route",
+        "missing-iphone",
+        "missing-samsung"
+      ],
+      "rows": [
+        {
+          "declaredDevice": "simulator",
+          "route": "speaker",
+          "count": 1,
+          "excluded": 0,
+          "pending": 0,
+          "under800": 0,
+          "useful": 1,
+          "poor": 0,
+          "usefulUnder800": 0,
+          "medianMs": null,
+          "p90Ms": null,
+          "maxMs": 1041,
+          "reasons": [
+            "outside-reference-profile",
+            "need-10-turns",
+            "threshold-missed"
+          ]
+        },
+        {
+          "declaredDevice": "simulator",
+          "route": "bluetooth",
+          "count": 1,
+          "excluded": 0,
+          "pending": 0,
+          "under800": 0,
+          "useful": 0,
+          "poor": 1,
+          "usefulUnder800": 0,
+          "medianMs": null,
+          "p90Ms": null,
+          "maxMs": 1060,
+          "reasons": [
+            "outside-reference-profile",
+            "output-failed",
+            "need-10-turns",
+            "unhelpful-answer",
+            "threshold-missed"
+          ]
+        }
+      ],
+      "profile": "iPhone 13",
+      "width": 390
+    },
+    {
+      "hardwareVerified": false,
+      "acousticDelayMeasured": false,
+      "status": "needs-review",
+      "blockers": [
+        "simulation",
+        "incompatible-platform",
+        "incomplete-or-failed-route",
+        "missing-iphone",
+        "missing-samsung"
+      ],
+      "rows": [
+        {
+          "declaredDevice": "simulator",
+          "route": "speaker",
+          "count": 1,
+          "excluded": 0,
+          "pending": 0,
+          "under800": 0,
+          "useful": 1,
+          "poor": 0,
+          "usefulUnder800": 0,
+          "medianMs": null,
+          "p90Ms": null,
+          "maxMs": 1020,
+          "reasons": [
+            "outside-reference-profile",
+            "need-10-turns",
+            "threshold-missed"
+          ]
+        },
+        {
+          "declaredDevice": "simulator",
+          "route": "bluetooth",
+          "count": 1,
+          "excluded": 0,
+          "pending": 0,
+          "under800": 0,
+          "useful": 0,
+          "poor": 1,
+          "usefulUnder800": 0,
+          "medianMs": null,
+          "p90Ms": null,
+          "maxMs": 1040,
+          "reasons": [
+            "outside-reference-profile",
+            "output-failed",
+            "need-10-turns",
+            "unhelpful-answer",
+            "threshold-missed"
+          ]
+        }
+      ],
+      "profile": "Pixel 7",
+      "width": 320
+    }
+  ]
+}

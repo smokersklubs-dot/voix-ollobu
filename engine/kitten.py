@@ -13,6 +13,7 @@ from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 
+from . import world
 from .device import speech_providers
 
 REV = {
@@ -248,18 +249,26 @@ def _pcm(samples, nano_frames=0, *, with_crop=False):
 def speak(base, text, voice, speed, threads):
     import numpy as np
 
-    profile = KITTEN_FR[voice]
-    pack = profile["pack"]
-    if pack not in enabled():
+    extended = voice in world.KIT or voice in world.MIXES
+    profile = world.PROFILES[voice] if extended else KITTEN_FR[voice]
+    pack = "mini" if extended else profile["pack"]
+    if (extended and not world.active(voice)) or (
+        not extended and pack not in enabled()
+    ):
         raise ValueError("Voix Kitten désactivée")
     if not 0.25 <= speed <= 4 or len(text) > 1600:
         raise ValueError("Réglage Kitten invalide")
     session, vocab, bank, phones = _load(
         base, pack, threads, os.getenv("VOICE_DEVICE", "cpu")
     )
+    if voice in world.KIT:
+        bank, phones = world.kit_bank(world.root(base), profile["lang"])
     text = re.sub(r"[<>\[\]\x00-\x1f]+", " ", text)
     ipa = " ".join(phones.phonemize([text], strip=True))
     style = bank[profile["sources"][0]]
+    if voice in world.MIXES:
+        left, right = profile["weights"]
+        style = (left * style + right * bank[profile["sources"][1]]) / 100
     from .alignment import PredictedAudio, predict
 
     symbols = {index: c for c, index in vocab.items()}

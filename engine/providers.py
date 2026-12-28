@@ -9,6 +9,7 @@ from datetime import datetime
 
 import aiohttp
 
+from . import world
 from .audio import pcm_info, wav
 from .dialogue import EXPLAIN_FR, instruction, model_turn
 from .glossary import HEADER, prompt
@@ -203,7 +204,7 @@ class Providers:
         guess = result.get("language")
         lang = (
             guess
-            if lang == "auto" and guess in {"fr", "en", "zh"}
+            if lang == "auto" and isinstance(guess, str) and world.supports(guess)
             else language_of(raw, lang)
         )
         return Transcript(
@@ -217,6 +218,8 @@ class Providers:
         if draft and not self.low_latency:
             raise RuntimeError("Anticipation locale désactivée")
         if not self.llm_url:
+            if lang not in world.BASE_LANGS:
+                raise RuntimeError("Modèle de dialogue requis pour cette langue")
             yield simple_reply(text, lang)
             return
         live = self.low_latency and lang == "fr"
@@ -227,7 +230,14 @@ class Providers:
                 r"^(qui|comment|pourquoi|explique|décris|détaille)\b", text, re.I
             ):
                 live = False
-        system = instruction(lang, style, live=live)
+        if lang in world.BASE_LANGS:
+            system = instruction(lang, style, live=live)
+        elif world.supports(lang):
+            # The language and the tone come exclusively from enumerated profiles.
+            tone = style if style in ("calm", "warm", "lively") else "neutral"
+            system = f"Answer only in {world.LANGS[lang][1]}. Speak in one short, {tone} sentence. No markdown. No tools. Never claim to perform an action. /no_think"
+        else:
+            raise ValueError("Langue indisponible")
         if (
             self.low_latency
             and lang == "fr"
