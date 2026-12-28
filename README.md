@@ -1,4 +1,14 @@
-# Voix Ollobu · V15 en qualification
+# Voix Ollobu · V16 en qualification
+
+[Assistant Windows](scripts/windows/agent/README.md) · [Activation VPS et SDK](docs/v16/qualification.md) · [Mesures audio](docs/v16/audio.md) · [Comparaison Qwen3](docs/v16/comparatif.md)
+
+**Pour essayer la V16**, extraire le dépôt complet et ouvrir `Install-Ollobu.cmd` sur Windows. Le formulaire propose la détection du matériel, le choix du modèle, l’installation audio facultative et l’association au studio. Le serveur vocal de test doit être configuré au préalable.
+
+Le PC du client peut traiter la reconnaissance avec Whisper et la synthèse avec Kokoro en français ou en anglais. Le dialogue peut utiliser l’un des trois modèles locaux autorisés. L’audio nécessite un accord distinct pour chaque appel. Le serveur assure le relais et conserve les contrats précédents.
+
+**Limites** — Le PC et le serveur ont été testés sur un même hôte Linux et le module audio sur Windows Server. Les temps de restitution ne satisfont pas la cible de 800 ms. Le pilote de la carte graphique, le réseau client, la distribution signée et les essais sur appareils physiques restent à valider.
+
+## V15 en qualification
 
 **Agent Windows facultatif pour le dialogue.** Un utilisateur peut associer son PC et consentir au calcul pour un appel. Le serveur conserve la reconnaissance, la synthèse et une génération de secours sur CPU. Le studio affiche le trajet des réponses et les délais de rendu séparément. Option inactive par défaut, réservée au dialogue Qwen local du pilote.
 
