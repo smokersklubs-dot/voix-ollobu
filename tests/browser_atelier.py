@@ -38,6 +38,21 @@ async def layout(page):
     ), page.viewport_size
 
 
+async def check_dialogue(page):
+    if not Path("docs/v17/bilan.json").is_file():
+        await expect(page.locator("#dialogue")).to_be_hidden()
+        return
+    await expect(page.locator("#dialogue")).to_be_visible()
+    await expect(page.locator("#dialogueRows tr")).to_have_count(7)
+    await expect(page.locator("#reference")).to_contain_text("V17")
+    fast, total = map(int, (await page.locator("#fast").text_content()).split("/"))
+    await expect(page.locator("#underBudget .under")).to_have_count(fast)
+    await expect(page.locator("#underBudget span")).to_have_count(total)
+    await expect(page.locator("#dialogueRows tr").nth(1).locator("td").last).to_have_text(
+        await page.locator("#fast").text_content()
+    )
+
+
 async def check(browser, url, width):
     page = await browser.new_page(viewport={"width": width, "height": 844})
     page.set_default_timeout(10000)
@@ -86,6 +101,8 @@ async def check(browser, url, width):
     for tab in ("compare", "metrics", "plan", "live"):
         await page.click(f'.rail button[data-nav="{tab}"]')
         await expect(page.locator("#" + tab)).to_be_visible()
+        if tab == "metrics":
+            await check_dialogue(page)
         await layout(page)
     await expect(page.locator("#liveVoice")).to_have_value("ff_amelie")
     await page.select_option("#liveMode", "preview")
@@ -127,8 +144,11 @@ async def check_file(browser, path):
     await page.locator("#ab .outline").first.click()
     await expect(page.locator("#voiceName")).to_have_text("Théo")
     await page.click(".rail [data-nav=metrics]")
+    await check_dialogue(page)
+    await layout(page)
     await page.set_input_files("#importFile", Path("docs/v16/rendu.json").resolve())
     await expect(page.locator("#source")).to_have_text("Bilan importé")
+    await expect(page.locator("#reference")).to_contain_text("Bilan importé")
     await page.set_input_files(
         "#importFile",
         {"name": "invalid.json", "mimeType": "application/json", "buffer": b"{}"},
@@ -137,6 +157,7 @@ async def check_file(browser, path):
     await expect(page.locator("#source")).to_have_text("Bilan importé")
     await page.click("#resetData")
     await expect(page.locator("#source")).to_contain_text("V16")
+    await check_dialogue(page)
     await page.click(".rail [data-nav=live]")
     await page.fill("#origin", "https://example.invalid/?key=forbidden")
     await page.click("#openStudio")

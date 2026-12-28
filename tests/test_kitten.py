@@ -103,6 +103,20 @@ class Profiles(unittest.TestCase):
             with self.assertRaises(ValueError):
                 kitten._pcm(data)
 
+    def test_quick_pico_needs_quiet_headroom_and_updates_alignment_offset(self):
+        x = np.zeros(9000, dtype=np.float32)
+        x[3000:4300] = 0.3
+        stable, offset = kitten._pcm(x, with_crop=True)
+        quick, crop = kitten._pcm(x, with_crop=True, quick=True)
+        self.assertEqual(quick, stable[1440:])
+        self.assertEqual(crop, offset + 720)
+        self.assertEqual(np.flatnonzero(np.frombuffer(quick, dtype="<i2"))[0], 480)
+        x[2030] = 0.0003  # low initial energy must survive the optional trim
+        self.assertEqual(kitten._pcm(x, quick=True), kitten._pcm(x))
+        self.assertEqual(kitten._pcm(x[2200:], quick=True), kitten._pcm(x[2200:]))
+        x[0] = 0.004
+        self.assertEqual(kitten._pcm(x, quick=True), kitten._pcm(x))
+
     def test_nano_requires_measured_silence_before_cutting(self):
         x = np.ones(600 * 60, dtype=np.float32) * 0.1
         self.assertEqual(kitten._nano_start(x, 35), 0)

@@ -212,6 +212,81 @@ class Overlap(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.full)
         await ws.close()
 
+    async def test_verified_second_pass_keeps_pause_and_cancels(self):
+        async def transcribe(pcm, lang, preview=False, **kw):
+            return Transcript(self.input, lang, {"uncertain": False})
+
+        self.back.extra_drafts = True
+        self.back.transcribe = transcribe
+        self.wait = True
+        ws = await self.open()
+        await self.put(ws, base.AUDIO * 58 + base.QUIET * 5)
+        await asyncio.wait_for(self.entered.wait(), 1)
+        # 22 quiet frames are enough for a base draft but not a second pass.
+        await self.put(ws, base.QUIET * 17)
+        self.input = "Attends."
+        await self.put(ws, base.AUDIO * 8 + base.QUIET * 26)
+        await asyncio.wait_for(self.stopped.wait(), 1)
+        events = await self.collect(ws, "control")
+        self.assertEqual([e["text"] for e in events if e["type"] == "final"], [self.input])
+        self.assertFalse(any(e["type"] in ("reply", "audio") for e in events))
+        self.assertFalse(self.called)
+        await ws.close()
+
+    async def test_only_confirmed_second_pass_can_offer_extra_draft(self):
+        async def transcribe(pcm, lang, preview=False, **kw):
+            self.stt.set()
+            return Transcript(self.input, lang, reply)
+
+        self.back.transcribe = transcribe
+        for enabled, reply, eligible in [
+            (False, {"uncertain": False}, False),
+            (True, {}, False),
+            (True, {"uncertain": 0}, False),
+            (True, {"uncertain": True}, False),
+            (True, {"uncertain": False}, True),
+        ]:
+            self.back.extra_drafts = enabled
+            self.drafts.clear()
+            self.stt.clear()
+            ws = await self.open()
+            await self.put(ws, base.AUDIO * 65 + base.QUIET * 5)
+            await asyncio.wait_for(self.stt.wait(), 1)
+            if eligible:
+                await asyncio.wait_for(self.entered.wait(), 1)
+            await self.put(ws, base.QUIET * 30)
+            events = await self.collect(ws, "drained")
+            self.assertEqual(bool(self.drafts), eligible)
+            names = [e["type"] for e in events]
+            self.assertLess(names.index("final"), names.index("reply"))
+            await ws.close()
+
+    async def test_short_followup_keeps_the_full_encoder_and_heard_history(self):
+        windows = []
+
+        async def transcribe(pcm, lang, preview=False, *, conversational=False):
+            if not preview:
+                windows.append(conversational)
+            return Transcript(self.input, lang, {})
+
+        self.back.extra_drafts = True
+        self.back.transcribe = transcribe
+        ws = await self.open()
+        await self.put(ws, base.AUDIO * 65 + base.QUIET * 35)
+        await self.collect(ws, "drained")
+        self.assertFalse(self.drafts)
+        # Respect the 80 kB/s per-socket capture limit between simulated turns.
+        await asyncio.sleep(1.05)
+        self.input = "Et demain ?"
+        await self.put(ws, base.AUDIO * 50 + base.QUIET * 5)
+        await asyncio.wait_for(self.entered.wait(), 1)
+        self.assertEqual(windows, [True, False])
+        self.assertEqual(self.drafts[0][2][-1]["content"], "Normal.")
+        await self.put(ws, base.QUIET * 30)
+        events = await self.collect(ws, "drained")
+        self.assertEqual([e["text"] for e in events if e["type"] == "reply"], ["L’automne."])
+        await ws.close()
+
     async def test_resumption_discards_draft_before_new_speech(self):
         self.wait = True
         ws = await self.open()

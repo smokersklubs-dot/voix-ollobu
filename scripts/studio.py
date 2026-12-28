@@ -38,6 +38,8 @@ def main():
         VOICE_QWEN_MMAP=os.getenv("VOICE_QWEN_MMAP", "1"),
         VOICE_QWEN_COMPACT=os.getenv("VOICE_QWEN_COMPACT", "0"),
         VOICE_V11_ENDPOINT=os.getenv("VOICE_V11_ENDPOINT", "0"),
+        VOICE_V17_DRAFT=os.getenv("VOICE_V17_DRAFT", "0"),
+        VOICE_V17_PICO=os.getenv("VOICE_V17_PICO", "0"),
         VOICE_WARM_PREFIXES=os.getenv("VOICE_WARM_PREFIXES", "stock"),
         VOICE_WORLD=os.getenv("VOICE_WORLD", ""),
         VOICE_WORLD_DIR=os.getenv("VOICE_WORLD_DIR", ""),

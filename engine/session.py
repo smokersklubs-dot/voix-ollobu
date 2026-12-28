@@ -11,7 +11,14 @@ from . import controls, local_answers, pc_wire, world
 from .anticipation import Draft, persona
 from .anticipation import eligible as may_overlap
 from .audio import Endpoint, pcm_info
-from .dialogue import Delivery, input_echo, lead_with_result, short_fact, unfinished
+from .dialogue import (
+    Delivery,
+    follow_up,
+    input_echo,
+    lead_with_result,
+    short_fact,
+    unfinished,
+)
 from .host import FinalTurn, VoiceHost
 from .providers import Transcript, sentences
 from .service_intents import consultation
@@ -386,6 +393,42 @@ class Session:
             return local_answers.resolve(text, self.history)
         return None
 
+    def offer_draft(self, epoch, result, *, followup=False):
+        """Overlap local text only. Additional paths never move the VAD boundary."""
+        text, language = result
+        ordinary = getattr(result, "local_draft", False) and not followup
+        extra = (
+            self.pc is None
+            and getattr(self.providers, "extra_drafts", False) is True
+            and isinstance(result, Transcript)
+            and (result.refined or followup)
+        )
+        if (
+            not (ordinary or extra)
+            or getattr(result, "uncertain", False)
+            or not may_overlap(text, language)
+            or not self.state.permit(self.account, "draft")
+        ):
+            return
+        if ordinary:
+            self.vad.read_ready = True
+        self.cancel_draft()
+        self.draft = Draft(
+            epoch,
+            text,
+            language,
+            self.providers.answer(
+                text,
+                language,
+                list(self.history),
+                style=persona(self.capture_opts),
+                draft=True,
+                **({"pc": self.pc} if self.pc else {}),
+            ),
+        )
+        self.private_tasks.add(self.draft.task)
+        self.draft.task.add_done_callback(self.private_tasks.discard)
+
     async def prepare(self, epoch, data, lang):
         # Only the bundled, tool-free decoder may privately precompute text.
         # No client output, persistence, approval, synthesis or host call here.
@@ -409,28 +452,8 @@ class Session:
                         return result, start, time.monotonic()
                     if self.read_only(text, language):
                         self.vad.read_ready = True
-                    elif (
-                        getattr(result, "local_draft", False)
-                        and may_overlap(text, language)
-                        and self.state.permit(self.account, "draft")
-                    ):
-                        self.vad.read_ready = True
-                        self.cancel_draft()
-                        self.draft = Draft(
-                            epoch,
-                            text,
-                            language,
-                            self.providers.answer(
-                                text,
-                                language,
-                                list(self.history),
-                                style=persona(self.capture_opts),
-                                draft=True,
-                                **({"pc": self.pc} if self.pc else {}),
-                            ),
-                        )
-                        self.private_tasks.add(self.draft.task)
-                        self.draft.task.add_done_callback(self.private_tasks.discard)
+                    else:
+                        self.offer_draft(epoch, result)
                 return result, start, time.monotonic()
             if (
                 self.short_reads
@@ -461,6 +484,16 @@ class Session:
             return None
         if asyncio.current_task() is self.prepared and self.vad.speaking:
             self.vad.extra = 18 if unfinished(text, language) else 0
+            # A brief follow-up retains the normal Whisper encoder window.
+            if (
+                self.vad.accelerate
+                and self.history
+                and self.vad.voiced < 55
+                and not hints
+                and 51200 <= len(data) <= 153600
+                and not self.read_only(text, language)
+            ):
+                self.offer_draft(epoch, result, followup=True)
         return result, start, time.monotonic()
 
     async def recognize(self, data, lang, **hints):
@@ -827,7 +860,14 @@ class Session:
                                 and lang == "fr"
                                 and not intent
                             ):
-                                part = lead_with_result(text, part)
+                                question = text
+                                if (
+                                    self.vad.accelerate
+                                    and self.pc is None
+                                    and getattr(self.providers, "extra_drafts", False) is True
+                                ):
+                                    question = follow_up(text, self.history) or text
+                                part = lead_with_result(question, part)
                             if source == "llm" and not parts and input_echo(text, part):
                                 part = "Peux-tu préciser ta demande ?"
                                 source = "clarification"

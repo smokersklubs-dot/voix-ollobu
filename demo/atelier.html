@@ -23,7 +23,7 @@
     </nav>
     <div class="foot">
       <button data-help><i data-icon="help"></i>Guide d’utilisation</button>
-      <div class="stamp"><i data-icon="lock"></i><div><b>Usage interne</b><span>Ollobu · V16</span></div></div>
+      <div class="stamp"><i data-icon="lock"></i><div><b>Usage interne</b><span>Ollobu · Studio voix</span></div></div>
     </div>
   </aside>
   <main>
@@ -61,6 +61,8 @@
           <p class="muted" id="reference"></p>
           <div class="stats"><div><strong id="median"></strong><small id="medLabel"></small></div><div><strong id="fast"></strong><small>Sous 800 ms</small></div></div>
           <div id="spark" aria-hidden="true"></div>
+          <div id="underBudget" aria-hidden="true" hidden></div>
+          <p id="dialogueHint" class="muted" hidden></p>
           <div class="legend"><span>Fin de parole → première voix rendue</span></div>
         </article>
         <article class="panel mic">
@@ -105,9 +107,19 @@
       </article>
     </section>
     <section id="metrics" class="view" hidden>
+      <article id="dialogue" class="panel block" hidden>
+        <div class="line"><h2 id="dialogueTitle">Conversation libre · Qwen</h2><span class="badge">V17 · CPU</span></div>
+        <p class="muted">De la fin de parole au premier son rendu dans Chromium. Deux passages de la même série en français, avec les mêmes voix. Seuls les tours attribués à Qwen figurent ici.</p>
+        <div class="tableWrap"><table aria-labelledby="dialogueTitle">
+          <thead><tr><th scope="col">Mesure</th><th scope="col">Avant</th><th scope="col">Après</th></tr></thead>
+          <tbody id="dialogueRows"></tbody>
+        </table></div>
+        <p class="muted">Le P90 indique le délai dans lequel 90 % des rendus confirmés ont commencé. Les trois dernières lignes donnent les médianes par étape. Elles ne s’additionnent pas.</p>
+        <p class="muted">Entrées synthétiques, sans appareil physique. Des réponses rapides contiennent des erreurs. Le seuil mesure uniquement la vitesse.</p>
+      </article>
       <div class="line toolbar">
         <div><h2 id="source"></h2><p class="muted" id="metricInfo"></p></div>
-        <div class="btns"><button id="resetData" class="outline" hidden>Revenir à la V16</button><button class="solid" id="importBtn"><i data-icon="import"></i>Importer un bilan</button><input id="importFile" type="file" accept=".json,application/json" hidden></div>
+        <div class="btns"><button id="resetData" class="outline" hidden>Revenir au banc</button><button class="solid" id="importBtn"><i data-icon="import"></i>Importer un bilan</button><input id="importFile" type="file" accept=".json,application/json" hidden></div>
       </div>
       <p id="importStatus" role="status"></p>
       <article class="panel block">

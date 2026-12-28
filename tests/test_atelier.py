@@ -65,6 +65,35 @@ class Atelier(unittest.TestCase):
     def write_index(self, index):
         (self.clips / "index.json").write_text(json.dumps(index), encoding="utf-8")
 
+    def test_optional_dialogue_only_embeds_numeric_qwen_aggregates(self):
+        from scripts.score_v17 import compare
+
+        def pack():
+            return json.loads(atelier.bundle(self.clips, self.bench))
+
+        self.assertNotIn("dialogue", pack())
+        archive = atelier.ROOT / "docs/v15/cpu-temoin.json"
+        baseline = json.loads(archive.read_text(encoding="utf-8"))
+        score = compare(baseline, baseline)
+        path = self.root / "docs/v17/bilan.json"
+        path.parent.mkdir()
+        score["candidate"]["llm"]["answer"] = "confidentiel"
+        score["reference"]["all"]["text"] = "confidentiel"
+        path.write_text(json.dumps(score), encoding="utf-8")
+        view = pack()["dialogue"]
+        self.assertNotIn("confidentiel", json.dumps(view))
+        self.assertEqual(view["reference"], view["candidate"])
+        self.assertEqual(view["reference"]["attempts"], 12)
+        self.assertEqual(view["reference"]["below800"], 2)
+        self.assertEqual(view["candidate"]["p50Ms"], 1165)
+        self.assertEqual(view["candidate"]["firstClauseToOutput"], 243)
+        for field, value in (("below800", 13), ("attempts", True), ("p50Ms", "texte")):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                bad = compare(baseline, baseline)
+                bad["candidate"]["llm"][field] = value
+                path.write_text(json.dumps(bad), encoding="utf-8")
+                pack()
+
     def test_escaped_ordered_and_lossless(self):
         raw = atelier.bundle(self.clips, self.bench)
         for c in "<>&\u2028":

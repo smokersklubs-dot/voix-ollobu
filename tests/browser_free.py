@@ -102,6 +102,8 @@ def local_models(port):
         VOICE_QWEN_MMAP=os.getenv("VOICE_QWEN_MMAP", "1"),
         VOICE_QWEN_COMPACT=os.getenv("VOICE_QWEN_COMPACT", "0"),
         VOICE_V11_ENDPOINT=os.getenv("VOICE_V11_ENDPOINT", "0"),
+        VOICE_V17_DRAFT=os.getenv("VOICE_V17_DRAFT", "0"),
+        VOICE_V17_PICO=os.getenv("VOICE_V17_PICO", "0"),
         VOICE_LLM_THREADS=os.getenv("VOICE_LLM_THREADS", "6"),
         VOICE_LAZY_KOKORO="1",
         MODEL_THREADS=os.getenv("MODEL_THREADS", "3"),
@@ -123,11 +125,11 @@ def local_models(port):
 
 async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
     key = secrets.token_urlsafe(32)
-    env = local_models(8784)
-    worker = env["VOICE_STT_URL"]
     with ExitStack() as stack:
         with socket.socket() as test:
-            test.bind(("127.0.0.1", 8784))
+            test.bind(("127.0.0.1", 0))
+            env = local_models(test.getsockname()[1])
+        worker = env["VOICE_STT_URL"]
         sock = stack.enter_context(socket.socket())
         sock.bind(("127.0.0.1", 0))
         url = f"http://127.0.0.1:{sock.getsockname()[1]}"
@@ -200,6 +202,8 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
                     "VOICE_WARM_PREFIXES",
                     "VOICE_QWEN_MMAP",
                     "VOICE_QWEN_COMPACT",
+                    "VOICE_V17_DRAFT",
+                    "VOICE_V17_PICO",
                     "VOICE_V11_ENDPOINT",
                     "VOICE_PARTIALS",
                 )

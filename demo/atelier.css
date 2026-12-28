@@ -89,6 +89,9 @@ header{padding:34px 0 28px}
 .stats strong{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums}
 .stats strong span{font-size:16px;font-weight:520;letter-spacing:0;margin-left:4px;color:#626e84}
 .stats>div+div{border-left:1px solid var(--rule);padding-left:42px}
+#underBudget{display:flex;gap:3px;margin:17px 0 11px}
+#underBudget span{height:13px;border-radius:3px;background:#e8e8f4;flex:1}
+#underBudget .under{background:#655ddd}
 #spark{display:flex;gap:5px;height:34px;align-items:flex-end}
 #spark>span{display:flex;align-items:flex-end;flex:1;background:#f5f5fa;height:100%;border-radius:4px;overflow:hidden}
 #spark b{background:#8983ed;width:100%;border-radius:4px 4px 0 0}
@@ -144,6 +147,11 @@ header{padding:34px 0 28px}
 table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;margin:16px 0 8px;white-space:nowrap}
 th,td{font-variant-numeric:tabular-nums;padding:13px 14px;border-bottom:1px solid var(--rule)}
 th{color:#637087;font-size:13px;background:#f7f8fb}
+#dialogue table{white-space:normal}
+#dialogue :is(th,td){padding:9px 10px}
+#dialogue tr>:not(:first-child){text-align:right;width:26%;white-space:nowrap}
+#dialogue tbody th{background:none;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+#dialogue tr>:last-child{background:var(--tint);color:#4038a2;font-weight:650}
 #milestones,#checklist{margin:14px 0}
 .checkline,.milestone{border-top:1px solid var(--rule);padding:16px 0}
 .checkline label{font-weight:500;cursor:pointer;display:flex;align-items:center;gap:13px}
@@ -191,6 +199,7 @@ dialog::backdrop{background:#10183161;backdrop-filter:blur(4px)}
   #kpis>div:nth-child(odd){padding-left:0;border:0}.barLine{grid-template-columns:1fr auto;gap:5px 16px}
   .timeline{grid-row:2;grid-column:1/-1}.lede{font-size:15px}.smallprint{align-items:flex-start}
   .milestone small{margin-top:4px}.block .line .badge{white-space:normal}
+  #dialogue :is(th,td){font-size:13px;padding:8px 4px}
 }
 @media(max-width:410px){
   .rail button{font-size:11px}.tools #edition i{display:none}.tools #edition{font-size:11px}

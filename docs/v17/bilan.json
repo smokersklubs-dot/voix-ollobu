@@ -1,0 +1,165 @@
+{
+  "passes": 2,
+  "reference": {
+    "all": {
+      "attempts": 32,
+      "confirmed": 32,
+      "failed": 0,
+      "clarifications": 4,
+      "below800": 16,
+      "p50Ms": 705.0,
+      "p90Ms": 1190,
+      "maxMs": 1371,
+      "phases": {
+        "lastInputToFinal": {
+          "p50Ms": 430.0,
+          "p90Ms": 574,
+          "maxMs": 691
+        },
+        "finalToFirstClause": {
+          "p50Ms": 85.0,
+          "p90Ms": 475,
+          "maxMs": 613
+        },
+        "firstClauseToOutput": {
+          "p50Ms": 182.0,
+          "p90Ms": 234,
+          "maxMs": 303
+        }
+      },
+      "missedBeforeFinal": 0,
+      "missedWhileGenerating": 9,
+      "missedWhileRendering": 3
+    },
+    "llm": {
+      "attempts": 24,
+      "confirmed": 24,
+      "failed": 0,
+      "clarifications": 0,
+      "below800": 12,
+      "p50Ms": 785.0,
+      "p90Ms": 1290,
+      "maxMs": 1371,
+      "phases": {
+        "lastInputToFinal": {
+          "p50Ms": 431.0,
+          "p90Ms": 593,
+          "maxMs": 691
+        },
+        "finalToFirstClause": {
+          "p50Ms": 164.0,
+          "p90Ms": 492,
+          "maxMs": 613
+        },
+        "firstClauseToOutput": {
+          "p50Ms": 185.0,
+          "p90Ms": 245,
+          "maxMs": 303
+        }
+      },
+      "missedBeforeFinal": 0,
+      "missedWhileGenerating": 9,
+      "missedWhileRendering": 3
+    }
+  },
+  "candidate": {
+    "all": {
+      "attempts": 32,
+      "confirmed": 32,
+      "failed": 0,
+      "clarifications": 4,
+      "below800": 18,
+      "p50Ms": 651.5,
+      "p90Ms": 1010,
+      "maxMs": 1250,
+      "phases": {
+        "lastInputToFinal": {
+          "p50Ms": 430.5,
+          "p90Ms": 515,
+          "maxMs": 692
+        },
+        "finalToFirstClause": {
+          "p50Ms": 14.0,
+          "p90Ms": 334,
+          "maxMs": 515
+        },
+        "firstClauseToOutput": {
+          "p50Ms": 155.0,
+          "p90Ms": 213,
+          "maxMs": 274
+        }
+      },
+      "missedBeforeFinal": 0,
+      "missedWhileGenerating": 6,
+      "missedWhileRendering": 4
+    },
+    "llm": {
+      "attempts": 24,
+      "confirmed": 24,
+      "failed": 0,
+      "clarifications": 0,
+      "below800": 14,
+      "p50Ms": 725.5,
+      "p90Ms": 1080,
+      "maxMs": 1250,
+      "phases": {
+        "lastInputToFinal": {
+          "p50Ms": 431.0,
+          "p90Ms": 525,
+          "maxMs": 692
+        },
+        "finalToFirstClause": {
+          "p50Ms": 92.0,
+          "p90Ms": 359,
+          "maxMs": 515
+        },
+        "firstClauseToOutput": {
+          "p50Ms": 146.5,
+          "p90Ms": 241,
+          "maxMs": 274
+        }
+      },
+      "missedBeforeFinal": 0,
+      "missedWhileGenerating": 6,
+      "missedWhileRendering": 4
+    }
+  },
+  "changedTextOrSourceOnCompletePairs": [
+    4,
+    6,
+    7,
+    10,
+    14,
+    16,
+    23,
+    30,
+    32
+  ],
+  "changedByField": {
+    "recognized": [
+      4,
+      6,
+      7,
+      10,
+      23
+    ],
+    "source": [],
+    "answer": [
+      4,
+      6,
+      14,
+      16,
+      30,
+      32
+    ]
+  },
+  "sameTextLlmOnsetDelta": {
+    "pairs": 17,
+    "p50Ms": -50,
+    "p90Ms": 50,
+    "maxMs": 110
+  },
+  "require800Met": false,
+  "physical": false,
+  "semanticsVerified": false
+}

@@ -1,4 +1,10 @@
-# Voix Ollobu · V16 en qualification
+# Voix Ollobu · V17 en qualification
+
+[Mesures avant et après](docs/v17/latence.md) · [Ouvrir l’Atelier](docs/v16/atelier.md) · [Bilan des deux passages](docs/v17/bilan.json)
+
+Sur le banc CPU local, la médiane des réponses Qwen passe de 785 à 725,5 ms. **14 sur 24** commencent sous 800 ms. Le P90 reste à 1 080 ms et des erreurs de contenu subsistent. Dans l’Atelier, ouvrir **Performances** pour suivre les étapes du délai. Les deux options expérimentales sont désactivées par défaut. Ces mesures sur entrée synthétique excluent le réseau distant et les appareils physiques.
+
+## V16 en qualification
 
 [Atelier vocal interne et fichier autonome](docs/v16/atelier.md) · [Assistant Windows](scripts/windows/agent/README.md) · [Activation VPS et SDK](docs/v16/qualification.md) · [Mesures audio](docs/v16/audio.md) · [Comparaison Qwen3](docs/v16/comparatif.md)
 

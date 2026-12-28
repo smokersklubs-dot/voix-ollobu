@@ -120,6 +120,42 @@ def _clip(directory, voice, row):
     return {**row, "audio": base64.b64encode(audio).decode("ascii")}
 
 
+def _dialogue(path):
+    """Keep only numeric Qwen aggregates, never transcripts or individual trials."""
+    data = json.loads(_read(path, 65536).decode("utf-8"), object_pairs_hook=_unique)
+    if (
+        not isinstance(data, dict)
+        or type(data.get("passes")) is not int
+        or data.get("passes") not in (1, 2)
+        or data.get("physical") is not False
+        or data.get("semanticsVerified") is not False
+    ):
+        raise ValueError("Bilan logiciel V17 attendu")
+    result = {}
+    for side in ("reference", "candidate"):
+        try:
+            row = data[side]["llm"]
+            n, done, fast = row["attempts"], row["confirmed"], row["below800"]
+            timings = {"p50Ms": row["p50Ms"], "p90Ms": row["p90Ms"]}
+            for phase in ("lastInputToFinal", "finalToFirstClause", "firstClauseToOutput"):
+                timings[phase] = row["phases"][phase]["p50Ms"]
+        except (KeyError, TypeError) as exc:
+            raise ValueError("Bilan Qwen V17 incomplet") from exc
+        if (
+            any(type(v) is not int for v in (n, done, fast))
+            or not 0 <= fast <= done <= n <= 16 * data["passes"]
+            or any(
+                (type(v) not in (int, float) or not -300000 <= v <= 300000)
+                if done else v is not None
+                for v in timings.values()
+            )
+            or (done and not 0 < timings["p50Ms"] <= timings["p90Ms"])
+        ):
+            raise ValueError("Mesures Qwen V17 incohérentes")
+        result[side] = {"attempts": n, "confirmed": done, "below800": fast, **timings}
+    return result
+
+
 def bundle(directory: Path, bench: Path) -> str:
     """Return bounded JSON safe inside the studio's application/json script."""
     index = json.loads(
@@ -138,9 +174,11 @@ def bundle(directory: Path, bench: Path) -> str:
         or not isinstance(report.get("turns"), list)
     ):
         raise ValueError("Rapport du banc virtuel attendu")
-    payload = json.dumps(
-        {"clips": clips, "bench": report}, separators=(",", ":"), allow_nan=False
-    )
+    dataset = {"clips": clips, "bench": report}
+    dialogue = bench.parent.parent / "v17/bilan.json"
+    if dialogue.exists():
+        dataset["dialogue"] = _dialogue(dialogue)
+    payload = json.dumps(dataset, separators=(",", ":"), allow_nan=False)
     return (
         payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
     )

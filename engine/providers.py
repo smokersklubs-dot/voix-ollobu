@@ -76,6 +76,7 @@ class Transcript(tuple):
         )
         obj.uncertain = reply.get("uncertain") is True
         obj.local_draft = reply.get("draft") == "qwen-local-v1"
+        obj.refined = reply.get("uncertain") is False
         obj.timings = {}
         for source, field in (("queueMs", "sttQueueMs"), ("computeMs", "sttComputeMs")):
             value = reply.get(source)
@@ -116,6 +117,7 @@ class Providers:
         self.local_tools = (
             self.low_latency and os.getenv("VOICE_LOCAL_TOOLS", "1") == "1"
         )
+        self.extra_drafts = self.low_latency and os.getenv("VOICE_V17_DRAFT") == "1"
         self.parallel = asyncio.Semaphore(3)
 
     async def audio_answer(self, pcm):

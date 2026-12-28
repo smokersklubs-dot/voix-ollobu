@@ -228,7 +228,7 @@ def _start_frames(pack, voice, times, ids, samples):
     return int(times[0])
 
 
-def _pcm(samples, nano_frames=0, *, with_crop=False):
+def _pcm(samples, nano_frames=0, *, with_crop=False, quick=False):
     """Retain a quiet margin around speech. Never infer lip positions from it."""
     import numpy as np
 
@@ -258,6 +258,12 @@ def _pcm(samples, nano_frames=0, *, with_crop=False):
         if last - stop > 2880 and np.max(np.abs(samples[stop:])) < 0.012:
             last = stop
     offset = int(max(0, first - 1200))
+    if quick and first == active[0] and first >= 1200:
+        # Keep at least 20 ms of attack. Never cut into a low consonant,
+        # a detected boundary spike or the tail of the preceding segment.
+        proposed = offset + 720
+        if np.max(np.abs(samples[offset:proposed])) < 0.0002:
+            offset = proposed
     speech = samples[offset : last + 2281]
     scale = min(1.0, 0.96 / np.max(np.abs(speech)))
     data = (speech * (scale * 32767)).astype("<i2").tobytes()
@@ -292,6 +298,11 @@ def speak(base, text, voice, speed, threads):
     symbols = {index: c for c, index in vocab.items()}
     alignment = []
     pcm = bytearray()
+    quick = (
+        pack == "pico"
+        and os.getenv("VOICE_LOW_LATENCY") == "1"
+        and os.getenv("VOICE_V17_PICO") == "1"
+    )
     for ids in _groups(ipa, vocab):
         feed = {
             "input_ids": ids,
@@ -302,7 +313,7 @@ def speak(base, text, voice, speed, threads):
         samples = outputs[0]
         times = outputs[1] if len(outputs) == 2 else None
         first = _start_frames(pack, voice, times, ids[0], samples)
-        data, crop = _pcm(samples, first, with_crop=True)
+        data, crop = _pcm(samples, first, with_crop=True, quick=quick and not pcm)
         start = len(pcm) // 2
         for a, b, phone in predict(ids[0], times, symbols, len(samples), data, crop):
             alignment.append((start + a, start + b, phone))

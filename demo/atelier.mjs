@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
 const portable = document.documentElement.dataset.edition === 'portable';
 const restricted = new URLSearchParams(location.search).get('noMic') === '1';
-const {clips, bench: reference} = JSON.parse($('dataset').textContent);
+const {clips, bench: reference, dialogue} = JSON.parse($('dataset').textContent);
 const lang = {fr:'Français', en:'Anglais', zh:'Mandarin'};
 const model = clip => clip.provider === 'kitten' ? 'Kitten Pico' : 'Kokoro';
 const fmt = value => value == null ? '—' : Math.round(value).toLocaleString('fr-FR');
@@ -365,28 +365,64 @@ async function testMic(){
 $('testMic').onclick=testMic;
 
 const referenceReport=readReport(JSON.stringify(reference));
+const delayText = n => n == null ? '—' : n.toLocaleString('fr-FR')+' ms';
+const fraction = (n,total) => total ? n+' / '+total : '—';
+if (dialogue) {
+  const rows = [
+    ['Rendus confirmés', r => fraction(r.confirmed, r.attempts)],
+    ['Sous 800 ms', r => fraction(r.below800, r.attempts)],
+    ['Médiane', r => delayText(r.p50Ms)],
+    ['P90', r => delayText(r.p90Ms)],
+    ['Fin de parole → transcription', r => delayText(r.lastInputToFinal)],
+    ['Transcription → première phrase', r => delayText(r.finalToFirstClause)],
+    ['Première phrase → son', r => delayText(r.firstClauseToOutput)]
+  ];
+  for (const [label, value] of rows) {
+    const row=el('tr'), heading=el('th','',label);
+    heading.scope='row';
+    row.append(heading,el('td','',value(dialogue.reference)),el('td','',value(dialogue.candidate)));
+    $('dialogueRows').append(row);
+  }
+  $('dialogue').hidden=false;
+}
 let revision=0;
 const labels={'text-only':'Serveur seul',audio:'Audio sur PC',offline:'PC déconnecté',restored:'PC de retour',speaker:'Haut-parleur',bluetooth:'Bluetooth'};
 function ratio(r){return r.fast==null?'—':r.fast+' / '+r.count;}
-function amount(node,x) {
-  node.textContent=fmt(x);
+function amount(node,x,format=fmt) {
+  node.textContent=format(x);
   if(x!=null)node.append(el('span','','ms'));
 }
 function showReport(r) {
   const isRef=r===referenceReport;
+  const latest=isRef && dialogue?.candidate;
   $('source').textContent=isRef?'Banc de référence V16':'Bilan importé';
   $('metricInfo').textContent=isRef?'28 déc. 2026 · Linux · Chromium · CPU, sans GPU physique':
       r.kind==='device'?'Export du studio · mesures agrégées':r.kind==='routes'?'Essais par sortie déclarée · ordre des délais':'Banc logiciel · fichier local';
   $('resetData').hidden=isRef;
-  $('reference').textContent=(isRef?'Banc V16 · CPU · ':'Bilan importé · ')+fmt(r.count)+' tour'+(r.count===1?'':'s')+' mesuré'+(r.count===1?'':'s');
   const label=r.medianMs!=null?'Médiane':'Moyenne';
-  amount($('median'),r.medianMs??r.meanMs);
-  $('medLabel').textContent=label;
-  $('fast').textContent=ratio(r);
+  $('dialogueHint').hidden=!latest;
   $('spark').replaceChildren();
-  $('spark').hidden=!r.samples.length;
+  $('spark').hidden=!!latest || !r.samples.length;
+  $('underBudget').replaceChildren();
+  $('underBudget').hidden=!latest || !latest.attempts;
+  if(latest){
+    // Grouped counts, never a reconstructed time series.
+    for(let i=0;i<latest.attempts;i++){
+      $('underBudget').append(el('span', i<latest.below800?'under':''));
+    }
+    $('reference').textContent='Banc V17 · Qwen · CPU';
+    amount($('median'),latest.p50Ms,n=>n?.toLocaleString('fr-FR')??'—');
+    $('medLabel').textContent='Médiane';
+    $('fast').textContent=fraction(latest.below800,latest.attempts);
+    $('dialogueHint').textContent='P90 · '+delayText(latest.p90Ms)+' · Essai logiciel';
+  }else{
+    $('reference').textContent=(isRef?'Banc V16 · CPU · ':'Bilan importé · ')+fmt(r.count)+' tour'+(r.count===1?'':'s')+' mesuré'+(r.count===1?'':'s');
+    amount($('median'),r.medianMs??r.meanMs);
+    $('medLabel').textContent=label;
+    $('fast').textContent=ratio(r);
+  }
   const max=Math.max(1000,(r.maxMs??0)*1.1);
-  for(const s of r.samples.slice(0,20)){
+  for(const s of latest?[]:r.samples.slice(0,20)){
     const col=el('span'), fill=el('b');
     fill.style.height=(100*s.onsetMs/max)+'%';
     col.title=labels[s.mode]+' · '+fmt(s.onsetMs)+' ms';
@@ -452,7 +488,9 @@ $('resetData').onclick=()=>{++revision;showReport(referenceReport);$('importStat
 const milestones=[
   ['Studio vocal','Appels, interruption, dictée et comparaison de voix testés en logiciel.','Testé',true],
   ['Relais PC / serveur','Déconnexion et reprise validées sur un banc local avec signaux synthétiques.','Testé',true],
-  ['Réponse sous 800 ms','Aucun des quatre appels du banc de référence ne respecte ce délai.','À accélérer'],
+  ['Réponse sous 800 ms',dialogue
+    ? 'Qwen sur CPU · '+fraction(dialogue.candidate.below800,dialogue.candidate.attempts)+' sous le seuil. Ouvre Performances pour comparer les délais.'
+    : 'Aucun des quatre appels du banc V16 ne respecte ce délai.','À accélérer'],
   ['NVIDIA et VPS','Mesurer le trajet complet avec une RTX 4060, le réseau client et le serveur.','À mesurer'],
   ['iPhone et Samsung','Micro, sortie physique, Bluetooth et mise en veille sur chaque appareil.','À tester'],
   ['Distribution','Signature Windows, licences des voix et revue de sécurité avant diffusion.','À valider']
