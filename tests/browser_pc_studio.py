@@ -21,6 +21,7 @@ async def main():
         with patch.dict(
             os.environ,
             VOICE_PC_AGENT="1",
+            VOICE_PC_AUDIO="1",
             VOICE_ORIGINS=url,
             VOICE_LLM_URL="http://127.0.0.1:8766",
         ):
@@ -53,7 +54,10 @@ async def main():
                     not await page.is_checked("#pcUse")
                     and not await code.text_content()
                 )
+                await expect(page.locator("#pcSound")).to_be_disabled()
                 await page.check("#pcUse")
+                await expect(page.locator("#pcSound")).to_be_enabled()
+                await page.check("#pcSound")
                 await page.fill("#key", second)
                 await expect(page.locator("#pcUse")).to_be_hidden()
                 await page.click("#pcRefresh")
@@ -62,6 +66,7 @@ async def main():
                 await page.click("#pcRefresh")
                 await expect(page.locator("#pcStatus")).to_contain_text("Bureau")
                 assert not await page.is_checked("#pcUse")
+                assert not await page.is_checked("#pcSound")
                 await page.click("#pcForget")
                 await expect(page.locator("#pcStatus")).to_contain_text("Aucun PC")
                 assert not await unlink_pc(service, link)

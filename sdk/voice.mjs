@@ -30,6 +30,7 @@ export class VoiceClient {
   #key;
   #getTicket;
   #pcId;
+  #pcAudio;
   constructor({ botId, key, getTicket, consent, mode = 'call', inputId = '', outputId = '',
                 native = false, autoReconnect = mode !== 'preview', echoGuard = true, localBargeIn = true,
                 pauseWhenHidden = mobileScreen(), onEvent = () => {}, ...params }) {
@@ -45,7 +46,10 @@ export class VoiceClient {
     if (params.pcId !== undefined && (native || mode !== 'call' || params.direct ||
         typeof params.pcId!=='string' || !/^[a-f0-9]{32}$/.test(params.pcId)))
       throw fault('config', 'Association au PC invalide pour cette session.');
+    if (params.pcAudio !== undefined && (typeof params.pcAudio !== 'boolean' || !params.pcId))
+      throw fault('config', 'Le transfert audio exige un PC associé et une autorisation explicite.');
     this.#pcId = params.pcId;
+    this.#pcAudio = params.pcAudio === true;
     this.consent = consent;
     this.mode = mode;
     this.direct = params.direct === true;
@@ -308,6 +312,7 @@ export class VoiceClient {
     if (this.consent !== true) throw fault('consent', 'Autorisation explicite requise.');
     const body = {botId:this.botId, consent:true, mode:this.mode, ...(this.direct ? {direct:true} : {})};
     if(this.#pcId) body.pcId=this.#pcId;
+    if(this.#pcAudio) body.pcAudio=true;
     const abort = new AbortController();
     const relay = () => abort.abort();
     this.controller.signal.addEventListener('abort', relay, {once:true});

@@ -257,3 +257,37 @@ class LocalOllama(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(RuntimeError):
                 await self.consume(messages)
         self.assertEqual(len(self.bodies), 1)
+
+    async def test_fixed_candidates_require_their_own_manifest_and_gpu(self):
+        self.assertEqual(pc.SUPPORTED, ("qwen3:0.6b", "qwen3:1.7b", "qwen3:4b"))
+        self.assertEqual(len(set(pc._MANIFESTS.values())), 3)
+        for name in pc.SUPPORTED[1:]:
+            gpu = pc.OllamaGPU(self.http, model=name)
+            self.assertEqual(gpu.model, name)
+            self.assertEqual(await gpu.installation(), "absent")
+            with self.assertRaises(AttributeError):
+                gpu.model = "qwen3:0.6b"
+            self.tag.update(name=name, model=name)
+            self.assertEqual(await gpu.installation(), "incompatible")
+            self.assertFalse(await gpu.warm())
+            self.tag["digest"] = "sha256:" + pc._MANIFESTS[name]
+            self.assertEqual(await gpu.installation(), "verified")
+            self.running.update(name=name, model=name)
+            self.data = event("OK", True, model=name)
+            self.assertFalse(await gpu.warm())
+            self.running["digest"] = pc._MANIFESTS[name]
+            self.assertTrue(await gpu.warm())
+            self.assertEqual([x async for x in gpu.tokens(CONVERSATION)], ["OK"])
+            self.assertEqual(self.bodies[-1]["model"], name)
+            self.data = event("other", True)
+            with self.assertRaises(RuntimeError):
+                await anext(gpu.tokens(CONVERSATION))
+        for model in ["unknown", "qwen3:latest", "qwen3:4b-cloud", None, [], True]:
+            with self.assertRaises(ValueError):
+                pc.OllamaGPU(self.http, model)
+        self.assertTrue(
+            all(
+                path in {"/api/tags", "/api/ps", "/api/generate"}
+                for _, path in self.paths
+            )
+        )

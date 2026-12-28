@@ -8,6 +8,13 @@ export function mountPC($, canAccess) {
     for (const id of Object.keys(samples)) $(id).textContent = '';
     turn = target = null;
   }
+  let withAudio = false;
+  const sound = $('pcSound');
+  const stages = new Map();
+  function clearStages() {
+    stages.clear();
+    $('pcStages').textContent = '';
+  }
   let enabled = false, eligible = false, locked = false;
   let id, revision = 0, inflight = false, timer;
   const panel = $('pcPanel'), use = $('pcUse'), status = $('pcStatus');
@@ -21,6 +28,9 @@ export function mountPC($, canAccess) {
     const disabled = locked || inflight || panel.hidden || !canAccess();
     use.disabled = disabled || !id;
     $('pcOpt').hidden = !id;
+    $('pcSoundOpt').hidden = !id || !withAudio;
+    sound.disabled = disabled || !withAudio || !use.checked || !id;
+    if (!use.checked || !withAudio) sound.checked = false;
     $('pcRefresh').disabled = $('pcPair').disabled = $('pcForget').disabled = disabled;
     $('pcPair').hidden = !!id;
     $('pcForget').hidden = !id && $('pcInvite').hidden;
@@ -35,8 +45,11 @@ export function mountPC($, canAccess) {
     inflight = false;
     status.textContent = 'VPS par défaut. Actualise pour vérifier ton PC.';
     $('pcRoute').textContent = '';
+    $('pcCapabilities').textContent = '';
+    clearStages();
     draw();
   }
+  use.onchange = draw;
   async function request(method, suffix='') {
     if (locked || inflight || panel.hidden || !canAccess()) return;
     const current = ++revision;
@@ -67,7 +80,14 @@ export function mountPC($, canAccess) {
         if (id !== data.pcId) resetResults();
         id = data.paired ? data.pcId : null;
         if (id || method === 'DELETE') clearCode();
-        status.textContent = id ? data.name + ' · ' + (data.ready ?
+        const media = data.services || [];
+        const caps = [
+          data.ready && data.model,
+          media.includes('stt') && 'Whisper FR/EN',
+          media.includes('tts') && 'Kokoro · Siwis et Heart'
+        ].filter(Boolean);
+        $('pcCapabilities').textContent = caps.join(' · ');
+        status.textContent = id ? data.name + ' · ' + (data.ready || media.length ?
           (data.busy ? 'occupé' : 'prêt pour le calcul') : 'indisponible, relais sur le VPS') :
           'Aucun PC associé. Calcul sur le VPS.';
       }
@@ -89,7 +109,7 @@ export function mountPC($, canAccess) {
   };
   return {
     reset,
-    enable(flag) { enabled = flag && globalThis.isSecureContext; reset(); },
+    enable(flag, audio=false) { enabled = flag && globalThis.isSecureContext; withAudio = audio; reset(); },
     controls(call, busy) {
       eligible = call;
       locked = busy;
@@ -99,21 +119,30 @@ export function mountPC($, canAccess) {
     ticket() {
       turn = target = null;
       const ok = enabled && eligible && use.checked && id && !inflight;
-      use.checked = false;
+      const audio = withAudio && sound.checked;
+      sound.checked = use.checked = false;
+      clearStages();
       clearCode();
       $('pcRoute').textContent = '';
-      return ok ? {pcId:id} : {};
+      return ok ? {pcId:id, ...(audio ? {pcAudio:true} : {})} : {};
     },
     observe(e, onsetMs) {
       if (!enabled || !id) return;
       if (e.type === 'vad' && e.speaking === true) {
         turn = e.turn;
+        clearStages();
         target = null;
         $('pcRoute').textContent = '';
       }
       if (e.turn !== turn || turn == null) return;
+      if (e.type === 'metrics') {
+        for (const [label, value] of [['Écoute',e.pcSTT],['Dialogue',e.pcRoute],['Voix',e.pcTTS]]) {
+          if (Object.hasOwn(routes,value)) stages.set(label, value === 'answer' ? 'PC' : 'VPS');
+        }
+        $('pcStages').textContent = [...stages].map(([label,where]) => label + ' sur ' + where).join(' · ');
+      }
       if (e.type === 'metrics' && Object.hasOwn(routes,e.pcRoute)) {
-        $('pcRoute').textContent = routes[e.pcRoute];
+        $('pcRoute').textContent = routes[e.pcRoute] + (e.pcModel ? ' · ' + e.pcModel : '');
         target = e.pcRoute === 'answer' ? 'pcFast' : 'pcCPU';
       }
       if (['barge_in','interrupted','error'].includes(e.type)) turn = null;
@@ -124,7 +153,7 @@ export function mountPC($, canAccess) {
       stats.start();
       stats.record(Math.round(onsetMs));
       const {below800,count,medianMs,p90Ms,lastMs} = stats.summary(false);
-      const label = target === 'pcFast' ? 'PC' : 'Secours VPS';
+      const label = target === 'pcFast' ? 'Dialogue PC' : 'Dialogue VPS';
       $(target).textContent = label + ' · ' + below800 + '/' + count + ' sous 800 ms au rendu' +
         (count === 1 ? ' · ' + lastMs + ' ms' : ' · médiane ' + medianMs + ' ms · P90 ' + p90Ms + ' ms');
     },

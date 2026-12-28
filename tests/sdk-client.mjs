@@ -591,3 +591,13 @@ test('le PC choisi est limité au ticket, sans identifiant dans les trames audio
     assert.throws(()=> new VoiceClient({botId:'bot',mode:'call',pcId,...options}),/Association/);
   }
 });
+
+test('le transfert de son exige un choix explicite et ne sort pas du ticket',async t=>{
+  const pcId='b'.repeat(32);
+  for (const opts of [{pcAudio:true},{pcId,pcAudio:1},{pcId,pcAudio:'false'}])
+    assert.throws(()=> new VoiceClient({botId:'bot',mode:'call',...opts}),/audio/);
+  const {connect,requests,sent} = setup(t,{pcId,pcAudio:true,mode:'call'});
+  await connect();
+  assert.equal(JSON.parse(requests[0].opts.body).pcAudio,true);
+  assert.equal(JSON.stringify(sent).includes('pcAudio'),false);
+});

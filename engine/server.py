@@ -36,6 +36,7 @@ class Ticket:
     preview_digest: bytes | None
     tenant: str | None = None
     pc_id: str | None = None
+    pc_audio: bool = False
 
     @classmethod
     def issue(cls, account, bot, now, body, *, tenant=None):
@@ -204,7 +205,7 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
         and s.providers.llm == "local"
         and s.providers.model == pc.MODEL
     ):
-        pool = pc.Pool(s, path)
+        pool = pc.Pool(s, path, enable_audio=os.getenv("VOICE_PC_AUDIO") == "1")
         pool.install(app)
     storage = pool
     if not storage and Path(str(path) + ".pc.db").is_file():
@@ -253,11 +254,18 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
         grant = Ticket.issue(
             account, bot, now, body, tenant=member.tenant if member else None
         )
+        if "pcAudio" in body and (
+            type(body["pcAudio"]) is not bool or "pcId" not in body
+        ):
+            raise web.HTTPBadRequest()
         if "pcId" in body:
             if pool is None or grant.mode != "call" or grant.direct:
                 raise web.HTTPForbidden()
             pool.validate(account, body["pcId"])
-            grant = replace(grant, pc_id=body["pcId"])
+            audio = body.get("pcAudio", False)
+            if audio and not pool.enable_audio:
+                raise web.HTTPForbidden()
+            grant = replace(grant, pc_id=body["pcId"], pc_audio=audio)
         if not s.permit(account, "ticket"):
             raise web.HTTPTooManyRequests()
         if s.workspace:
@@ -387,6 +395,7 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
                 ],
                 workspace=s.workspace is not None,
                 pcAgent=pool is not None,
+                pcAudio=bool(pool and pool.enable_audio),
                 stt=s.providers.stt,
                 llm="host" if host is not None else s.providers.llm,
                 direct=host is None and bool(getattr(s.providers, "direct_url", None)),
@@ -473,7 +482,7 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
                 s.save(a, bot, opts)
             call = Session(ws, s, a, bot, mode, opts, direct=direct, host=host)
             if item.pc_id and pool:
-                call.pc = pc.Binding(pool, a, item.pc_id)
+                call.pc = pc.Binding(pool, a, item.pc_id, audio=item.pc_audio)
             s.clients[a].add(call)
             s.counts[a]["sessions"] += 1
             await call.ready()

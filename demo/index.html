@@ -304,9 +304,12 @@
             <p class="note">Code personnel à usage unique, valable 3 minutes. Ne le partage pas.</p>
             <code id="pcCode" translate="no"></code>
           </div>
-          <label class="checkbox" id="pcOpt" hidden><input type="checkbox" id="pcUse"><span>Pour cet appel, j’autorise l’envoi à ce PC du texte, des transcriptions provisoires, de la consigne et des six derniers messages. Le son reste sur le service vocal.</span></label>
+          <label class="checkbox" id="pcOpt" hidden><input type="checkbox" id="pcUse"><span>Pour cet appel, j’autorise l’envoi à ce PC du texte, des transcriptions provisoires, de la consigne et des six derniers messages.</span></label>
+          <label class="checkbox" id="pcSoundOpt" hidden><input type="checkbox" id="pcSound"><span>J’autorise aussi le traitement des extraits de ma voix et de la synthèse par ce PC, pour cet appel uniquement. Le serveur garde le relais.</span></label>
+          <p class="note" id="pcCapabilities"></p>
           <button type="button" class="link" id="pcForget" hidden>Révoquer ce PC</button>
           <p class="note" role="status" id="pcRoute"></p>
+          <p class="note" id="pcStages"></p>
           <p class="note" id="pcFast"></p>
           <p class="note" id="pcCPU"></p>
         </details>

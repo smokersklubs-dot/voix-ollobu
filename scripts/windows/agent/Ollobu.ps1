@@ -1,11 +1,15 @@
 ﻿#Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu','Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall','Benchmark')]
+    [ValidateSet('Menu','Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall','Benchmark','Setup','Diagnose','Configure','Compare','AudioCPU','AudioCUDA')]
     [string] $Action = 'Menu',
     [string] $Server,
     [string] $Device,
-    [string] $PythonExe
+    [string] $PythonExe,
+    [ValidateSet('qwen3:0.6b','qwen3:1.7b','qwen3:4b')]
+    [string] $Model,
+    [ValidateSet('off','on')]
+    [string] $Audio
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -23,6 +27,8 @@ $Startup = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup
 $Shortcut = Join-Path $Startup 'Ollobu Voice Agent.lnk'
 $LaunchArguments = '-I "' + $Control + '" run'
 
+. (Join-Path $PSScriptRoot 'Setup.ps1')
+
 function Assert-OllobuFolder {
     param([string] $Path)
     if ([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReparsePoint) {
@@ -36,6 +42,13 @@ function Assert-OllobuRuntime {
     }
     Assert-OllobuFolder $Base
     Assert-OllobuFolder $App
+}
+
+function Assert-OllobuV16 {
+    Assert-OllobuRuntime
+    if (-not [IO.File]::Exists((Join-Path $App 'scripts\pc_audio_install.py'))) {
+        throw 'Version antérieure de l''agent. Désinstallez-la avec le choix 10 avant de réinstaller.'
+    }
 }
 
 function Invoke-OllobuCli {
@@ -58,24 +71,18 @@ function Install-OllobuRuntime {
     if (Test-Path -LiteralPath $App) {
         throw 'Le dossier Runtime existe déjà. Aucun écrasement. Désinstallez la version précédente avant de la remplacer.'
     }
-    $Files = @('scripts\__init__.py', 'scripts\pc_agent.py', 'engine\world-assets.json', 'requirements-pc.txt')
+    $Files = @('scripts\__init__.py', 'scripts\pc_agent.py', 'scripts\pc_audio_install.py',
+        'scripts\models.py', 'engine\world-assets.json', 'requirements-pc.txt',
+        'requirements-pc-audio-common.txt', 'requirements-pc-audio.txt', 'requirements-pc-audio-cuda.txt')
     foreach ($File in $Files) {
         if (-not (Test-Path -LiteralPath (Join-Path $Source $File) -PathType Leaf)) {
             throw 'Extrayez le dépôt complet de la branche avant de lancer cet assistant.'
         }
     }
-    if ($PythonExe) {
-        if (-not [IO.Path]::IsPathRooted($PythonExe) -or -not [IO.File]::Exists($PythonExe)) {
-            throw 'Indiquez le chemin absolu de python.exe 3.12 x64.'
-        }
-        $Interpreter = $PythonExe
-        $Version = @()
-    } else {
-        $Interpreter = (Get-Command py.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
-        $Version = @('-3.12')
-    }
-    & $Interpreter @Version -I -c 'import sys; sys.exit(0 if sys.version_info[:2]==(3,12) and sys.maxsize>2**32 else 1)'
-    if ($LASTEXITCODE -ne 0) { throw 'Python 3.12 64 bits est requis.' }
+    $Runtime = Find-OllobuPython
+    if (-not $Runtime) { throw 'Python 3.12 64 bits est requis.' }
+    $Interpreter = $Runtime.File
+    $Version = $Runtime.Args
     [void] [IO.Directory]::CreateDirectory($Base)
     Assert-OllobuFolder $Base
     New-Item -ItemType Directory -Path $App -ErrorAction Stop | Out-Null
@@ -129,26 +136,64 @@ function Set-OllobuStartup {
 }
 
 function Invoke-OllobuAction {
-    param([string] $Choice)
+    param(
+        [string] $Choice,
+        [string] $SelectedModel = $Model,
+        [string] $SelectedAudio = $Audio,
+        [string] $Origin = $Server,
+        [string] $Label = $Device
+    )
+    if ($Choice -eq 'Setup') { Invoke-OllobuSetup; return }
+    if ($Choice -eq 'Diagnose') { Get-OllobuHardware; return }
     if ($Choice -eq 'Install') { Install-OllobuRuntime; return }
     Assert-OllobuRuntime
+    if ($Choice -in @('Compare','Configure','AudioCPU','AudioCUDA')) {
+        Assert-OllobuV16
+        Invoke-OllobuControl 'idle'
+    }
+    if ($Choice -in @('Model','Configure')) {
+        if (-not $SelectedModel -and $Action -eq 'Menu') {
+            $Number = Read-Host 'Modèle  1 Qwen3 0.6B, 2 Qwen3 1.7B, 3 Qwen3 4B'
+            if ($Number -notmatch '^[1-3]$') { throw 'Choix de modèle invalide.' }
+            $SelectedModel = $DialogueModels[[int]$Number - 1]
+        }
+        if (-not $SelectedModel -and $Choice -eq 'Model') { $SelectedModel = $DialogueModels[0] }
+        if (-not $DialogueModels.Contains($SelectedModel)) { throw 'Choisissez un modèle du catalogue.' }
+    }
     switch ($Choice) {
+        'Compare' { Invoke-OllobuCli @('compare') }
+        'Configure' {
+            if (-not $SelectedAudio -and $Action -eq 'Menu') {
+                $SelectedAudio = Read-Host 'Audio local déjà installé, on pour activer ou off pour désactiver'
+            }
+            if (-not @('on','off').Contains($SelectedAudio)) { throw 'Choisissez on ou off pour le module audio.' }
+            Invoke-OllobuCli @('configure','--model',$SelectedModel,'--audio',$SelectedAudio)
+        }
+        { $_ -in @('AudioCPU','AudioCUDA') } {
+            $Options = @()
+            if ($Choice -eq 'AudioCUDA') { $Options = @('--cuda') }
+            Push-Location -LiteralPath $App
+            try {
+                & $Py -E -s -m scripts.pc_audio_install @Options
+                if ($LASTEXITCODE -ne 0) { throw 'Module audio indisponible. Le serveur conserve le traitement.' }
+            } finally { Pop-Location }
+        }
         'Model' {
             $Ollama = (Get-Command ollama.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
             $OldHost = $env:OLLAMA_HOST
             try {
                 $env:OLLAMA_HOST = 'http://127.0.0.1:11434'
-                & $Ollama pull qwen3:0.6b
+                & $Ollama pull $SelectedModel
                 if ($LASTEXITCODE -ne 0) { throw 'Préparation du modèle impossible.' }
             } finally { $env:OLLAMA_HOST = $OldHost }
         }
         'Pair' {
             if ([IO.File]::Exists($Link)) { throw 'Dissociez le PC avant de changer de compte.' }
-            $Address = $Server
-            $Name = $Device
+            $Address = $Origin
+            $Name = $Label
             if (-not $Address) { $Address = Read-Host 'Adresse HTTPS du service vocal' }
             if (-not $Name) { $Name = Read-Host 'Nom public de ce PC, par exemple Bureau' }
-            if ($Address -notmatch '^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?/?$' -or $Name -notmatch '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$') {
+            if (-not (Test-OllobuAddress $Address $Name)) {
                 throw 'Utilisez une origine HTTPS sans chemin ni clé et un nom court sans espaces.'
             }
             Invoke-OllobuCli @('pair','--server',$Address.TrimEnd('/'),'--device',$Name)
@@ -182,12 +227,12 @@ if ($Action -ne 'Menu') {
     return
 }
 
-$Options = @('Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall','Benchmark')
+$Options = @('Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall','Benchmark','Setup','Diagnose','AudioCPU','AudioCUDA','Compare','Configure')
 while ($true) {
     Write-Host ''
     Write-Host 'Ollobu  |  Agent vocal Windows' -ForegroundColor Cyan
     Write-Host ' 1  Installer pour cette session utilisateur'
-    Write-Host ' 2  Télécharger le modèle Qwen3 0.6B dans Ollama'
+    Write-Host ' 2  Télécharger un modèle Qwen3 dans Ollama'
     Write-Host ' 3  Associer mon compte à ce PC'
     Write-Host ' 4  Démarrer maintenant au premier plan (Ctrl+C pour quitter)'
     Write-Host ' 5  Consulter le statut'
@@ -197,10 +242,17 @@ while ($true) {
     Write-Host ' 9  Dissocier ce PC'
     Write-Host '10  Désinstaller et dissocier'
     Write-Host '11  Mesurer le modèle sur ce PC sans compte ni micro'
+    Write-Host '12  Ouvrir la configuration guidée' -ForegroundColor Cyan
+    Write-Host '13  Détecter le matériel et les prérequis'
+    Write-Host '14  Télécharger et installer le module audio CPU'
+    Write-Host '15  Télécharger et installer le module audio CUDA'
+    Write-Host '16  Comparer les modèles déjà téléchargés'
+    Write-Host '17  Choisir le modèle et activer ou désactiver le module audio'
     Write-Host ' 0  Fermer ce menu'
     $Answer = Read-Host 'Choix'
     if ($Answer -eq '0') { break }
-    if ($Answer -notmatch '^(11|10|[1-9])$') { continue }
+    if ($Answer -notmatch '^(1[0-7]|[1-9])$') { continue }
+    if ($Answer -in @('14','15') -and (Read-Host 'Télécharger les modèles audio et leurs dépendances ? Tapez OUI') -ne 'OUI') { continue }
     if ($Answer -in @('9','10') -and (Read-Host 'Effacer le lien sur ce PC ? Tapez OUI') -ne 'OUI') { continue }
     try { Invoke-OllobuAction $Options[[int]$Answer - 1] }
     catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }

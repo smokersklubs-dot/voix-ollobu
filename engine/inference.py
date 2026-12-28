@@ -31,6 +31,68 @@ BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("MODEL_THREADS", "3"))
 
 
+def whisper_text(recognizer, x, lang, ctx, hint):
+    """Run on the model's serial lane, both on the host and the paired PC."""
+    if len(x) < 32000:
+        x = np.pad(x, (0, 32000 - len(x)))
+    # pywhispercpp reuses mutable parameters on the serial STT lane.
+    # An empty prompt explicitly overwrites any preceding request.
+    try:
+        result = recognizer.transcribe(
+            x,
+            language=lang,
+            temperature=0.0,
+            temperature_inc=0.0,
+            audio_ctx=ctx,
+            no_context=True,
+            initial_prompt=hint,
+        )
+    finally:
+        if hint:
+            recognizer._params.initial_prompt = ""
+    text = " ".join(seg.text.strip() for seg in result if seg.text.strip())
+    if re.search(r"(.{2,48}?)\1{7,}", text):
+        # Reject a decoder loop instead of sending it to the agent.
+        text = ""
+    return text
+
+
+def whisper_probabilities(recognizer):
+    import _pywhispercpp as pw
+
+    # A decoder score is a heuristic, not calibrated word confidence.
+    # Only look at this request's tokens on the serial native lane.
+    c = recognizer._ctx
+    return [
+        pw.whisper_full_get_token_p(c, j, k)
+        for j in range(pw.whisper_full_n_segments(c))
+        for k in range(1, pw.whisper_full_n_tokens(c, j) - 1)
+    ]
+
+
+def kokoro_pcm(synth, text, voice, speed):
+    selector = style_vector(voice, synth.voices)
+    if LANG[voice] == "zh":
+        from .mandarin import phonemize
+
+        samples, rate = synth.create(
+            phonemize(text), voice=selector, speed=speed, is_phonemes=True
+        )
+    else:
+        samples, rate = synth.create(
+            text, voice=selector, speed=speed, lang=LANG[voice]
+        )
+    if (
+        rate != 24000
+        or not len(samples)
+        or len(samples) > 4000000
+        or not np.isfinite(samples).all()
+    ):
+        raise ValueError("invalid PCM")
+    samples *= min(1.0, 0.96 / max(0.01, float(np.abs(samples).max())))
+    return (samples * 32767).astype("<i2").tobytes()
+
+
 class Models:
     def __init__(self):
         # One serial lane per native context, including after client cancellation.
@@ -163,41 +225,12 @@ class Models:
             ctx = 128 if len(x) <= 33600 else 160
         if preview and lang == "fr" and len(x) <= 54400 and ctx == 512:
             ctx = 192
-        if len(x) < 32000:
-            x = np.pad(x, (0, 32000 - len(x)))
-        # pywhispercpp reuses mutable parameters on the serial STT lane.
-        # An empty prompt explicitly overwrites any preceding request.
-        try:
-            result = recognizer.transcribe(
-                x,
-                language=lang,
-                temperature=0.0,
-                temperature_inc=0.0,
-                audio_ctx=ctx,
-                no_context=True,
-                initial_prompt=hint,
-            )
-        finally:
-            if hint:
-                recognizer._params.initial_prompt = ""
-        text = " ".join(seg.text.strip() for seg in result if seg.text.strip())
-        if re.search(r"(.{2,48}?)\1{7,}", text):
-            # Reject a decoder loop instead of sending it to the agent.
-            text = ""
+        text = whisper_text(recognizer, x, lang, ctx, hint)
         if compact and (not text or "[" in text or "♪" in text):
             # A shortened window can loop. Retry once with the normal context.
             return self.decode(raw, lang, with_language, preview)
         if (conversational or (refine and french_final and not hint)) and with_language:
-            import _pywhispercpp as pw
-
-            # A decoder score is a heuristic, not calibrated word confidence.
-            # Only look at this request's tokens on the serial native lane.
-            c = recognizer._ctx
-            probs = [
-                pw.whisper_full_get_token_p(c, j, k)
-                for j in range(pw.whisper_full_n_segments(c))
-                for k in range(1, pw.whisper_full_n_tokens(c, j) - 1)
-            ]
+            probs = whisper_probabilities(recognizer)
             if not conversational:
                 uncertain = not probs or (
                     sum(probs) / len(probs) < 0.67 and min(probs) < 0.14
@@ -237,6 +270,9 @@ class Models:
 
             rt.disable_telemetry_events()
             opts = rt.SessionOptions()
+            if os.getenv("VOICE_ONNX_ARENA") == "0":
+                opts.enable_cpu_mem_arena = False
+                opts.enable_mem_pattern = False
             opts.intra_op_num_threads = THREADS
             opts.inter_op_num_threads = 1
             opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
@@ -250,26 +286,7 @@ class Models:
                 raise RuntimeError("Fournisseur audio demandé non chargé")
             session.disable_fallback()
             self.synth = Kokoro.from_session(session, str(BASE / "voices-v1.0.bin"))
-        selector = style_vector(voice, self.synth.voices)
-        if LANG[voice] == "zh":
-            from .mandarin import phonemize
-
-            samples, rate = self.synth.create(
-                phonemize(text), voice=selector, speed=speed, is_phonemes=True
-            )
-        else:
-            samples, rate = self.synth.create(
-                text, voice=selector, speed=speed, lang=LANG[voice]
-            )
-        if (
-            rate != 24000
-            or not len(samples)
-            or len(samples) > 4000000
-            or not np.isfinite(samples).all()
-        ):
-            raise ValueError("invalid PCM")
-        samples *= min(1.0, 0.96 / max(0.01, float(np.abs(samples).max())))
-        return (samples * 32767).astype("<i2").tobytes()
+        return kokoro_pcm(self.synth, text, voice, speed)
 
     async def run(self, key, fn, *args, timeout=35):
         async with asyncio.timeout(timeout), self.limit:

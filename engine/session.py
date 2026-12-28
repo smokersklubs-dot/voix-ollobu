@@ -7,13 +7,13 @@ import secrets
 import time
 from collections import OrderedDict
 
-from . import controls, local_answers, world
+from . import controls, local_answers, pc_wire, world
 from .anticipation import Draft, persona
 from .anticipation import eligible as may_overlap
 from .audio import Endpoint, pcm_info
 from .dialogue import Delivery, input_echo, lead_with_result, short_fact, unfinished
 from .host import FinalTurn, VoiceHost
-from .providers import sentences
+from .providers import Transcript, sentences
 from .service_intents import consultation
 from .tts import STYLES, synthesize, voices
 
@@ -399,9 +399,7 @@ class Session:
                 and not (self.history and self.vad.voiced < 55)
                 and 51200 <= len(data) <= 153600
             ):
-                result = await self.providers.transcribe(
-                    data, lang, conversational=True
-                )
+                result = await self.recognize(data, lang, conversational=True)
                 text, language = result
                 if epoch != self.turn or not text:
                     return None
@@ -455,7 +453,7 @@ class Session:
                     return candidate, start, time.monotonic()
             # A brief follow-up needs the normal encoder window. Reducing
             # context here can turn an elliptical subject into a different word.
-            result = await self.providers.transcribe(data, lang, **hints)
+            result = await self.recognize(data, lang, **hints)
             text, language = result
         except Exception:
             return None
@@ -464,6 +462,37 @@ class Session:
         if asyncio.current_task() is self.prepared and self.vad.speaking:
             self.vad.extra = 18 if unfinished(text, language) else 0
         return result, start, time.monotonic()
+
+    async def recognize(self, data, lang, **hints):
+        # Only bounded turns with an explicit language and two separate permissions.
+        # Keep partials, dictation and vocabulary/mission-specific decodes on the VPS.
+        if (
+            self.pc is None
+            or not self.pc.audio
+            or self.mode != "call"
+            or lang not in pc_wire.LANGUAGES
+            or not 5760 <= len(data) <= pc_wire.MAX_INPUT
+            or hints.get("glossary")
+            or hints.get("short_read")
+        ):
+            return await self.providers.transcribe(data, lang, **hints)
+
+        async def cpu():
+            yield await self.providers.transcribe(data, lang, **hints)
+
+        trace = {}
+        job = {"type": "stt", "lang": lang, "pcm": pc_wire.encode(data)}
+        async with contextlib.aclosing(self.pc.dispatch(job, cpu, trace)) as stream:
+            result = await anext(stream)
+            if isinstance(result, str):
+                # The agent is never trusted to select a tool, prompt, or glossary.
+                local = (
+                    {"draft": "qwen-local-v1"} if hints.get("conversational") else {}
+                )
+                result = Transcript(result, lang, local)
+            if isinstance(result, Transcript):
+                result.pc_route = trace["pcSTT"]
+            return result
 
     async def preview(self, epoch, data, lang, voiced):
         try:
@@ -545,8 +574,12 @@ class Session:
                 await self.block(epoch, w, voice, "" if sent else text)
                 sent = True
 
-            reuse = self.book and self.mode == "call" and self.snapshot
-            cached = self.cache.get(key)
+            # Never keep client-produced audio in server caches.
+            remote = self.pc and self.pc.audio and voice in pc_wire.VOICES and not hints
+            if remote:
+                hints.update(pc=self.pc, trace=self.times)
+            reuse = not remote and self.book and self.mode == "call" and self.snapshot
+            cached = None if remote else self.cache.get(key)
             if reuse and cached is None:
                 cached = self.book.fixed_audio(
                     self.snapshot, lang, key, oid=self.observation
@@ -566,7 +599,7 @@ class Session:
                             chunks.append(w)
                 if not sent:
                     raise RuntimeError("empty")
-                if size <= 180000:
+                if size <= 180000 and not remote:
                     if reuse and epoch == self.turn:
                         self.book.fixed_audio(self.snapshot, lang, key, save=chunks)
                     self.cache[key] = chunks
@@ -614,7 +647,7 @@ class Session:
                         )
                         self.times["sttWorkMs"] = round(1000 * (finish - start), 1)
                     else:
-                        result = await self.providers.transcribe(
+                        result = await self.recognize(
                             pcm, opts["lang"], **self._glossary(opts["lang"])
                         )
                     text, lang = result
@@ -622,6 +655,8 @@ class Session:
                         return
                     self.stamp("sttMs")
                     self.times.update(getattr(result, "timings", {}))
+                    if getattr(result, "pc_route", None):
+                        self.times["pcSTT"] = result.pc_route
                     if not text:
                         await self.emit("notice", key="call.noSpeech")
                         return
@@ -764,6 +799,8 @@ class Session:
                                         )
                                     if self.pc:
                                         self.times["pcRoute"] = self.pc.reason
+                                        if self.pc.reason == "answer":
+                                            self.times["pcModel"] = self.pc.model
                                     self.stamp("firstTokenMs")
                                     if getattr(self.providers, "live_timings", False):
                                         await self.emit("metrics", **self.times)

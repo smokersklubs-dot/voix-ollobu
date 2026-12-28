@@ -1,53 +1,76 @@
-# Associer un PC Windows à Ollobu
+# Ollobu · installer l’agent Windows V16
 
-Cet agent prend en charge le modèle de dialogue local. Les clients gardent chacun la maîtrise de leur PC. Pour un appel autorisé, le serveur peut transmettre le texte et son contexte à l’ordinateur associé au compte. La capture du micro, la reconnaissance et la synthèse restent sur le serveur. Le service Ollama de l’ordinateur reste sur sa boucle locale.
+Chaque client peut associer un PC à son compte. Le serveur conserve l’appel quand ce PC est éteint. Le dialogue peut passer par Ollama si le modèle tient entièrement dans la mémoire graphique. Le module audio facultatif peut fonctionner sans Ollama.
 
-## Avant de commencer
+## Ouvrir l’assistant
 
-- Un PC Windows 64 bits, une session utilisateur personnelle et un pilote graphique fonctionnel.
-- [Python 3.12 x64](https://www.python.org/downloads/windows/) avec son lanceur Windows. Pour vérifier, saisir `py -3.12 --version` dans un terminal.
-- [Ollama pour Windows](https://docs.ollama.com/windows) installé et en cours d’exécution. Son adresse locale doit être `127.0.0.1:11434`. Ne pas ouvrir ce port sur Internet.
-- L’adresse HTTPS du serveur vocal Ollobu de confiance, avec prise en charge des connexions WebSocket et de l’association d’un PC.
-- Une copie complète du dépôt sur la branche contenant cet agent. Extraire entièrement le ZIP dans un dossier court, par exemple `C:\Ollobu`. Ne pas lancer un fichier isolé depuis l’archive. Si Windows ou la politique de l’entreprise refuse le script, faire vérifier et signer la copie avant exécution. Le lanceur ne modifie aucune politique.
+1. Extraire entièrement le ZIP de la V16 dans un dossier court, par exemple `C:\Ollobu`. Utiliser une session Windows personnelle, sans élévation de privilèges. Si la politique Windows bloque le script, faire contrôler et signer la copie. Le lanceur conserve les protections du poste.
+2. Double-cliquer sur [Install-Ollobu.cmd](../../../Install-Ollobu.cmd) à la racine. Le formulaire vérifie la présence de [Python 3.12 x64](https://www.python.org/downloads/windows/) et d’[Ollama pour Windows](https://docs.ollama.com/windows). Il indique le constructeur graphique détecté, la mémoire vive et, si le pilote NVIDIA le permet, la mémoire vidéo totale de la plus grande carte. Ces informations restent sur le PC. Si Python manque, installer la version 3.12 x64 avec son lanceur classique puis rouvrir l’assistant.
+3. Choisir le modèle de dialogue. Cocher le téléchargement uniquement pour le récupérer depuis le registre Ollama. Choisir éventuellement un mode audio dans le second menu. Sans ces options, l’assistant installe seulement le client et ses dépendances Python par PyPI.
+4. Si le [serveur de test est prêt](../../../docs/v15/agent-windows.md), indiquer son origine sécurisée, par exemple `https://voix.example.org`, et un nom court comme `Bureau`. Cocher le démarrage immédiat pour cet essai. Pour préparer le PC seul, laisser l’adresse vide et cette case décochée.
+5. Cliquer sur **Appliquer**. Après les installations, si une adresse a été indiquée, créer un code dans le studio via **Appel → Utiliser mon PC Windows → Créer un code**. Le coller uniquement dans l’invite masquée de la console. L’invitation expire en trois minutes. Ne saisir ni clé de compte ni mot de passe.
+6. Si le démarrage immédiat est choisi, laisser la console ouverte. Dans le studio, choisir **Actualiser**, vérifier le nom du PC et autoriser le traitement pour cet appel. Le traitement des extraits audio nécessite un accord supplémentaire.
 
-## Vérifier sa carte et le trajet de la réponse
+Sur une V15 déjà installée, utiliser d’abord le choix **10** du menu de l’ancienne installation puis associer à nouveau le PC. L’assistant évite de remplacer silencieusement les fichiers d’un autre environnement.
 
-[Configurer le serveur et le studio](../../../docs/v15/agent-windows.md) avant l’association. Pour une mesure indépendante du serveur, après les choix **1** et **2**, arrêter l’agent et choisir **11**. Le modèle reçoit six questions publiques. Le test donne le délai du premier texte et celui de la réponse entière. Aucun secret d’association ni micro n’est nécessaire. La limite du calcul distant est de 550 ms, réseau compris en appel réel. Vérifier la vitesse de bout en bout séparément dans le studio.
+## Choisir les calculs
 
-## Premier essai
+| Option | Prérequis et portée |
+| --- | --- |
+| Dialogue | Ollama local sur `127.0.0.1:11434`, avec `OLLAMA_NO_CLOUD=1` dans son environnement et redémarrage après modification. Garder ce port fermé aux connexions externes. Le choix de modèle est local au PC. |
+| Qwen3 | Commencer par `qwen3:0.6b`. Essayer `qwen3:1.7b` et `qwen3:4b` séparément sur le matériel du client. L’état réel de la mémoire, les autres applications et la latence réseau déterminent le modèle utilisable. |
+| Audio désactivé | Réglage initial. La transcription et la synthèse restent sur le serveur. |
+| Audio CPU | Whisper sur le processeur du PC et synthèse Kokoro. Le serveur de test doit activer `VOICE_PC_AGENT=1` et `VOICE_PC_AUDIO=1`. |
+| Audio CUDA | Option du formulaire sur les cartes NVIDIA détectées. Accélération de la synthèse avec CUDA 12 et cuDNN 9 installés séparément. Whisper reste sur le CPU du PC. En cas d’indisponibilité, vérifier le repli affiché par le studio. |
 
-Ouvrir `scripts\windows\agent\Ollobu.cmd` depuis la copie du dépôt. Le menu s’exécute dans le compte courant. Ne pas l’ouvrir en tant qu’administrateur.
+Le pack audio télécharge environ 269 Mo de modèles, auxquels s’ajoutent les dépendances. Prévoir à titre indicatif 2 Go d’espace libre pour le mode CPU ou 3 Go pour CUDA, hors pilotes et modèles Ollama. Le pilote audio cible le français et l’anglais, avec les voix `ff_siwis` et `af_heart`. Le serveur traite les autres configurations. Le nom de la carte détectée ne prouve ni l’usage du GPU ni le respect du délai de 800 ms.
 
-1. Choisir **Installer**. L’assistant crée un environnement Python local et installe les dépendances du client. L’installation ne lance pas l’agent. Elle laisse les modèles intacts.
-2. Choisir **Télécharger le modèle** pour préparer `qwen3:0.6b` si nécessaire. Cette action est manuelle. Seul Ollama contacte son registre. L’agent vérifie ensuite la version du modèle prévue par le serveur. Un poids modifié ou un déchargement partiel sur CPU peut laisser la machine indisponible.
-3. Dans le studio en mode appel, ouvrir **Utiliser mon PC Windows** puis **Créer un code** sur son propre compte. Choisir **Associer**. Saisir l’adresse HTTPS du service, un nom de PC court comme **Bureau** et enfin le code dans l’invite masquée. Ne jamais transmettre de clé de compte, de mot de passe ni de fichier de liaison. Le code expire rapidement et ne sert qu’une fois.
-4. Choisir **Démarrer**. Laisser cette fenêtre ouverte. Dans une deuxième fenêtre, choisir **Statut**. La présence d’un processus actif sur le PC ne prouve pas qu’il traite un appel. Dans le studio, choisir **Actualiser**, vérifier le nom du PC et autoriser l’envoi du texte pour cet appel seulement. Vérifier également l’état du PC côté serveur et les compteurs d’utilisation.
-5. Pour mesurer la bascule, démarrer une conversation de test autorisée puis sélectionner **Arrêter** dans le second menu. Confirmer sur le serveur que les tours suivants empruntent le CPU. Remettre ensuite l’agent en marche. La latence dépend aussi du réseau et de la charge GPU.
+## Revenir au menu
 
-## Arrêter ou retirer un appareil
+Ouvrir [Ollobu.cmd](Ollobu.cmd) dans `scripts\windows\agent`. Le choix **6** arrête cet agent uniquement. L’arrêter avant une nouvelle configuration, une installation audio ou une comparaison. Les fichiers de calcul restent dans `%LOCALAPPDATA%\Ollobu\VoiceAgent\Runtime`. L’association est protégée par DPAPI dans le profil Windows.
 
-- **Arrêter** demande à l’agent de cette session de se déconnecter. Le raccourci facultatif de connexion reste configuré. Le logiciel ne ferme aucun autre processus Python ni Ollama.
-- **Activer le démarrage** crée un raccourci dans le dossier de démarrage de l’utilisateur. Le lancement discret prend effet à l’ouverture de session suivante. Pour lancer le programme immédiatement, utiliser **Démarrer**. **Désactiver le démarrage** retire uniquement ce raccourci.
-- **Dissocier** coupe le démarrage automatique, arrête l’agent et retire le lien local. Si le serveur était inaccessible, révoquer aussi l’appareil côté serveur. Un PC perdu se révoque depuis le compte.
-- **Désinstaller** dissocie le PC puis retire le sous-dossier `Runtime` de `%LOCALAPPDATA%\Ollobu\VoiceAgent`. L’archive, Python, Ollama et ses modèles restent disponibles. Ne pas stocker de fichiers personnels dans `Runtime`. Pour changer de version, désinstaller puis installer la nouvelle copie vérifiée. Aucune mise à jour automatique.
+| Choix | Action |
+| --- | --- |
+| 1 à 3 | Installer, télécharger un modèle Ollama au choix, associer le compte |
+| 4 à 6 | Démarrer maintenant, vérifier le statut, arrêter |
+| 7 et 8 | Ajouter ou retirer le raccourci de démarrage à l’ouverture de session |
+| 9 | Dissocier le PC et retirer le démarrage automatique |
+| 10 | Dissocier et désinstaller le dossier Runtime, y compris les modèles audio locaux. L’archive, Python, Ollama et les modèles Ollama restent disponibles |
+| 11 | Mesurer le modèle sélectionné avec six questions publiques, sans compte ni micro |
+| 12 et 13 | Rouvrir le formulaire, consulter le diagnostic matériel local |
+| 14 et 15 | Télécharger et installer le module audio CPU ou CUDA, puis l’activer avec le choix 17 |
+| 16 | Comparer les modèles présents sur neuf questions de contrôle en français, anglais et chinois |
+| 17 | Enregistrer le modèle et l’autorisation audio locale, même avant l’association |
 
-## Terminal et contrôle technique
+Après une dissociation hors connexion ou la perte du PC, utiliser **Révoquer ce PC** côté serveur. Les choix 11 et 16 mesurent le modèle sur le poste. Pour vérifier le dialogue complet, comparer plusieurs tours identiques avec l’agent prêt, arrêté puis redémarré. Vérifier la réponse, sa provenance et le délai du premier rendu dans le studio.
 
-Depuis la racine du dépôt, ces commandes correspondent aux actions du menu. Exécuter uniquement celle qui convient. Remplacer l’adresse d’exemple. Pour une installation sans lanceur Python, donner à `-PythonExe` le chemin absolu de Python 3.12.
+## Utilisation PowerShell
+
+Exécuter séparément les commandes souhaitées depuis la racine du dépôt. Les commandes de téléchargement sont facultatives. En l’absence du lanceur Python, `-PythonExe` accepte un chemin absolu vers Python 3.12 x64 avec les actions `Install`, `Diagnose` et `Setup`.
 
 ```powershell
 $agent = '.\scripts\windows\agent\Ollobu.ps1'
-& $agent -Action Install
-& $agent -Action Model
-& $agent -Action Benchmark
-& $agent -Action Pair -Server 'https://voix.example.org' -Device 'Bureau'
-& $agent -Action Run
-& $agent -Action Status
-& $agent -Action Stop
-& $agent -Action EnableStartup
-& $agent -Action DisableStartup
-& $agent -Action Unpair
-& $agent -Action Uninstall
+& $agent -Action Diagnose
+& $agent -Action Setup
 ```
 
-Le [test Windows](../../../tests/pc-win.ps1) crée un profil temporaire. Il installe un environnement réel et appelle la CLI sans association. Une coroutine locale de test vérifie ensuite le raccourci, l’exclusion d’une deuxième instance et l’arrêt propre. Aucune donnée client, connexion à un serveur vocal ou inférence GPU n’est requise. Une qualification complète exige un appel avec le vrai pilote et le modèle chargé.
+Pour piloter les étapes séparément sur un nouveau poste, choisir par exemple le mode CPU pour le module audio.
+
+```powershell
+& $agent -Action Install
+& $agent -Action Model -Model 'qwen3:1.7b'
+& $agent -Action AudioCPU
+& $agent -Action Configure -Model 'qwen3:1.7b' -Audio on
+& $agent -Action Compare
+& $agent -Action Pair -Server 'https://voix.example.org' -Device 'Bureau'
+& $agent -Action Run
+```
+
+Exemple de retour à la configuration de base après arrêt de l’agent, sans supprimer l’association.
+
+```powershell
+& $agent -Action Stop
+& $agent -Action Configure -Model 'qwen3:0.6b' -Audio off
+```
+
+Le [test Windows](../../../tests/pc-win.ps1) crée un profil temporaire. Il construit les contrôles Windows Forms hors écran avec deux configurations simulées et vérifie le diagnostic local, l’installation du client, les préférences et la protection DPAPI. Des doublures locales contrôlent les arguments d’installation audio, le démarrage et l’arrêt. Cette recette ne télécharge aucun poids et ne certifie pas le pilote GPU du client.

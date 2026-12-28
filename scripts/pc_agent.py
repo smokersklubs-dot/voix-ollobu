@@ -16,9 +16,11 @@ from urllib.parse import urlsplit
 
 import aiohttp
 
+from engine import pc_wire
+from engine.audio import pcm_info
 from engine.dialogue import instruction
 from engine.pc import DEADLINE, ID, LABEL, MODEL, TOKEN, valid_text
-from engine.pc_ollama import OllamaGPU
+from engine.pc_ollama import SUPPORTED, OllamaGPU
 
 
 def report(message):
@@ -235,39 +237,115 @@ async def benchmark(gpu):
     return 2 if failures else 0
 
 
-async def compute(ws, gpu, job):
+def settings_file():
+    return path().parent / "Runtime" / "compute.json"
+
+
+def options():
+    if sys.platform != "win32" or not settings_file().is_file():
+        return MODEL, False
+    with settings_file().open("rb") as file:
+        data = json.loads(file.read(1025))
+    if (
+        not isinstance(data, dict)
+        or set(data) != {"model", "audio"}
+        or data["model"] not in SUPPORTED
+        or type(data["audio"]) is not bool
+    ):
+        raise ValueError("Configuration invalide")
+    return data["model"], data["audio"]
+
+
+def configure(model, audio):
+    if model not in SUPPORTED or type(audio) is not bool:
+        raise ValueError("Configuration invalide")
+    dest = settings_file()
+    temp = dest.with_name("compute-" + os.urandom(8).hex() + ".tmp")
+    with temp.open("x", encoding="utf-8") as file:
+        json.dump({"model": model, "audio": audio}, file)
+    os.replace(temp, dest)
+    report("Options enregistrées. Redémarrez l’agent pour appliquer la configuration.")
+    return 0
+
+
+def valid_job(job, services):
+    kind = job.get("type")
+    if kind == "generate":
+        return set(job) == {"id", "type", "draft", "messages"}
+    if kind not in services or not pc_wire.allowed(kind, job):
+        return False
+    if kind == "stt":
+        return set(job) == {"type", "id", "lang", "pcm"}
+    return set(job) == {"type", "id", "voice", "text", "speed"} and valid_text(
+        job["text"]
+    )
+
+
+async def compute(ws, gpu, job, *, audio=None, model=MODEL):
     result = {"type": "failed", "id": job["id"]}
     try:
-        answer, _, _ = await complete(gpu, job["messages"], job["draft"])
-        result.update(type="result", text=answer, model=MODEL)
-    except (
-        TimeoutError,
-        ValueError,
-        TypeError,
-        RuntimeError,
-        KeyError,
-        aiohttp.ClientError,
-        OSError,
-    ):
+        if job["type"] == "generate":
+            answer, _, _ = await complete(gpu, job["messages"], job["draft"])
+            result.update(type="result", text=answer, model=model)
+        elif job["type"] == "stt" and audio is not None:
+            async with asyncio.timeout(3):
+                result_asr = await audio.transcribe(
+                    pc_wire.decode(job["pcm"]), job["lang"]
+                )
+            if (
+                isinstance(result_asr, dict)
+                and valid_text(result_asr.get("text"))
+                and result_asr.get("lang") == job["lang"]
+                and result_asr.get("uncertain") is False
+            ):
+                result.update(
+                    type="result",
+                    task="stt",
+                    text=result_asr["text"],
+                    lang=job["lang"],
+                    uncertain=False,
+                )
+        elif job["type"] == "tts" and audio is not None:
+            async with asyncio.timeout(3):
+                response = await audio.speak(job["text"], job["voice"], job["speed"])
+            raw, _ = pcm_info(response, 24000)
+            if 2400 <= len(raw) <= pc_wire.MAX_OUTPUT:
+                result.update(type="result", task="tts", pcm=pc_wire.encode(raw))
+    except Exception:
+        # Never expose transcripts, wave fragments or native error strings on the wire.
         pass
     if not ws.closed:
         await ws.send_json(result)
 
 
-async def serve(ws, gpu, active):
+async def serve(ws, gpu, active, *, audio=None, services=(), model=MODEL):
     """One bounded job at a time. No command execution or local file access."""
     work = None
     current = None
 
     async def pulses():
+        retry = None
+        retry_at = time.monotonic() + 30
         try:
             while active() and not ws.closed:
                 ready = bool(await gpu.ready())
-                await ws.send_json({"type": "state", "ready": ready, "model": MODEL})
-                if not ready:
+                state = {"type": "state", "ready": ready, "model": model}
+                if services:
+                    state["services"] = sorted(services)
+                await ws.send_json(state)
+                if not ready and not services:
                     return
+                if retry is not None and retry.done():
+                    await asyncio.gather(retry, return_exceptions=True)
+                    retry = None
+                    retry_at = time.monotonic() + 30
+                if not ready and retry is None and time.monotonic() >= retry_at:
+                    retry = asyncio.create_task(gpu.warm())
                 await asyncio.sleep(1.7)
         finally:
+            if retry:
+                retry.cancel()
+                await asyncio.gather(retry, return_exceptions=True)
             await ws.close()
 
     beat = asyncio.create_task(pulses())
@@ -288,11 +366,7 @@ async def serve(ws, gpu, active):
                     await asyncio.gather(work, return_exceptions=True)
                     work = current = None
                 continue
-            if (
-                not active()
-                or job.get("type") != "generate"
-                or set(job) != {"id", "type", "draft", "messages"}
-            ):
+            if not active() or not valid_job(job, services):
                 break
             if work and not work.done():
                 await ws.send_json({"type": "failed", "id": job["id"]})
@@ -300,7 +374,7 @@ async def serve(ws, gpu, active):
             if work:
                 await work
             current = job["id"]
-            work = asyncio.create_task(compute(ws, gpu, job))
+            work = asyncio.create_task(compute(ws, gpu, job, audio=audio, model=model))
     finally:
         tasks = [beat] + ([work] if work else [])
         for task in tasks:
@@ -308,29 +382,31 @@ async def serve(ws, gpu, active):
         await asyncio.gather(*tasks, return_exceptions=True)
 
 
-async def join(http, link, gpu, active):
+async def join(http, link, gpu, active, *, audio=None, services=(), model=MODEL):
     async with http.ws_connect(
         link["server"] + "/v1/pc/ws",
         headers={"Authorization": "Bearer " + link["token"]},
-        max_msg_size=98304,
+        max_msg_size=pc_wire.MAX_AGENT_FRAME if "stt" in services else 98304,
         heartbeat=8,
         timeout=aiohttp.ClientWSTimeout(ws_close=1, ws_receive=None),
         compress=0,
     ) as ws:
         report("Agent connecté. Le serveur vérifie la disponibilité à chaque tour.")
-        await serve(ws, gpu, active)
+        await serve(ws, gpu, active, audio=audio, services=services, model=model)
 
 
 async def run_agent():
     where = path()
     link = load(where)
     initial = where.read_bytes()
+    model, enable_audio = options()
 
     def active():
         return (
             time.time() < link["expires"]
             and where.is_file()
             and where.read_bytes() == initial
+            and options() == (model, enable_audio)
         )
 
     async with (
@@ -339,38 +415,66 @@ async def run_agent():
             cookie_jar=aiohttp.DummyCookieJar(), trust_env=False
         ) as local,
     ):
-        gpu = OllamaGPU(local)
-        delay = 1
-        while active():
-            try:
-                if not await gpu.ready() and not await gpu.warm():
-                    report(
-                        "Modèle absent ou mémoire GPU insuffisante. Calcul conservé sur le VPS."
+        audio = None
+        services = ()
+        try:
+            if enable_audio and active():
+                try:
+                    from engine.pc_audio import PCAudio
+
+                    audio = PCAudio()
+                    services = tuple(
+                        sorted(set(await audio.warm()).intersection(pc_wire.KINDS))
                     )
-                elif active():
-                    started = time.monotonic()
-                    await join(service, link, gpu, active)
-                    if time.monotonic() - started > 8:
-                        delay = 1
-            except aiohttp.WSServerHandshakeError as exc:
-                if exc.status in {401, 403}:
+                except Exception:
                     report(
-                        "Association refusée ou révoquée. Dissociez le PC avant de le réassocier."
+                        "Module audio local indisponible. Repli audio sur le serveur."
                     )
-                    return 2
-            except (
-                aiohttp.ClientError,
-                OSError,
-                TimeoutError,
-                ValueError,
-                RuntimeError,
-                RecursionError,
-            ):
-                report("Connexion perdue. Nouvelle tentative automatique.")
-            if not active():
-                break
-            await asyncio.sleep(delay + random.random())
-            delay = min(30, delay * 2)
+                if services:
+                    report("Calcul audio prêt sur le PC · " + ", ".join(services))
+            gpu = OllamaGPU(local, model=model)
+            delay = 1
+            while active():
+                try:
+                    if not await gpu.ready() and not await gpu.warm() and not services:
+                        report(
+                            "Modèle absent ou mémoire GPU insuffisante. Calcul conservé sur le VPS."
+                        )
+                    elif active():
+                        started = time.monotonic()
+                        await join(
+                            service,
+                            link,
+                            gpu,
+                            active,
+                            audio=audio,
+                            services=services,
+                            model=model,
+                        )
+                        if time.monotonic() - started > 8:
+                            delay = 1
+                except aiohttp.WSServerHandshakeError as exc:
+                    if exc.status in {401, 403}:
+                        report(
+                            "Association refusée ou révoquée. Dissociez le PC avant de le réassocier."
+                        )
+                        return 2
+                except (
+                    aiohttp.ClientError,
+                    OSError,
+                    TimeoutError,
+                    ValueError,
+                    RuntimeError,
+                    RecursionError,
+                ):
+                    report("Connexion perdue. Nouvelle tentative automatique.")
+                if not active():
+                    break
+                await asyncio.sleep(delay + random.random())
+                delay = min(30, delay * 2)
+        finally:
+            if audio is not None:
+                await audio.close()
     return 0
 
 
@@ -380,21 +484,31 @@ async def main():
     pair = sub.add_parser("pair")
     pair.add_argument("--server", required=True)
     pair.add_argument("--device", required=True)
-    for name in ("status", "run", "unpair", "benchmark"):
+    config = sub.add_parser("configure")
+    config.add_argument("--model", choices=SUPPORTED, required=True)
+    config.add_argument("--audio", choices=("on", "off"), required=True)
+    for name in ("status", "run", "unpair", "benchmark", "compare"):
         sub.add_parser(name)
     args = parser.parse_args()
-    if args.action == "benchmark":
+    if args.action == "configure":
+        return configure(args.model, args.audio == "on")
+    if args.action in ("benchmark", "compare"):
         async with aiohttp.ClientSession(
             cookie_jar=aiohttp.DummyCookieJar(), trust_env=False
         ) as local:
-            return await benchmark(OllamaGPU(local))
+            if args.action == "compare":
+                from engine.pc_compare import compare
+
+                return await compare(local, complete)
+            selected = options()[0]
+            return await benchmark(OllamaGPU(local, model=selected))
     where = path()
     if args.action == "pair":
         if where.exists() or sys.stdin is None or not sys.stdin.isatty():
             raise ValueError("Console interactive requise ou PC déjà associé")
         server = origin(args.server)
         report(
-            "Ce PC pourra traiter les textes des appels autorisés de ce compte via Ollama local."
+            "Ce PC pourra traiter le dialogue et, sur autorisation supplémentaire, le son de vos appels."
         )
         code = getpass.getpass("Code à usage unique du studio (masqué) > ").strip()
         async with connection() as http:
@@ -425,7 +539,14 @@ async def main():
         async with aiohttp.ClientSession(
             cookie_jar=aiohttp.DummyCookieJar(), trust_env=False
         ) as local:
-            ok = await OllamaGPU(local).warm()
+            model, local_audio = options()
+            report(
+                "Modèle choisi · "
+                + model
+                + " · audio PC "
+                + ("autorisé" if local_audio else "désactivé")
+            )
+            ok = await OllamaGPU(local, model=model).warm()
         report(
             "Test Ollama réussi, modèle déclaré entièrement en VRAM."
             if ok

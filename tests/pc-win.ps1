@@ -33,10 +33,60 @@ try {
     [IO.File]::WriteAllText($Keep, 'keep')
     $env:LOCALAPPDATA = $Local
     $env:APPDATA = $Roaming
+    $Report = & $Installer -Action Diagnose -PythonExe $Python
+    if (-not $Report.Python312 -or $Report.Linked -or $Report.Installed) { throw 'Incorrect prerequisite report' }
+    $Allowed = 'Graphics','NvidiaMiB','RamGiB','Python312','Ollama','Installed','Linked'
+    foreach ($Field in $Report.PSObject.Properties.Name) {
+        if ($Field -notin $Allowed) { throw 'Unexpected hardware data in report' }
+    }
+    if ($Report.Graphics -notin @('AMD','NVIDIA',('Non identifi' + [char]233)) -or
+        $Report.NvidiaMiB -lt 0 -or $Report.RamGiB -lt 0) { throw 'Incorrect hardware data' }
+    if ([IO.Directory]::Exists($App) -or [IO.File]::Exists($Link)) { throw 'Diagnosis altered the profile' }
+    $Top = Join-Path $PSScriptRoot '..\Install-Ollobu.cmd'
+    if (-not [IO.File]::ReadAllText($Top).Contains('-Action Setup')) { throw 'Missing setup launcher' }
+    # Build genuine Forms controls without showing a dialog on the runner.
+    . (Join-Path $PSScriptRoot '..\scripts\windows\agent\Setup.ps1')
+    if (-not (Test-OllobuAddress 'https://voice.example.org:443' 'Bureau')) { throw 'HTTPS address rejected' }
+    foreach ($Bad in @('https://user@host','https://server/path','http://server','https://server?code=x','https://server:99999')) {
+        if (Test-OllobuAddress $Bad 'Bureau') { throw 'Unsafe association URL' }
+    }
+    foreach ($Variant in @('NVIDIA','AMD')) {
+        $Report.Graphics = $Variant
+        $Report.Ollama = ($Variant -eq 'NVIDIA')
+        $Ui = New-OllobuWizard $Report
+        try {
+            if ($Ui.Start.Checked -or $Ui.Download.Checked -or $Ui.Sound.SelectedIndex -ne 0 -or $Ui.Address.Text) {
+                throw 'No upload, start, download, or association by default'
+            }
+            if ($Ui.Sound.Items.Count -ne (2 + [int]$Report.Ollama) -or $Ui.Model.Items.Count -ne 3 -or
+                $Ui.Download.Enabled -ne $Report.Ollama -or $Ui.Model.Enabled -ne $Report.Ollama) {
+                throw 'Wrong hardware-specific setup controls'
+            }
+        } finally { $Ui.Form.Dispose() }
+    }
+    $Report.Python312 = $false
+    $Ui = New-OllobuWizard $Report
+    try {
+        if ($Ui.Apply.Enabled) { throw 'Installation offered without Python' }
+    } finally { $Ui.Form.Dispose() }
     & $Installer -Action Install -PythonExe $Python
     if (-not [IO.File]::Exists($Py) -or [IO.File]::Exists($Link) -or [IO.File]::Exists($Shortcut)) {
         throw 'Installation either failed, paired itself, or enabled automatic startup without consent.'
     }
+    foreach ($File in @('scripts\pc_audio_install.py','scripts\models.py','requirements-pc-audio-common.txt',
+          'requirements-pc-audio.txt','requirements-pc-audio-cuda.txt','engine\pc_audio.py')) {
+        if (-not [IO.File]::Exists((Join-Path $App $File))) { throw "Missing $File" }
+    }
+    & $Installer -Action Configure -Model 'qwen3:1.7b' -Audio off
+    if (-not [IO.File]::Exists((Join-Path $App 'compute.json')) -or [IO.File]::Exists($Link)) {
+        throw 'Model choice should work before pairing'
+    }
+    $Settings = [IO.File]::ReadAllText((Join-Path $App 'compute.json')) | ConvertFrom-Json
+    if ($Settings.model -ne 'qwen3:1.7b' -or $Settings.audio -ne $false) { throw 'Wrong default settings' }
+    & $Installer -Action Configure -Model 'qwen3:4b' -Audio on
+    $Settings = [IO.File]::ReadAllText((Join-Path $App 'compute.json')) | ConvertFrom-Json
+    if ($Settings.model -ne 'qwen3:4b' -or $Settings.audio -ne $true) { throw 'Wrong audio settings' }
+    & $Installer -Action Configure -Model 'qwen3:0.6b' -Audio off
     & $Installer -Action Status
     & $Py -I -c 'import importlib.util as v,sys;sys.exit(1 if any(v.find_spec(name) for name in sys.argv[1:]) else 0)' numpy babel espeakng_loader
     if ($LASTEXITCODE -ne 0) { throw 'The Windows package must not require the VPS model stack.' }
@@ -88,6 +138,23 @@ target.unlink()
         if ($LASTEXITCODE -ne 0) { throw 'DPAPI roundtrip failed' }
     } finally { Pop-Location }
 
+    # Route optional binary downloads to a local fixture. No weights or user profiles involved.
+    $AudioCli = Join-Path $App 'scripts\pc_audio_install.py'
+    $SavedAudio = [IO.File]::ReadAllBytes($AudioCli)
+    $Probe = Join-Path $App 'audio-args'
+    try {
+        $Recorder = @'
+import sys
+from pathlib import Path
+Path('audio-args').write_text(repr(sys.argv[1:]), encoding='ascii')
+'@
+        [IO.File]::WriteAllText($AudioCli, $Recorder)
+        & $Installer -Action AudioCPU
+        if ([IO.File]::ReadAllText($Probe) -ne '[]') { throw 'Unexpected CPU install arguments' }
+        & $Installer -Action AudioCUDA
+        if ([IO.File]::ReadAllText($Probe) -ne "['--cuda']") { throw 'Unexpected CUDA install arguments' }
+    } finally { [IO.File]::WriteAllBytes($AudioCli, $SavedAudio) }
+
     # Exercise the native event and shortcut in the disposable profile with
     # a no-op coroutine. Use no bearer/DPAPI material or actual startup folder.
     $Cli = Join-Path $App 'scripts\pc_agent.py'
@@ -117,6 +184,8 @@ async def run_agent():
         }
         if ($Worker.HasExited -or -not [IO.File]::Exists((Join-Path $App 'ready'))) { throw 'Worker did not start' }
         Assert-Refused Run
+        Assert-Refused Configure
+        Assert-Refused Compare
         & $Installer -Action Stop
         if (-not $Worker.WaitForExit(5000) -or -not [IO.File]::Exists((Join-Path $App 'stopped'))) {
             throw 'Worker shutdown did not finish cleanup'

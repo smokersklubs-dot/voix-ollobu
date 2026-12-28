@@ -77,6 +77,11 @@ async def supervise(handle):
 
 
 def main(action):
+    if action == "idle":
+        if signal_agent():
+            report("Arrêtez l’agent avec le choix 6 avant de modifier sa configuration.")
+            return 3
+        return 0
     if action == "state":
         report("Agent actif" if signal_agent() else "Agent arrêté")
         return 0

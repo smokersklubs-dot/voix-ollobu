@@ -58,6 +58,7 @@ services:
       VOICE_BIND: 0.0.0.0
       VOICE_ORIGINS: "${VOICE_ORIGINS:-http://localhost:8765,http://127.0.0.1:8765}"
       VOICE_PC_AGENT: "${VOICE_PC_AGENT:-0}"
+      VOICE_PC_AUDIO: "${VOICE_PC_AUDIO:-0}"
       VOICE_REQUIRE_SCOPE: "1"
       VOICE_KEYS_JSON: ${VOICE_KEYS_JSON:?Initialiser le compte avec python -m scripts.init}
       VOICE_STT_URL: http://models:8766

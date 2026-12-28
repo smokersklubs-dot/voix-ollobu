@@ -21,6 +21,12 @@ _MODEL = "qwen3:0.6b"
 # Full manifest digest of registry.ollama.ai/v2/library/qwen3/manifests/0.6b.
 # Record and review future model changes explicitly. This is the Q4_K_M release.
 _DIGEST = "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435"
+_MANIFESTS = {
+    _MODEL: _DIGEST,
+    "qwen3:1.7b": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+    "qwen3:4b": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+}
+SUPPORTED = tuple(_MANIFESTS)
 _PROBE = aiohttp.ClientTimeout(total=0.75, connect=0.3)
 _WARM = aiohttp.ClientTimeout(total=35, connect=1)
 _GENERATE = aiohttp.ClientTimeout(total=20, connect=0.5, sock_read=4)
@@ -75,10 +81,17 @@ def _prompt(messages, draft):
 class OllamaGPU:
     """One local generation at a time, with admission controlled by /api/ps."""
 
-    def __init__(self, http: aiohttp.ClientSession):
+    def __init__(self, http: aiohttp.ClientSession, model: str = _MODEL):
+        if not isinstance(model, str) or model not in _MANIFESTS:
+            raise ValueError("Unsupported local model")
+        self._model = model
         self.http = http
         self._warmed = False
         self._lane = asyncio.Lock()
+
+    @property
+    def model(self):
+        return self._model
 
     def _request(self, method, path, timeout, body=None):
         return self.http.request(
@@ -93,43 +106,60 @@ class OllamaGPU:
             middlewares=(_local_only,),
         )
 
-    async def _present(self, *, running: bool) -> bool:
+    async def _status(self, *, running: bool) -> str:
         path = "/api/ps" if running else "/api/tags"
         async with self._request("GET", path, _PROBE) as res:
             if res.status != 200 or res.content_type != "application/json":
-                return False
+                return "unavailable"
             data = bytearray()
             async for chunk in res.content.iter_chunked(16384):
                 data.extend(chunk)
                 if len(data) > 1024 * 1024:
-                    return False
+                    return "unavailable"
         doc = json.loads(data)
         if (
             not isinstance(doc, dict)
             or not isinstance(doc.get("models"), list)
             or "error" in doc
         ):
-            return False
+            return "unavailable"
         matches = [
-            m for m in doc["models"] if isinstance(m, dict) and m.get("name") == _MODEL
+            m
+            for m in doc["models"]
+            if isinstance(m, dict) and m.get("name") == self.model
         ]
+        if not matches:
+            return "absent"
         if len(matches) != 1:
-            return False
+            return "incompatible"
         model = matches[0]
+        digest = _MANIFESTS[self.model]
         if (
-            model.get("model") != _MODEL
-            or model.get("digest") not in (_DIGEST, "sha256:" + _DIGEST)
+            model.get("model") != self.model
+            or model.get("digest") not in (digest, "sha256:" + digest)
             or model.get("remote_host")
             or model.get("remote_model")
         ):
-            return False
+            return "incompatible"
         size = model.get("size")
         vram = model.get("size_vram")
-        return (
+        if (
             type(size) is int
             and size > 0
             and (not running or (type(vram) is int and vram == size))
-        )
+        ):
+            return "verified"
+        return "incompatible"
+
+    async def installation(self) -> str:
+        """Distinguish a missing model from a mismatched tag and an offline daemon."""
+        try:
+            return await self._status(running=False)
+        except _ERRORS:
+            return "unavailable"
+
+    async def _present(self, *, running: bool) -> bool:
+        return await self._status(running=running) == "verified"
 
     async def ready(self) -> bool:
         """Probe a warmed instance. An evicted or partially loaded model is unavailable."""
@@ -162,7 +192,7 @@ class OllamaGPU:
 
     async def _stream(self, prompt, *, warm=False) -> AsyncIterator[str]:
         payload = {
-            "model": _MODEL,
+            "model": self.model,
             "prompt": prompt,
             "raw": True,
             "truncate": False,
@@ -192,7 +222,7 @@ class OllamaGPU:
                 if (
                     not isinstance(row, dict)
                     or "error" in row
-                    or row.get("model") != _MODEL
+                    or row.get("model") != self.model
                     or type(row.get("done")) is not bool
                     or not isinstance(row.get("response"), str)
                     or row.get("thinking")

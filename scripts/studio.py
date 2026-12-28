@@ -89,6 +89,7 @@ def main():
                     "VOICE_ORIGINS", "http://localhost:8765,http://127.0.0.1:8765"
                 ),
                 VOICE_PC_AGENT=os.getenv("VOICE_PC_AGENT", "0"),
+                VOICE_PC_AUDIO=os.getenv("VOICE_PC_AUDIO", "0"),
                 VOICE_REQUIRE_SCOPE="1",
                 VOICE_KOKORO_URL=base,
                 VOICE_LLM_URL=os.getenv("VOICE_LLM_URL", base),

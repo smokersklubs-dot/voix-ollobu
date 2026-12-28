@@ -16,12 +16,12 @@ import subprocess
 import sys
 from collections import deque
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from contextlib import aclosing, asynccontextmanager, suppress
 from functools import lru_cache
 
 import aiohttp
 
-from . import kitten, world
+from . import kitten, pc_wire, world
 from .alignment import MIME, PredictiveStream
 from .audio import wav as _wav
 from .catalogue import ALL_VOICES, AMBER_EXPRESSION, EXTRA_VOICES, extra_profiles
@@ -459,8 +459,48 @@ async def _packets(
             yield _wav(balance(silence[offset : offset + target], gain), hz)
 
 
+class _SelectedPCM:
+    """Read the selected Kokoro source through the existing DSP/packetizer."""
+
+    def __init__(self, chunks):
+        self.chunks = chunks
+        self.pending = b""
+
+    async def read(self, size):
+        if not self.pending:
+            self.pending = await anext(self.chunks, b"")
+        result, self.pending = self.pending[:size], self.pending[size:]
+        return result
+
+
+@asynccontextmanager
+async def _select_speech(phrase, voice, chosen, style, pc, trace):
+    job = {"type": "tts", "text": phrase, "voice": voice, "speed": chosen}
+    if not pc or not pc.audio or not pc_wire.allowed("tts", job):
+        async with _kokoro(phrase, voice, chosen, style=style) as stream:
+            yield stream
+        return
+
+    async def cpu():
+        async with _kokoro(phrase, voice, chosen, style=style) as (stream, hz):
+            if hz != 24000:
+                raise RuntimeError("Fréquence Kokoro invalide")
+            while chunk := await stream.read(16384):
+                yield chunk
+
+    async with aclosing(pc.dispatch(job, cpu, trace)) as chunks:
+        yield _SelectedPCM(chunks), 24000
+
+
 async def synthesize(
-    text: str, voice: str, speed: float = 1.0, style: str = "neutral", *, glossary=None
+    text: str,
+    voice: str,
+    speed: float = 1.0,
+    style: str = "neutral",
+    *,
+    glossary=None,
+    pc=None,
+    trace=None,
 ) -> AsyncIterator[bytes]:
     """One attempt only. Use contextlib.aclosing if the caller may stop pulling chunks."""
     if (
@@ -499,7 +539,10 @@ async def synthesize(
         trim = voice_gain(voice) if profile["provider"] == "kitten" else None
         for index, phrase in enumerate(phrases):
             chosen = contextual_rate(phrase, rate, style)
-            async with _kokoro(phrase, voice, chosen, style=style) as (stream, hz):
+            async with _select_speech(phrase, voice, chosen, style, pc, trace) as (
+                stream,
+                hz,
+            ):
                 delivery = ConversationDelivery(
                     phrase,
                     style,

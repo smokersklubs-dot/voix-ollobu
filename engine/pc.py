@@ -1,8 +1,7 @@
-"""Optional, account-bound text inference. One outbound PC socket per owner.
+"""One outbound PC socket per owner. The active ticket scopes text and audio.
 
-Only the conversation provider can submit work. No tools, audio, URLs or file
-operations are represented by this protocol. A remote answer is atomic so that
-loss of a PC can never splice two different model completions into one turn.
+A complete PC result competes with the first CPU output before any delivery.
+The caller can never receive two answers or a splice of two audio sources.
 """
 
 import asyncio
@@ -13,11 +12,16 @@ import secrets
 import sqlite3
 import time
 from contextlib import aclosing, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from aiohttp import WSMsgType, web
 
+from . import pc_wire
+from .pc_ollama import SUPPORTED
+
 MODEL = "qwen3:0.6b"
+AUDIO_HEDGE = 0.05
+AUDIO_DEADLINE = {"stt": 0.65, "tts": 1.5}
 PAIR_TTL = 180
 LINK_TTL = 30 * 86400
 FRESH = 6
@@ -68,11 +72,13 @@ class Peer:
     last: float = 0
     ready: bool = False
     work: tuple | None = None
-    cooldown: float = 0
+    cooldown: dict = field(default_factory=dict)
+    model: str = MODEL
+    services: tuple = ()
 
-    def available(self):
+    def available(self, kind="generate"):
         return (
-            self.ready
+            (self.ready if kind == "generate" else kind in self.services)
             and time.monotonic() - self.last < FRESH
             and self.expires > time.time()
             and not self.ws.closed
@@ -80,63 +86,105 @@ class Peer:
 
     def settle(self, result=None):
         if self.work:
-            _, future = self.work
+            future = self.work[1]
             if not future.done():
                 future.set_result(result)
 
     def drop(self):
         self.ready = False
+        self.services = ()
         self.settle()
 
     def received(self, packet):
         if not isinstance(packet, dict):
             raise ValueError("protocol")
-        if (
-            packet.get("type") == "state"
-            and type(packet.get("ready")) is bool
-            and packet.get("model") == MODEL
-        ):
+        if packet.get("type") == "state":
+            services = packet.get("services", [])
+            if (
+                type(packet.get("ready")) is not bool
+                or packet.get("model") not in SUPPORTED
+                or not isinstance(services, list)
+                or len(services) > 2
+                or any(s not in pc_wire.KINDS for s in services)
+                or (self.last and self.model != packet["model"])
+            ):
+                raise ValueError("protocol")
             self.ready = packet["ready"]
+            self.model = packet["model"]
+            self.services = tuple(services)
             self.last = time.monotonic()
-            if not self.ready:
+            if self.work and not self.available(self.work[2]):
                 self.settle()
             return
         if packet.get("type") not in {"result", "failed"}:
             raise ValueError("protocol")
-        if not self.work or packet.get("id") != self.work[0]:
+        if not self.work or packet.get("id") != self.work[0] or self.work[1].done():
             return
-        answer = packet.get("text")
-        if (
-            packet["type"] == "result"
-            and self.available()
-            and valid_text(answer)
-            and packet.get("model") == MODEL
-        ):
-            self.settle(answer)
-        else:
-            self.cooldown = time.monotonic() + 3
-            self.settle()
+        kind = self.work[2]
+        if packet["type"] == "result" and self.available(kind):
+            text = packet.get("text")
+            if (
+                kind == "generate"
+                and packet.get("model") == self.model
+                and valid_text(text)
+            ):
+                return self.settle(text)
+            if (
+                kind == "stt"
+                and packet.get("task") == "stt"
+                and valid_text(text)
+                and packet.get("lang") == self.work[3]
+                and packet.get("uncertain") is False
+            ):
+                from .providers import tidy
+
+                if cleaned := tidy(text, packet["lang"]):
+                    return self.settle(cleaned)
+            if kind == "tts" and packet.get("task") == "tts":
+                try:
+                    return self.settle(pc_wire.decode(packet.get("pcm"), speech=True))
+                except ValueError:
+                    pass
+        self.cooldown[kind] = time.monotonic() + 3
+        self.settle()
 
 
 class Binding:
     """A ticket authorizes a particular pairing, never a future replacement."""
 
-    def __init__(self, pool, account, identity):
+    def __init__(self, pool, account, identity, *, audio=False):
         self.pool, self.account, self.identity = pool, account, identity
         self.reason = "offline"
+        self.model = None
+        self.audio = audio and pool.enable_audio
 
-    def note(self, reason):
-        self.reason = reason
-        self.pool.state.counts[self.account]["pc_" + reason] += 1
+    def note(self, reason, kind, trace):
+        if kind == "generate":
+            self.reason = reason
+        elif trace is not None:
+            trace.setdefault("pc" + kind.upper(), reason)
+        self.pool.state.counts[self.account][self.counter(kind, reason)] += 1
 
-    async def route(self, messages, draft, cpu):
+    @staticmethod
+    def counter(kind, name):
+        return "pc_" + ("" if kind == "generate" else kind + "_") + name
+
+    def route(self, messages, draft, cpu):
+        return self.dispatch(
+            {"type": "generate", "messages": messages, "draft": draft}, cpu
+        )
+
+    async def dispatch(self, job, cpu, trace=None):
+        kind = job["type"]
         peer = self.pool.peers.get(self.account)
-        if not peer or peer.identity != self.identity or not peer.available():
-            self.note("offline")
-        elif peer.work or peer.cooldown > time.monotonic():
-            self.note("busy")
+        if kind != "generate" and not self.audio:
+            self.note("disabled", kind, trace)
+        elif not peer or peer.identity != self.identity or not peer.available(kind):
+            self.note("offline", kind, trace)
+        elif peer.work or peer.cooldown.get(kind, 0) > time.monotonic():
+            self.note("busy", kind, trace)
         else:
-            async with aclosing(self.race(peer, messages, draft, cpu)) as stream:
+            async with aclosing(self.race(peer, job, cpu, trace)) as stream:
                 async for part in stream:
                     yield part
             return
@@ -144,38 +192,40 @@ class Binding:
             async for part in stream:
                 yield part
 
-    async def race(self, peer, messages, draft, cpu):
+    async def race(self, peer, job, cpu, trace):
+        kind = job["type"]
+        hedge = HEDGE if kind == "generate" else AUDIO_HEDGE
+        budget = DEADLINE if kind == "generate" else AUDIO_DEADLINE[kind]
+
+        def note(value):
+            if kind == "generate" and value == "answer":
+                self.model = peer.model
+            self.note(value, kind, trace)
+
         loop = asyncio.get_running_loop()
         ident = secrets.token_hex(16)
         response = loop.create_future()
-        deadline = loop.time() + DEADLINE
+        deadline = loop.time() + budget
         started = loop.time()
-        peer.work = (ident, response)
+        peer.work = (ident, response, kind, job.get("lang"))
         first = None
         stream = None
 
         async def first_word():
             async for word in stream:
-                if word.strip():
+                if kind != "generate" or word.strip():
                     return word
             raise RuntimeError("Réponse locale vide")
 
         try:
-            self.pool.state.counts[self.account]["pc_requests"] += 1
+            self.pool.state.counts[self.account][self.counter(kind, "requests")] += 1
             try:
-                async with asyncio.timeout(HEDGE):
-                    await peer.ws.send_json(
-                        {
-                            "type": "generate",
-                            "id": ident,
-                            "draft": draft,
-                            "messages": messages,
-                        }
-                    )
+                async with asyncio.timeout(hedge):
+                    await peer.ws.send_json({**job, "id": ident})
             except (TimeoutError, ConnectionError, RuntimeError):
                 peer.drop()
             await asyncio.wait(
-                [response], timeout=max(0, started + HEDGE - loop.time())
+                [response], timeout=max(0, started + hedge - loop.time())
             )
             if not response.done():
                 stream = cpu()
@@ -196,12 +246,12 @@ class Binding:
                     )
             if (
                 response.done()
-                and response.result()
-                and peer.available()
+                and response.result() is not None
+                and peer.available(kind)
                 and self.pool.peers.get(self.account) is peer
                 and loop.time() <= deadline
             ):
-                self.note("answer")
+                note("answer")
                 if first:
                     first.cancel()
                 # Release before delivery. Nothing can be appended by the PC.
@@ -209,17 +259,17 @@ class Binding:
                 yield response.result()
                 return
             if response.done():
-                self.note("unavailable")
+                note("unavailable")
             elif (
                 first
                 and first.done()
                 and not first.cancelled()
                 and not first.exception()
             ):
-                self.note("cpu_first")
+                note("cpu_first")
             else:
-                peer.cooldown = loop.time() + 3
-                self.note("timeout")
+                peer.cooldown[kind] = loop.time() + 3
+                note("timeout")
             await self.release(peer, ident, response)
             if first:
                 yield await first
@@ -249,7 +299,8 @@ class Binding:
 
 
 class Pool:
-    def __init__(self, state, path):
+    def __init__(self, state, path, *, enable_audio=False):
+        self.enable_audio = enable_audio
         self.state = state
         self.db = sqlite3.connect(
             ":memory:" if path == ":memory:" else str(path) + ".pc.db", timeout=0.1
@@ -297,6 +348,14 @@ class Pool:
             return web.json_response({"paired": False})
         peer = self.peers.get(a)
         ready = bool(peer and peer.identity == row[0] and peer.available())
+        services = [
+            kind
+            for kind in pc_wire.KINDS
+            if self.enable_audio
+            and peer
+            and peer.identity == row[0]
+            and peer.available(kind)
+        ]
         return web.json_response(
             {
                 "paired": True,
@@ -305,7 +364,9 @@ class Pool:
                 "expires": row[2],
                 "connected": bool(peer and not peer.ws.closed),
                 "ready": ready,
-                "busy": bool(ready and peer.work),
+                "services": services,
+                "model": peer.model if ready else None,
+                "busy": bool((ready or services) and peer.work),
                 "counts": {
                     k: v for k, v in self.state.counts[a].items() if k.startswith("pc_")
                 },
@@ -391,7 +452,10 @@ class Pool:
         if account in self.peers:
             raise web.HTTPConflict()
         ws = web.WebSocketResponse(
-            heartbeat=8, timeout=1, compress=False, max_msg_size=8192
+            heartbeat=8,
+            timeout=1,
+            compress=False,
+            max_msg_size=pc_wire.MAX_SERVER_FRAME if self.enable_audio else 8192,
         )
         await ws.prepare(r)
         # Recheck after the upgrade, which yields to revocation and competing sockets.

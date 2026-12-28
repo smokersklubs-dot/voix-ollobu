@@ -12,10 +12,17 @@ test('le consentement couvre un appel, les délais exigent un rendu et une route
   globalThis.fetch=async()=>({ok:true,json:async()=>({paired:true,ready:true,pcId:id,name:'Bureau'})});
   const pc=mountPC(view,()=>true);
   view('key').value='example';
-  pc.enable(true);
+  pc.enable(true,true);
   pc.controls(true,false);
   await view('pcRefresh').onclick();
   assert.deepEqual(pc.ticket(),{});
+  view('pcUse').checked=true;
+  assert.deepEqual(pc.ticket(),{pcId:id});
+  view('pcUse').checked=true;
+  view('pcUse').onchange();
+  view('pcSound').checked=true;
+  assert.deepEqual(pc.ticket(),{pcId:id,pcAudio:true});
+  assert.equal(view('pcSound').checked,false);
   view('pcUse').checked=true;
   assert.deepEqual(pc.ticket(),{pcId:id});
   assert.deepEqual(pc.ticket(),{});

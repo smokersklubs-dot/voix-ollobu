@@ -103,7 +103,7 @@ jobs:
       - name: Agent Windows et protocole Ollama
         run: |
           python -m pip install --only-binary=:all: -r requirements-pc.txt
-          python -W error -m unittest -v tests.test_pc_ollama tests.test_pc_windows
+          python -W error -m unittest -v tests.test_pc_ollama tests.test_pc_windows tests.test_pc_compare
       - name: Installation et retrait · PowerShell 5
         shell: powershell
         run: ./tests/pc-win.ps1
@@ -111,3 +111,21 @@ jobs:
         if: ${{ !cancelled() }}
         shell: pwsh
         run: ./tests/pc-win.ps1
+
+  windows-audio:
+    if: github.ref == 'refs/heads/codex/voix-v6-13-22' && github.event.deleted != true
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Installer et tester les poids CPU réels · FR et EN
+        shell: pwsh
+        run: ./tests/pc-audio-win.ps1

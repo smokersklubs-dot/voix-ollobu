@@ -855,7 +855,7 @@ try {
   const response = await fetch('/v1/voices', {cache:'no-store',signal:AbortSignal.timeout(8000)});
   if (!response.ok) throw Error();
   const data = await response.json();
-  pc.enable(!phone && data.pcAgent === true);
+  pc.enable(!phone && data.pcAgent === true, data.pcAudio === true);
   $('desk').hidden = data.workspace !== true;
   const priorities = {kokoro:0,kitten:1,supertonic:2,flite:3,espeak:4};
   for (const language of data.languages || []) {
