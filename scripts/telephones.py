@@ -71,6 +71,9 @@ def configure(origin):
         if name.startswith("VOICE_") and name not in (
             "VOICE_CREATIONS",
             "VOICE_V11_ENDPOINT",
+            "VOICE_V19_ASR",
+            "VOICE_V19_DIALOGUE",
+            "VOICE_V19_TURN",
             "VOICE_V17_DRAFT",
             "VOICE_V17_PICO",
             "VOICE_QWEN_PROFILE",

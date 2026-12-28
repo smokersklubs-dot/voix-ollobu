@@ -48,6 +48,63 @@ def quality_reports():
     return [first["reference"], first["candidate"], second["candidate"]]
 
 
+async def check_gpu_import(page):
+    # Synthetic local diagnostic. Reuse the Windows format, never the user's files.
+    from tests.test_v19_pc_report import fixture
+
+    async def load(report):
+        await page.set_input_files("#gpuFile", {
+            "name": "gpu-test.json",
+            "mimeType": "application/json",
+            "buffer": json.dumps(report).encode("ascii"),
+        })
+
+    cards = page.locator("#gpuResults .gpuCard")
+    status = page.locator("#gpuStatus")
+    await load(fixture())
+    await expect(cards).to_have_count(3)
+    await expect(status).to_contain_text("1 / 3")
+    await expect(cards.first.locator("dd").nth(2)).to_have_text("1 / 9")
+    await expect(cards.last).to_contain_text("Modèle absent")
+    await layout(page)
+    await page.click("#gpuClear")
+    await expect(cards).to_have_count(0)
+    await load(fixture())
+    await expect(cards).to_have_count(3)
+    await load({"schema": "incorrect"})
+    await expect(status).to_contain_text("incompatible")
+    await expect(cards).to_have_count(0)
+    await expect(page.locator("#gpuResults")).to_be_hidden()
+
+
+
+async def check_latency(page):
+    path = Path("docs/v19/bilan.json")
+    lab = page.locator("#latencyLab")
+    if not path.is_file():
+        await expect(lab).to_be_hidden()
+        return
+    report = json.loads(path.read_text(encoding="utf-8"))
+    await expect(lab).to_be_visible()
+    await expect(lab).not_to_contain_text(re.compile("undefined|NaN"))
+    await expect(lab.locator(".stage")).to_have_count(3)
+    await expect(lab.locator(".stageTrack")).to_have_count(6)
+    for button, scope in (("scopeQwen", "llm"), ("scopeAll", "all")):
+        toggle = page.locator("#" + button)
+        await toggle.click()
+        await expect(toggle).to_have_attribute("aria-pressed", "true")
+        for role, selector in (("reference", "#countBefore"), ("candidate", "#countAfter")):
+            group = report[role][scope]
+            expected = f"{group['usefulBelow800']} / {group['attempts']}" if group["attempts"] else "—"
+            await expect(page.locator(selector)).to_have_text(expected)
+        await layout(page)
+    await expect(page.locator("#gapToTarget")).to_contain_text("39 sur 41")
+    await page.click("#latencyMethod summary")
+    await expect(page.locator("#latencyMethod p").last).to_be_visible()
+    await page.click("#latencyMethod summary")
+
+
+
 async def check_quality(page):
     rows = quality_reports()
     if not rows:
@@ -130,6 +187,12 @@ async def check(browser, url, width):
     await expect(voices).to_have_count(4)
     await expect(page.locator("#voiceName")).to_have_text("Amélie")
     await expect(page.locator("#micState")).to_have_text("Micro fermé")
+    if Path("docs/v19/bilan.json").is_file():
+        await page.click("#latencyLink")
+        await check_latency(page)
+        await page.click(".rail [data-nav=home]")
+    else:
+        await expect(page.locator("#latencyLink")).to_be_hidden()
     if quality_reports():
         await expect(page.locator("#modelsLink")).to_be_visible()
     else:
@@ -154,6 +217,7 @@ async def check(browser, url, width):
         await expect(page.locator("#" + tab)).to_be_visible()
         if tab == "metrics":
             await check_dialogue(page)
+            await check_gpu_import(page)
         await layout(page)
     await expect(page.locator("#liveVoice")).to_have_value("ff_amelie")
     await page.select_option("#liveMode", "preview")
@@ -195,7 +259,9 @@ async def check_file(browser, path):
     await page.locator("#ab .outline").first.click()
     await expect(page.locator("#voiceName")).to_have_text("Théo")
     await page.click("#modelsLink" if quality_reports() else ".rail [data-nav=metrics]")
+    await check_latency(page)
     await check_dialogue(page)
+    await check_gpu_import(page)
     await layout(page)
     await page.set_input_files("#importFile", Path("docs/v16/rendu.json").resolve())
     await expect(page.locator("#source")).to_have_text("Bilan importé")

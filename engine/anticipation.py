@@ -9,7 +9,7 @@ import contextlib
 import time
 
 from . import controls
-from .dialogue import unfinished
+from .dialogue import follow_up, unfinished
 
 
 def persona(opts):
@@ -28,6 +28,25 @@ def eligible(text, lang):
         and not controls.match(text, lang)
         and not unfinished(text, lang)
     )
+
+
+def clear_question(text, history, *, short):
+    """Conservative eligibility for a shorter silence after a verified transcript."""
+    if not eligible(text, "fr") or any(c in text for c in ",…:;") or any(c.isdigit() for c in text):
+        return False
+    if short:
+        return bool(follow_up(text, history))
+    if not text.endswith("?") or text.count("?") != 1:
+        return False
+    bare = text[:-1].strip()
+    words = bare.casefold().replace("’", "'").split()
+    if len(words) < 4 or unfinished(bare, "fr"):
+        return False
+    if words[0] not in {"qui", "quand", "où", "pourquoi", "comment", "combien",
+                        "quel", "quelle", "quelles", "quels", "que"}:
+        return False
+    return not any(word in {"euh", "heu", "hum", "attends", "pardon", "enfin", "mais", "ou"}
+                   for word in words)
 
 
 class Draft:

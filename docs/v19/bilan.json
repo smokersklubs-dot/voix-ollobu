@@ -1,0 +1,97 @@
+{
+  "reference": {
+    "modelId": "qwen3:1.7b",
+    "backend": "cpu",
+    "fallback": "cuda_unavailable",
+    "all": {
+      "attempts": 41,
+      "confirmed": 41,
+      "failed": 0,
+      "clarifications": 3,
+      "incomplete": 0,
+      "below800": 20,
+      "correct": 27,
+      "useful": 27,
+      "wrong": 11,
+      "pendingReview": 0,
+      "usefulBelow800": 17,
+      "p50Ms": 740,
+      "p90Ms": 1572,
+      "maxMs": 1970,
+      "p95Ms": 1790,
+      "targetMet": false
+    },
+    "llm": {
+      "attempts": 32,
+      "confirmed": 32,
+      "failed": 0,
+      "clarifications": 0,
+      "incomplete": 0,
+      "below800": 14,
+      "correct": 21,
+      "useful": 21,
+      "wrong": 11,
+      "pendingReview": 0,
+      "usefulBelow800": 11,
+      "p50Ms": 849.5,
+      "p90Ms": 1701,
+      "maxMs": 1970,
+      "p95Ms": 1880,
+      "targetMet": false
+    },
+    "stages": {
+      "sttMs": 431.0,
+      "replyMs": 230.5,
+      "audioMs": 156.0
+    }
+  },
+  "candidate": {
+    "modelId": "qwen3:1.7b",
+    "backend": "cpu",
+    "fallback": "cuda_unavailable",
+    "all": {
+      "attempts": 41,
+      "confirmed": 41,
+      "failed": 0,
+      "clarifications": 2,
+      "incomplete": 0,
+      "below800": 15,
+      "correct": 33,
+      "useful": 33,
+      "wrong": 6,
+      "pendingReview": 0,
+      "usefulBelow800": 15,
+      "p50Ms": 840,
+      "p90Ms": 1821,
+      "maxMs": 5541,
+      "p95Ms": 1870,
+      "targetMet": false
+    },
+    "llm": {
+      "attempts": 33,
+      "confirmed": 33,
+      "failed": 0,
+      "clarifications": 0,
+      "incomplete": 0,
+      "below800": 9,
+      "correct": 27,
+      "useful": 27,
+      "wrong": 6,
+      "pendingReview": 0,
+      "usefulBelow800": 9,
+      "p50Ms": 949,
+      "p90Ms": 1866,
+      "maxMs": 5541,
+      "p95Ms": 2360,
+      "targetMet": false
+    },
+    "stages": {
+      "sttMs": 426,
+      "replyMs": 275,
+      "audioMs": 168
+    }
+  },
+  "physical": false,
+  "semanticsVerified": false,
+  "require95Met": false
+}

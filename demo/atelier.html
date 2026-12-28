@@ -32,10 +32,15 @@
       <div class="tools"><span id="edition"><i data-icon="laptop"></i><span id="editionLabel">Mode local</span></span><button class="square" title="Guide d’utilisation" aria-label="Guide d’utilisation" data-help><i data-icon="help"></i></button></div>
     </header>
     <section id="home" class="view">
-      <button id="modelsLink" data-nav="metrics" hidden>
-        <i data-icon="chart"></i>Comparer les 3 modèles Qwen
-        <span>V18</span><i data-icon="right"></i>
-      </button>
+      <div class="benchLinks">
+        <button id="latencyLink" data-nav="metrics" hidden>
+          <span>V19</span>Réponses utiles sous 800 ms
+          <strong id="homeScore"></strong><i data-icon="right"></i>
+        </button>
+        <button id="modelsLink" data-nav="metrics" hidden>
+          <span>V18</span>Comparer les 3 modèles Qwen<i data-icon="right"></i>
+        </button>
+      </div>
       <div class="grid">
         <article class="player">
           <div class="playerHead">
@@ -111,8 +116,66 @@
       </article>
     </section>
     <section id="metrics" class="view" hidden>
+      <article id="latencyLab" class="panel block" aria-labelledby="latencyTitle" hidden>
+        <div class="line">
+          <h2 id="latencyTitle">Réponses utiles sous 800 ms</h2>
+          <span class="badge">V19 · Objectif 95 %</span>
+        </div>
+        <p class="muted" id="latencyModel"></p>
+        <div class="switchScope" role="group" aria-label="Tours à comparer">
+          <button id="scopeAll" aria-pressed="true">Tous les tours</button>
+          <button id="scopeQwen" aria-pressed="false">Qwen seul</button>
+        </div>
+        <div id="latencySummary" aria-live="polite">
+          <div class="latencyScores">
+            <div class="rate"><span>Témoin</span><strong id="rateBefore"></strong><small id="countBefore"></small></div>
+            <div class="rate"><span>Candidat</span><strong id="rateAfter"></strong><small id="countAfter"></small></div>
+            <div class="goal">
+              <strong id="scoreChange"></strong>
+              <div class="qualityBar" aria-hidden="true"><div id="goalBar"></div></div>
+              <span id="gapToTarget"></span>
+            </div>
+          </div>
+          <p id="scopeInfo" class="muted"></p>
+          <table id="latencyTable" aria-label="Qualité des réponses et délai de rendu">
+            <thead><tr><th scope="col">Mesure</th><th scope="col">Témoin</th><th scope="col">Candidat</th></tr></thead>
+            <tbody id="latencyRows"></tbody>
+          </table>
+        </div>
+        <section id="latencyBreakdown" aria-labelledby="stageTitle">
+          <h3 id="stageTitle">Où passe le temps avec Qwen ?</h3>
+          <p class="muted" id="largestStage"></p>
+          <div id="stageRows"></div>
+          <p class="muted">Médianes des tours Qwen avec rendu confirmé. Elles ne s’additionnent pas. La première étape inclut le silence de fin de parole.</p>
+        </section>
+        <p class="muted">Qualité du texte évaluée par règles et par IA. L’écoute humaine et les appareils physiques restent à vérifier.</p>
+        <details id="latencyMethod">
+          <summary>Comment lire ces résultats</summary>
+          <p class="muted">Deux passages de 16 tours et 9 questions complémentaires en français. Les mêmes entrées synthétiques sont rejouées pour chaque version. Le score exige une réponse complète, jugée juste et informative dès le premier segment, avec un début audio strictement avant 800 ms.</p>
+          <p class="muted">Chromium mesure le délai de la fin de parole au premier son dans Web Audio. Le P95 correspond au délai dans lequel 95 % des rendus confirmés ont commencé, y compris les réponses erronées. Les erreurs incluent les incompréhensions et les réponses fausses.</p>
+        </details>
+      </article>
+      <article id="gpuLab" class="panel block" aria-labelledby="gpuTitle">
+        <div class="line">
+          <h2 id="gpuTitle">Diagnostic GPU du PC</h2>
+          <span class="badge">V19 · Texte uniquement</span>
+        </div>
+        <p class="muted">Vérifie si les modèles du PC ont répondu dans les 550 ms prévues pour le dialogue. Ce test local ne mesure ni le réseau ni le délai avant le premier son.</p>
+        <div class="btns">
+          <button class="solid" id="gpuImport"><i data-icon="import"></i>Importer le diagnostic RTX</button>
+          <input type="file" id="gpuFile" accept=".json,application/json" hidden>
+          <button class="outline" id="gpuClear" hidden>Effacer la vue</button>
+        </div>
+        <p class="muted" id="gpuStatus" role="status">Lecture dans cet onglet, sans envoi. Fichier JSON de 32 Kio maximum.</p>
+        <div id="gpuResults" hidden></div>
+        <details id="gpuHelp">
+          <summary>Où trouver le fichier sous Windows ?</summary>
+          <p class="muted">Entre deux appels, ouvre le menu de l’agent Ollobu. Arrête l’agent avec le choix 6 s’il tourne, laisse Ollama ouvert puis lance le choix 18. Relance l’agent avec le choix 4 s’il était actif.</p>
+          <p class="muted">Dans l’Explorateur, ouvre <code>%LOCALAPPDATA%\Ollobu\VoiceAgent</code>. Choisis le dernier fichier <code>gpu-*.json</code>. Garde <code>link.json</code> privé.</p>
+        </details>
+      </article>
       <article id="quality" class="panel block" aria-labelledby="qualityTitle" hidden>
-        <div class="line"><h2 id="qualityTitle">Réponses utiles sous 800 ms</h2><span class="badge">V18 · Objectif 95 %</span></div>
+        <div class="line"><h2 id="qualityTitle" tabindex="-1">Trois modèles Qwen · Réponses utiles sous 800 ms</h2><span class="badge">V18 · Objectif 95 %</span></div>
         <label id="seriesLabel" hidden>Essai en français
           <select id="series">
             <option value="all">Tous les essais · 41 tours</option>

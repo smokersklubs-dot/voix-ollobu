@@ -70,6 +70,18 @@ def whisper_probabilities(recognizer):
     ]
 
 
+def balanced_turn(text, probs, samples):
+    """Allow a middling mean only with several words and no weak token."""
+    return (
+        samples <= 40960
+        and len(probs) >= 4
+        and sum(probs) / len(probs) >= 0.68
+        and min(probs) >= 0.35
+        and not any(c.isdigit() for c in text)
+        and sum(any(c.isalpha() for c in word) for word in text.split()) >= 4
+    )
+
+
 def kokoro_pcm(synth, text, voice, speed):
     selector = style_vector(voice, synth.voices)
     if LANG[voice] == "zh":
@@ -220,9 +232,11 @@ class Models:
         if french_final:
             ctx = 192 if len(x) <= 54400 else 256 if len(x) <= 71200 else 512
         compact = refine and french_final and not hint and len(x) <= 40960
+        balanced = os.getenv("VOICE_V19_ASR") == "1"
         if compact:
-            # At 50 encoder frames/s retain at least 23 frames of headroom.
-            ctx = 128 if len(x) <= 33600 else 160
+            # On the second pass give short, ambiguous turns more acoustic
+            # context without modifying their pitch, speed or vocabulary.
+            ctx = 128 if not balanced and len(x) <= 33600 else 160
         if preview and lang == "fr" and len(x) <= 54400 and ctx == 512:
             ctx = 192
         text = whisper_text(recognizer, x, lang, ctx, hint)
@@ -239,7 +253,10 @@ class Models:
             if (
                 not text
                 or not probs
-                or not sum(probs) / len(probs) >= 0.74
+                or not (
+                    sum(probs) / len(probs) >= 0.74
+                    or (balanced and balanced_turn(text, probs, len(x)))
+                )
                 or min(probs) < 0.105
                 or "[" in text
                 or "♪" in text

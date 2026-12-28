@@ -123,7 +123,7 @@ def _summary(samples):
     )
 
 
-async def compare(local, complete=None):
+async def compare(local, complete=None, *, collect=None):
     """Local only. A successful exit confirms a full series, never a quality target."""
     if complete is None:
         from scripts.pc_agent import complete
@@ -138,6 +138,8 @@ async def compare(local, complete=None):
         state = await gpu.installation()
         print(model, flush=True)
         if state != "verified":
+            if collect is not None:
+                collect(model, state, None, ())
             print(
                 {
                     "absent": "Modèle absent.",
@@ -145,22 +147,32 @@ async def compare(local, complete=None):
                 }.get(state, "Ollama local indisponible.")
             )
             continue
-        if not await gpu.warm():
+        if not await gpu.warm() or not gpu.residency:
+            if collect is not None:
+                collect(model, "unconfirmed", None, ())
             print("Préchauffage ou résidence complète en mémoire GPU non confirmé.")
             continue
-        samples = []
+        allocation = gpu.residency
+        # The optional observer receives no prompts, answers or server metadata.
+        attempts = []
         for i, probe in enumerate(PROBES, 1):
             try:
                 answer, first, total = await complete(gpu, probe.messages(), False)
+                if gpu.residency != allocation:
+                    raise RuntimeError("Allocation GPU modifiée pendant le test")
             except (TimeoutError, RuntimeError, ValueError, OSError):
+                attempts.append(None)
                 print(f"{i} · {probe.lang} · génération non confirmée", flush=True)
                 continue
             score = probe.score(answer)
-            samples.append((score, first, total))
+            attempts.append((score, first, total))
             print(
                 f"{i} · {probe.lang} · {score} · premier texte {1000 * first:.1f} ms · réponse complète {1000 * total:.1f} ms",
                 flush=True,
             )
+        if collect is not None:
+            collect(model, "measured", allocation, attempts)
+        samples = [s for s in attempts if s is not None]
         print(_summary(samples), flush=True)
         full_series |= len(samples) == len(PROBES)
     print(

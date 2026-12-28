@@ -70,6 +70,32 @@ LIVE_FR = (
 )
 
 
+# This prompt is reserved to the opt-in local 1.7B profile. In particular
+# it must never change a companion persona or a host's instruction.
+VOICE_BRIEF = (
+    "You are a voice assistant. Answer in French, directly, in a few words. "
+    "Be precise. No preamble. /no_think"
+)
+
+
+def brief_request(text):
+    """Keep factual attribution, explanations and translations on their own policy."""
+    return bool(
+        len(text) <= 180
+        and not re.search(
+            r"\b(tradu\w+|explique\w*|détaille\w*|envoie|supprime|paie|achète|commande|"
+            r"compare|étapes|pourquoi|prix|devis)\b", text, re.I
+        )
+        and re.match(
+            r"^(?:donne(?:-moi)?|propose|suggère|je (?:voudrais|souhaite|cherche)"
+            r"|cite|nomme|quel(?:le)? est (?:le |la |l['’])"
+            r"(?:contraire|synonyme|sens|définition|antonyme|pluriel|féminin|masculin)"
+            r"|que (?:veut dire|signifie)"
+            r"|comment (?:appelle|nomme)|à quoi sert)\b", text.strip(), re.I
+        )
+    )
+
+
 def instruction(lang, style, *, live=False):
     if live and lang == "fr" and style == "neutral":
         return LIVE_FR

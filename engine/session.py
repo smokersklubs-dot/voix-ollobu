@@ -8,7 +8,7 @@ import time
 from collections import OrderedDict
 
 from . import controls, local_answers, pc_wire, world
-from .anticipation import Draft, persona
+from .anticipation import Draft, clear_question, persona
 from .anticipation import eligible as may_overlap
 from .audio import Endpoint, pcm_info
 from .dialogue import (
@@ -426,6 +426,13 @@ class Session:
                 **({"pc": self.pc} if self.pc else {}),
             ),
         )
+        if (
+            self.pc is None and getattr(self.vad, "fast_turns", False)
+            and self.vad.attempts == 1 and not self.vad.extra
+            and (ordinary or followup)
+            and clear_question(text, self.history, short=self.vad.voiced < 55)
+        ):
+            self.vad.question_ready = True
         self.private_tasks.add(self.draft.task)
         self.draft.task.add_done_callback(self.private_tasks.discard)
 

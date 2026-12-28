@@ -55,6 +55,11 @@ async def _local_only(request, handler):
     return await handler(request)
 
 
+def manifest_digest(model):
+    """Pinned Ollama manifest, distinct from the server GGUF digest."""
+    return _MANIFESTS[model]
+
+
 def pc_prompt(model, messages):
     # Instruct 2507 starts its direct response at the assistant header.
     # Hybrid models need their explicit empty thinking block.
@@ -96,10 +101,16 @@ class OllamaGPU:
         self.http = http
         self._warmed = False
         self._lane = asyncio.Lock()
+        self._residency = None
 
     @property
     def model(self):
         return self._model
+
+    @property
+    def residency(self):
+        """Last fully verified /api/ps allocation (size, size_vram), in bytes."""
+        return self._residency if self._warmed else None
 
     def _request(self, method, path, timeout, body=None):
         return self.http.request(
@@ -115,6 +126,7 @@ class OllamaGPU:
         )
 
     async def _status(self, *, running: bool) -> str:
+        self._residency = None
         path = "/api/ps" if running else "/api/tags"
         async with self._request("GET", path, _PROBE) as res:
             if res.status != 200 or res.content_type != "application/json":
@@ -141,7 +153,7 @@ class OllamaGPU:
         if len(matches) != 1:
             return "incompatible"
         model = matches[0]
-        digest = _MANIFESTS[self.model]
+        digest = manifest_digest(self.model)
         if (
             model.get("model") != self.model
             or model.get("digest") not in (digest, "sha256:" + digest)
@@ -156,6 +168,8 @@ class OllamaGPU:
             and size > 0
             and (not running or (type(vram) is int and vram == size))
         ):
+            if running:
+                self._residency = (size, vram)
             return "verified"
         return "incompatible"
 

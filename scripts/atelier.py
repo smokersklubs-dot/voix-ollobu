@@ -220,6 +220,79 @@ def _quality(medium, large, size=16):
     return models
 
 
+def _performance_group(row):
+    """Only numeric fields for one V19 scope. Preserve failures in the denominator."""
+    counts = {name: row[name] for name in (
+        "attempts", "confirmed", "failed", "correct", "useful", "wrong", "clarifications",
+        "incomplete", "pendingReview", "usefulBelow800", "below800",
+    )}
+    if any(type(n) is not int or not 0 <= n <= 41 for n in counts.values()):
+        raise ValueError("Nombre de tours V19 invalide")
+    attempts, done = counts["attempts"], counts["confirmed"]
+    reviewed = counts["wrong"] + counts["correct"] + counts["pendingReview"]
+    fast = counts["usefulBelow800"]
+    times = {key: row[key] for key in ("p50Ms", "p95Ms")}
+    if (
+        done + counts["failed"] != attempts
+        or reviewed + counts["clarifications"] + counts["incomplete"] != done
+        or not fast <= counts["useful"] <= counts["correct"]
+        or not fast <= counts["below800"] <= reviewed
+        or counts["useful"] - fast > reviewed - counts["below800"]
+        or row["targetMet"] is not (attempts > 0 and 100 * fast >= 95 * attempts)
+        or (not done and any(t is not None for t in times.values()))
+        or (done and (
+            any(type(t) not in (float, int) for t in times.values())
+            or not 0 < times["p50Ms"] <= times["p95Ms"] <= 300000
+        ))
+    ):
+        raise ValueError("Résultats V19 incohérents")
+    return {**counts, **times}
+
+
+def _performance(path):
+    """Keep the bundled comparison separate from files imported by the user."""
+    report = json.loads(_read(path, 65536).decode("utf-8"), object_pairs_hook=_unique)
+    result = {}
+    try:
+        if (
+            report["physical"] is not False
+            or report["semanticsVerified"] is not False
+            or type(report["require95Met"]) is not bool
+        ):
+            raise ValueError("Comparatif V19 de laboratoire attendu")
+        result["require95Met"] = report["require95Met"]
+        for side in ("reference", "candidate"):
+            row = report[side]
+            model_id = row["modelId"]
+            if model_id not in ("qwen3:0.6b", "qwen3:1.7b", "qwen3:4b-instruct"):
+                raise ValueError("Modèle V19 inconnu")
+            # This also validates the device and the CPU fallback code.
+            _quality_model(row, model_id, size=41)
+            total = _performance_group(row["all"])
+            llm = _performance_group(row["llm"])
+            stages = {k: row["stages"][k] for k in ("sttMs", "replyMs", "audioMs")}
+            if (
+                any(llm[k] > total[k] for k in llm if k not in ("p50Ms", "p95Ms"))
+                or any(
+                    (type(t) not in (float, int) or not minimum <= t <= 300000)
+                    if llm["confirmed"] else t is not None
+                    for minimum, t in zip((-300000, 0, 0), stages.values(), strict=True)
+                )
+            ):
+                raise ValueError("Étapes Qwen V19 incohérentes")
+            result[side] = {
+                "modelId": model_id, "backend": row["backend"], "fallback": row["fallback"],
+                "all": total, "llm": llm, "stages": stages,
+            }
+        if report["require95Met"] and not all(
+            report["candidate"][group]["targetMet"] for group in ("all", "llm")
+        ):
+            raise ValueError("Objectif V19 non démontré")
+    except (TypeError, KeyError) as exc:
+        raise ValueError("Comparatif V19 incomplet") from exc
+    return result
+
+
 def bundle(directory: Path, bench: Path) -> str:
     """Return bounded JSON safe inside the studio's application/json script."""
     index = json.loads(
@@ -260,6 +333,9 @@ def bundle(directory: Path, bench: Path) -> str:
                 dataset["series"][part] = _quality(
                     v18 / f"bilan-medium-{part}.json", v18 / f"bilan-large-{part}.json", size
                 )
+    performance = bench.parent.parent / "v19/bilan.json"
+    if performance.exists():
+        dataset["performance"] = _performance(performance)
     payload = json.dumps(dataset, separators=(",", ":"), allow_nan=False)
     return (
         payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
@@ -283,7 +359,12 @@ def portable(directory: Path, root: Path = ROOT) -> str:
         "import { readReport, MAX_REPORT_BYTES } from './atelier-report.mjs';",
         "",
     )
-    module = source("atelier-report.mjs") + "\n" + module
+    module = _once(
+        module,
+        "import { readGpuReport } from './atelier-gpu.mjs';",
+        "",
+    )
+    module = "\n".join((source("atelier-report.mjs"), source("atelier-gpu.mjs"), module))
     if "</script" in module.lower() or "</style" in css.lower():
         raise ValueError("Source incompatible avec le format autonome")
     page = _once(

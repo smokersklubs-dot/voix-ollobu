@@ -1,4 +1,10 @@
-# Voix Ollobu · V18 en qualification
+# Voix Ollobu · V19 en qualification
+
+[Comparer les 82 rendus](docs/v19/qualification.md) · [Ouvrir l’Atelier](docs/v16/atelier.md) · [Tester son GPU Windows](docs/v19/pc.md) · [Résultats V19](docs/v19/bilan.json)
+
+Sur le banc CPU avec Qwen3 1,7B et une entrée française synthétique, les réponses jugées justes passent de 27 à 33 sur 41. Les réponses utiles sous 800 ms reculent de 17 à 15 sur 41. **La cible de 95 % reste hors d’atteinte sur ce banc.** Les trois réglages restent facultatifs. Dans l’Atelier, ouvrir **Performances** pour comparer les délais et lire le rapport local du GPU.
+
+## V18 en qualification
 
 [Comparer les trois profils](docs/v18/qualification.md) · [Ouvrir l’Atelier](docs/v16/atelier.md) · [Calcul GPU](docs/v18/gpu.md) · [Relais PC et serveur](docs/v18/agent.md) · [Mesures cumulées](docs/v18/campagne.json)
 

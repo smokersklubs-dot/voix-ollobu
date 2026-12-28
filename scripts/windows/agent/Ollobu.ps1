@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu','Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall','Benchmark','Setup','Diagnose','Configure','Compare','AudioCPU','AudioCUDA')]
+    [ValidateSet('Menu','Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall','Benchmark','Setup','Diagnose','Configure','Compare','Report','AudioCPU','AudioCUDA')]
     [string] $Action = 'Menu',
     [string] $Server,
     [string] $Device,
@@ -71,7 +71,7 @@ function Install-OllobuRuntime {
     if (Test-Path -LiteralPath $App) {
         throw 'Le dossier Runtime existe déjà. Aucun écrasement. Désinstallez la version précédente avant de la remplacer.'
     }
-    $Files = @('scripts\__init__.py', 'scripts\pc_agent.py', 'scripts\pc_audio_install.py',
+    $Files = @('scripts\__init__.py', 'scripts\pc_agent.py', 'scripts\pc_report.py', 'scripts\pc_audio_install.py',
         'scripts\models.py', 'engine\world-assets.json', 'requirements-pc.txt',
         'requirements-pc-audio-common.txt', 'requirements-pc-audio.txt', 'requirements-pc-audio-cuda.txt')
     foreach ($File in $Files) {
@@ -147,7 +147,7 @@ function Invoke-OllobuAction {
     if ($Choice -eq 'Diagnose') { Get-OllobuHardware; return }
     if ($Choice -eq 'Install') { Install-OllobuRuntime; return }
     Assert-OllobuRuntime
-    if ($Choice -in @('Compare','Configure','AudioCPU','AudioCUDA')) {
+    if ($Choice -in @('Compare','Report','Configure','AudioCPU','AudioCUDA')) {
         Assert-OllobuV16
         Invoke-OllobuControl 'idle'
     }
@@ -162,6 +162,20 @@ function Invoke-OllobuAction {
     }
     switch ($Choice) {
         'Compare' { Invoke-OllobuCli @('compare') }
+        'Report' {
+            # Reuse an existing installation even when it predates the report.
+            # Run the new module from the extracted sources in that case.
+            $From = $App
+            if (-not [IO.File]::Exists((Join-Path $App 'scripts\pc_report.py'))) {
+                $From = $Source
+            }
+            Push-Location -LiteralPath $From
+            try {
+                & $Py -E -s -m scripts.pc_report
+                if ($LASTEXITCODE -eq 2) { throw 'Bilan incomplet. Vérifiez Ollama et la mémoire GPU.' }
+                if ($LASTEXITCODE -ne 0) { throw 'Diagnostic GPU interrompu.' }
+            } finally { Pop-Location }
+        }
         'Configure' {
             if (-not $SelectedAudio -and $Action -eq 'Menu') {
                 $SelectedAudio = Read-Host 'Audio local déjà installé, on pour activer ou off pour désactiver'
@@ -227,7 +241,7 @@ if ($Action -ne 'Menu') {
     return
 }
 
-$Options = @('Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall','Benchmark','Setup','Diagnose','AudioCPU','AudioCUDA','Compare','Configure')
+$Options = @('Install','Model','Pair','Run','Status','Stop','EnableStartup','DisableStartup','Unpair','Uninstall','Benchmark','Setup','Diagnose','AudioCPU','AudioCUDA','Compare','Configure','Report')
 while ($true) {
     Write-Host ''
     Write-Host 'Ollobu  |  Agent vocal Windows' -ForegroundColor Cyan
@@ -248,10 +262,11 @@ while ($true) {
     Write-Host '15  Télécharger et installer le module audio CUDA'
     Write-Host '16  Comparer les modèles déjà téléchargés'
     Write-Host '17  Choisir le modèle et activer ou désactiver le module audio'
+    Write-Host '18  Exporter le diagnostic GPU local (texte uniquement)' -ForegroundColor Cyan
     Write-Host ' 0  Fermer ce menu'
     $Answer = Read-Host 'Choix'
     if ($Answer -eq '0') { break }
-    if ($Answer -notmatch '^(1[0-7]|[1-9])$') { continue }
+    if ($Answer -notmatch '^(1[0-8]|[1-9])$') { continue }
     if ($Answer -in @('14','15') -and (Read-Host 'Télécharger les modèles audio et leurs dépendances ? Tapez OUI') -ne 'OUI') { continue }
     if ($Answer -in @('9','10') -and (Read-Host 'Effacer le lien sur ce PC ? Tapez OUI') -ne 'OUI') { continue }
     try { Invoke-OllobuAction $Options[[int]$Answer - 1] }

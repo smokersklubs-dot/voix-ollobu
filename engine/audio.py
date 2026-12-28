@@ -56,7 +56,9 @@ class Endpoint:
     def __init__(self, early=False, *, short_reads=False):
         self.accelerate = False
         self.v11 = os.getenv("VOICE_V11_ENDPOINT") == "1"
-        self.live_previews = self._EXPERIMENT if self.v11 else self._LIVE
+        self.fast_turns = os.getenv("VOICE_V19_TURN") == "1"
+        self.question_ready = False
+        self.live_previews = self._EXPERIMENT if self.v11 or self.fast_turns else self._LIVE
         self.short_reads = early and short_reads
         self.read_ready = False
         self.early = early
@@ -93,6 +95,7 @@ class Endpoint:
                 self.attempts = self.extra = self.hint_voiced = 0
                 self.preparing = False
                 self.speaking = True
+                self.question_ready = False
                 self.read_ready = False
                 yield "start", None
                 continue
@@ -107,7 +110,7 @@ class Endpoint:
                 # A resumption, or even a quiet trailing consonant after
                 # precomputation, invalidates the provisional audio prefix.
                 if self.preparing and (active or rms > max(135, self.noise * 1.35)):
-                    self.read_ready = False
+                    self.read_ready = self.question_ready = False
                     self.preparing = False
                     yield "resume", None
                 if self.accelerate and self.read_ready and self.preparing:
@@ -117,6 +120,13 @@ class Endpoint:
                     limit = min(limit, 19 if self.v11 and self.voiced >= 55 else 21)
                 elif self.short_reads and self.read_ready and self.preparing:
                     limit = min(limit, 19)
+                if (
+                    self.fast_turns and self.accelerate and self.question_ready
+                    and self.preparing and not self.extra
+                ):
+                    # A complete local question after a single clear pause.
+                    # Retain more silence on a short contextual follow-up.
+                    limit = min(limit, 18 if self.voiced >= 55 else 26)
                 wait = 5 if self.short_reads else 8
                 if self.accelerate:
                     # A near-silent drop can start a private decode sooner. A
@@ -152,6 +162,6 @@ class Endpoint:
             elif (
                 n in (self.live_previews if self.accelerate else self._REGULAR)
                 and self.quiet < 5
-                and not (self.v11 and self.accelerate and self.preparing)
+                and not ((self.v11 or self.fast_turns) and self.accelerate and self.preparing)
             ):
                 yield "partial", b"".join(self.frames)

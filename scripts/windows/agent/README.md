@@ -1,10 +1,14 @@
-# Ollobu · installer l’agent Windows V16
+# Ollobu · installer l’agent Windows V19
 
 Chaque client peut associer un PC à son compte. Le serveur conserve l’appel quand ce PC est éteint. Le dialogue peut passer par Ollama si le modèle tient entièrement dans la mémoire graphique. Le module audio facultatif peut fonctionner sans Ollama.
 
+## Vérifier le GPU sans associer de compte
+
+Avec un agent déjà installé à partir de la V16, ouvrir [Ollobu.cmd](Ollobu.cmd) dans le dossier extrait de la V19. Si l’agent tourne, l’arrêter avec **6** entre deux appels. Utiliser **18** pour tester les modèles déjà présents dans Ollama et conserver le JSON local. Le diagnostic utilise les mêmes neuf demandes de texte que le choix **16**. Le [guide de lecture](../../../docs/v19/pc.md) explique le contrôle hors ligne et les résultats incomplets.
+
 ## Ouvrir l’assistant
 
-1. Extraire entièrement le ZIP de la V16 dans un dossier court, par exemple `C:\Ollobu`. Utiliser une session Windows personnelle, sans élévation de privilèges. Si la politique Windows bloque le script, faire contrôler et signer la copie. Le lanceur conserve les protections du poste.
+1. Extraire entièrement le ZIP de la V19 dans un dossier court, par exemple `C:\Ollobu`. Utiliser une session Windows personnelle, sans élévation de privilèges. Si la politique Windows bloque le script, faire contrôler et signer la copie. Le lanceur conserve les protections du poste.
 2. Double-cliquer sur [Install-Ollobu.cmd](../../../Install-Ollobu.cmd) à la racine. Le formulaire vérifie la présence de [Python 3.12 x64](https://www.python.org/downloads/windows/) et d’[Ollama pour Windows](https://docs.ollama.com/windows). Il indique le constructeur graphique détecté, la mémoire vive et, si le pilote NVIDIA le permet, la mémoire vidéo totale de la plus grande carte. Ces informations restent sur le PC. Si Python manque, installer la version 3.12 x64 avec son lanceur classique puis rouvrir l’assistant.
 3. Choisir le modèle de dialogue. Cocher le téléchargement uniquement pour le récupérer depuis le registre Ollama. Choisir éventuellement un mode audio dans le second menu. Sans ces options, l’assistant installe seulement le client et ses dépendances Python par PyPI.
 4. Si le [serveur de test est prêt](../../../docs/v15/agent-windows.md), indiquer son origine sécurisée, par exemple `https://voix.example.org`, et un nom court comme `Bureau`. Cocher le démarrage immédiat pour cet essai. Pour préparer le PC seul, laisser l’adresse vide et cette case décochée.
@@ -41,6 +45,7 @@ Ouvrir [Ollobu.cmd](Ollobu.cmd) dans `scripts\windows\agent`. Le choix **6** arr
 | 14 et 15 | Télécharger et installer le module audio CPU ou CUDA, puis l’activer avec le choix 17 |
 | 16 | Comparer les modèles présents sur neuf questions de contrôle en français, anglais et chinois |
 | 17 | Enregistrer le modèle et l’autorisation audio locale, même avant l’association |
+| 18 | Exporter le diagnostic GPU local et les temps de calcul du texte |
 
 Après une dissociation hors connexion ou la perte du PC, utiliser **Révoquer ce PC** côté serveur. Les choix 11 et 16 mesurent le modèle sur le poste. Pour vérifier le dialogue complet, comparer plusieurs tours identiques avec l’agent prêt, arrêté puis redémarré. Vérifier la réponse, sa provenance et le délai du premier rendu dans le studio.
 

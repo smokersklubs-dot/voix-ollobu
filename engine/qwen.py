@@ -9,7 +9,7 @@ from aiohttp import web
 
 from .device import load_llm, policy
 from .qwen_profiles import PROFILES, selected
-from .dialogue import EXPLAIN_FR, instruction, spoken_prefix
+from .dialogue import EXPLAIN_FR, VOICE_BRIEF, instruction, spoken_prefix
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("VOICE_LLM_THREADS", os.getenv("MODEL_THREADS", "3")))
@@ -39,7 +39,7 @@ STOCK = {
     for live in (False, True)
     for lang in ("fr", "en", "zh")
     for style in ("neutral", "calm", "warm", "lively")
-} | {"<|im_start|>system\n" + EXPLAIN_FR}
+} | {"<|im_start|>system\n" + text for text in (EXPLAIN_FR, VOICE_BRIEF)}
 
 
 # Prefixes stop immediately before the first user token. Never add keys
@@ -192,7 +192,13 @@ def routes(app, models):
         yield from models.chat.create_completion(
             prompt=prompt,
             max_tokens=96,
-            temperature=0.32,
+            temperature=(
+                0.0 if key == "qwen3:1.7b"
+                and system == "<|im_start|>system\n" + VOICE_BRIEF
+                and os.getenv("VOICE_V19_DIALOGUE") == "1"
+                and os.getenv("VOICE_LOW_LATENCY") == "1"
+                else 0.32
+            ),
             seed=17,
             stop=["<|im_end|>", "<|im_start|>"],
             stream=True,

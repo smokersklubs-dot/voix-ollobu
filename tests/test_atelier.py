@@ -65,6 +65,48 @@ class Atelier(unittest.TestCase):
     def write_index(self, index):
         (self.clips / "index.json").write_text(json.dumps(index), encoding="utf-8")
 
+    def test_quality_comparison_without_individual_replies(self):
+        def pack():
+            return json.loads(atelier.bundle(self.clips, self.bench))
+
+        self.assertNotIn("performance", pack())
+        source = atelier.ROOT / "docs/v18/campagne.json"
+        campaign = json.loads(source.read_text(encoding="utf-8"))
+        report = {"physical": False, "semanticsVerified": False, "require95Met": False}
+        for role, model in zip(("reference", "candidate"), campaign["models"][:2], strict=True):
+            model["stages"] = {
+                "sttMs": 400, "replyMs": 225.5, "audioMs": 100, "answer": "privé",
+            }
+            model["all"]["text"] = model["llm"]["audio"] = "privé"
+            report[role] = model
+        path = self.root / "docs/v19/bilan.json"
+        path.parent.mkdir()
+        path.write_text(json.dumps(report))
+        view = pack()["performance"]
+        self.assertNotIn("privé", json.dumps(view, ensure_ascii=False))
+        self.assertEqual(view["reference"]["all"]["attempts"], 41)
+        self.assertEqual(view["candidate"]["llm"]["attempts"], 32)
+        self.assertEqual(view["candidate"]["stages"]["replyMs"], 225.5)
+        for group, key, value in (
+            (None, "physical", True), (None, "semanticsVerified", True),
+            (None, "require95Met", True), ("candidate", "modelId", "confidentiel"),
+            ("candidate", "backend", "cuda"), ("candidate", "fallback", "privé"),
+            ("all", "attempts", 32), ("all", "failed", -1), ("all", "useful", True),
+            ("all", "targetMet", True), ("all", "clarifications", 5),
+            ("llm", "wrong", 13), ("llm", "correct", -1), ("llm", "p50Ms", 999999),
+            ("stages", "sttMs", float("inf")), ("stages", "audioMs", -1),
+            ("stages", "replyMs", None), ("stages", "sttMs", "privé"),
+        ):
+            with self.subTest(group=group, key=key), self.assertRaises(ValueError):
+                bad = json.loads(json.dumps(report))
+                target = bad if group is None else bad["candidate"]
+                if group in ("all", "llm", "stages"):
+                    target = target[group]
+                target[key] = value
+                path.write_text(json.dumps(bad))
+                pack()
+
+
     def test_optional_quality_requires_three_models_and_one_reference(self):
         bench = self.root / "docs/v18"
         bench.mkdir()
@@ -231,7 +273,9 @@ class Atelier(unittest.TestCase):
         (demo / "atelier.html").write_text(SHELL)
         (demo / "atelier.css").write_text("body{color:black}")
         (demo / "atelier-report.mjs").write_text("export const MAX_REPORT_BYTES=4096;")
+        (demo / "atelier-gpu.mjs").write_text("export async function readGpuReport() {}")
         (demo / "atelier.mjs").write_text(
+            "import { readGpuReport } from './atelier-gpu.mjs';\n"
             "import { readReport, MAX_REPORT_BYTES } from './atelier-report.mjs';\nvoid MAX_REPORT_BYTES;"
         )
         page = atelier.portable(self.clips, self.root)

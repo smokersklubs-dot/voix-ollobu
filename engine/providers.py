@@ -12,7 +12,7 @@ import aiohttp
 
 from . import world
 from .audio import pcm_info, wav
-from .dialogue import EXPLAIN_FR, instruction, model_turn
+from .dialogue import EXPLAIN_FR, VOICE_BRIEF, brief_request, instruction, model_turn
 from .glossary import HEADER, prompt
 from .local import local_url
 from .qwen_profiles import PROFILES, selected
@@ -144,6 +144,10 @@ class Providers:
             self.low_latency and os.getenv("VOICE_LOCAL_TOOLS", "1") == "1"
         )
         self.extra_drafts = self.low_latency and os.getenv("VOICE_V17_DRAFT") == "1"
+        self.brief = (
+            self.low_latency and self.model == "qwen3:1.7b"
+            and os.getenv("VOICE_V19_DIALOGUE") == "1"
+        )
         self.parallel = asyncio.Semaphore(3)
 
     async def audio_answer(self, pcm):
@@ -289,6 +293,11 @@ class Providers:
             and re.match(r"^(pourquoi|explique|décris)\b", text, re.IGNORECASE)
         ):
             system = EXPLAIN_FR
+        if (
+            self.brief and style == "neutral" and lang == "fr"
+            and pc is None and not history and brief_request(text)
+        ):
+            system = VOICE_BRIEF
         messages = [
             {
                 "role": "system",

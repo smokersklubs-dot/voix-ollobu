@@ -73,7 +73,7 @@ try {
     if (-not [IO.File]::Exists($Py) -or [IO.File]::Exists($Link) -or [IO.File]::Exists($Shortcut)) {
         throw 'Installation either failed, paired itself, or enabled automatic startup without consent.'
     }
-    foreach ($File in @('scripts\pc_audio_install.py','scripts\models.py','requirements-pc-audio-common.txt',
+    foreach ($File in @('scripts\pc_audio_install.py','scripts\pc_report.py','scripts\models.py','requirements-pc-audio-common.txt',
           'requirements-pc-audio.txt','requirements-pc-audio-cuda.txt','engine\pc_audio.py')) {
         if (-not [IO.File]::Exists((Join-Path $App $File))) { throw "Missing $File" }
     }
@@ -97,6 +97,8 @@ try {
     & $Installer -Action Unpair
     Push-Location -LiteralPath $App
     try {
+        & $Py -E -s -m scripts.pc_report --help
+        if ($LASTEXITCODE -ne 0) { throw 'GPU diagnostic module unavailable without optional packages' }
         # The real CLI must reject an unpaired start, before any model download.
         # Keep the original process handle even on Windows PowerShell 5.
         $Info = New-Object System.Diagnostics.ProcessStartInfo
@@ -137,6 +139,25 @@ target.unlink()
         & $Py -E -s -m test_link
         if ($LASTEXITCODE -ne 0) { throw 'DPAPI roundtrip failed' }
     } finally { Pop-Location }
+
+    # Exercise the report launcher without touching Ollama on the runner.
+    $Reporter = Join-Path $App 'scripts\pc_report.py'
+    $SavedReporter = [IO.File]::ReadAllBytes($Reporter)
+    $Probe = Join-Path $App 'report-args'
+    try {
+        $Recorder = @'
+import sys
+from pathlib import Path
+Path('report-args').write_text(repr(sys.argv[1:]), encoding='ascii')
+'@
+        [IO.File]::WriteAllText($Reporter, $Recorder)
+        & $Installer -Action Report
+        if ([IO.File]::ReadAllText($Probe) -ne '[]' -or [IO.File]::Exists($Link)) {
+            throw 'GPU report must run without account arguments or pairing'
+        }
+        [IO.File]::WriteAllText($Reporter, 'raise SystemExit(2)')
+        Assert-Refused Report
+    } finally { [IO.File]::WriteAllBytes($Reporter, $SavedReporter) }
 
     # Route optional binary downloads to a local fixture. No weights or user profiles involved.
     $AudioCli = Join-Path $App 'scripts\pc_audio_install.py'
@@ -186,6 +207,7 @@ async def run_agent():
         Assert-Refused Run
         Assert-Refused Configure
         Assert-Refused Compare
+        Assert-Refused Report
         & $Installer -Action Stop
         if (-not $Worker.WaitForExit(5000) -or -not [IO.File]::Exists((Join-Path $App 'stopped'))) {
             throw 'Worker shutdown did not finish cleanup'

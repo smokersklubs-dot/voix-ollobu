@@ -1,10 +1,11 @@
 import { readReport, MAX_REPORT_BYTES } from './atelier-report.mjs';
+import { readGpuReport } from './atelier-gpu.mjs';
 
 const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
 const portable = document.documentElement.dataset.edition === 'portable';
 const restricted = new URLSearchParams(location.search).get('noMic') === '1';
-const {clips, bench: reference, dialogue, quality, series} = JSON.parse($('dataset').textContent);
+const {clips, bench: reference, dialogue, quality, series, performance: trial} = JSON.parse($('dataset').textContent);
 const lang = {fr:'Français', en:'Anglais', zh:'Mandarin'};
 const model = clip => clip.provider === 'kitten' ? 'Kitten Pico' : 'Kokoro';
 const fmt = value => value == null ? '—' : Math.round(value).toLocaleString('fr-FR');
@@ -367,12 +368,155 @@ $('testMic').onclick=testMic;
 const referenceReport=readReport(JSON.stringify(reference));
 const delayText = n => n == null ? '—' : n.toLocaleString('fr-FR')+' ms';
 const fraction = (n,total) => total ? n+' / '+total : '—';
+const modelNames = {
+  'qwen3:0.6b':'Qwen3 0,6B',
+  'qwen3:1.7b':'Qwen3 1,7B',
+  'qwen3:4b-instruct':'Qwen3 4B Instruct'
+};
+const deviceLabel = row => row.fallback ? 'Repli sur CPU' : row.backend === 'cuda' ? 'GPU · CUDA' : 'CPU';
+if (trial) {
+  const {reference:before, candidate:after} = trial;
+  const label = row => modelNames[row.modelId] + ' · ' + deviceLabel(row);
+  const decimal = n => n.toLocaleString('fr-FR',{maximumFractionDigits:1});
+  const ratio = group => group.attempts ? group.usefulBelow800 * 100 / group.attempts : null;
+  const percent = group => ratio(group) == null ? '—' : decimal(ratio(group))+' %';
+  $('latencyModel').textContent = label(before) === label(after) ?
+    label(after)+' · Entrées synthétiques · Rendu Chromium' :
+    'Témoin · '+label(before)+' / Candidat · '+label(after)+' · Entrées synthétiques et rendu Chromium';
+  $('homeScore').textContent = percent(after.all);
+  $('latencyLink').hidden = $('latencyLab').hidden = false;
+
+  function compareScope(scope) {
+    const a=before[scope], b=after[scope], llm=scope==='llm';
+    $('scopeAll').setAttribute('aria-pressed',String(!llm));
+    $('scopeQwen').setAttribute('aria-pressed',String(llm));
+    $('scopeInfo').textContent = llm ?
+      'Seuls les tours attribués à Qwen sont comptés. Leur nombre peut varier entre les deux versions.' :
+      'Outils locaux et demandes de précision inclus. Le score exige une réponse juste, informative dès le début et rendue sous 800 ms.';
+    for (const [id,group] of [['Before',a],['After',b]]) {
+      $('rate'+id).textContent=percent(group);
+      $('count'+id).textContent=fraction(group.usefulBelow800,group.attempts);
+    }
+    const change=ratio(a)==null || ratio(b)==null ? null : ratio(b)-ratio(a);
+    $('scoreChange').textContent=change==null ? 'Écart non mesurable' :
+      change===0 ? 'Même taux de réussite' :
+      (change>0?'+':'−')+decimal(Math.abs(change))+(Math.abs(change)===1?' point':' points')+' par rapport au témoin';
+    const target=Math.ceil(95*b.attempts/100), missing=target-b.usefulBelow800;
+    $('goalBar').style.width=(ratio(b) || 0)+'%';
+    $('gapToTarget').textContent=!b.attempts ? 'Aucun tour attribué au candidat' :
+      (missing>0 ? 'Il manque '+missing+' succès' : 'Seuil atteint sur cette série')+
+      ' · Objectif de '+target+' sur '+b.attempts;
+    $('latencyRows').replaceChildren();
+    for(const [name,value] of [
+      ['Premier son médian',g=>delayText(g.p50Ms)],
+      ['Premier son au P95',g=>delayText(g.p95Ms)],
+      ['Rendus confirmés',g=>fraction(g.confirmed,g.attempts)],
+      ['Réponses jugées justes',g=>fraction(g.correct,g.attempts)],
+      ['Utiles mais trop lentes',g=>g.useful-g.usefulBelow800],
+      ['Erreurs',g=>g.wrong],
+      ['Demandes de précision',g=>g.clarifications],
+      ['Incomplets ou en échec',g=>g.failed+g.incomplete],
+      ...(a.pendingReview||b.pendingReview?[['À évaluer',g=>g.pendingReview]]:[])
+    ]) {
+      const row=el('tr'), heading=el('th','',name);
+      heading.scope='row';
+      row.append(heading,el('td','',value(a)),el('td','',value(b)));
+      $('latencyRows').append(row);
+    }
+  }
+  $('scopeAll').onclick=()=>compareScope('all');
+  $('scopeQwen').onclick=()=>compareScope('llm');
+  compareScope('all');
+
+  const stages = [
+    ['sttMs','Fin de parole → transcription','transcription'],
+    ['replyMs','Transcription → premier segment','génération du premier segment'],
+    ['audioMs','Premier segment → son','mise en voix']
+  ];
+  const peak=Math.max(1,...Object.values(before.stages),...Object.values(after.stages));
+  const longest=Math.max(...Object.values(after.stages));
+  const names=stages.filter(([key])=>after.stages[key]===longest).map(([,,name])=>name);
+  $('largestStage').textContent=after.llm.confirmed ?
+    'Étape la plus longue en médiane pour le candidat · '+names.join(' / ')+' ('+delayText(longest)+').' :
+    'Aucun rendu Qwen confirmé pour le candidat.';
+  for (const [key,name] of stages) {
+    const box=el('div','stage');
+    box.append(el('b','',name));
+    for (const [title,value] of [['Témoin',before.stages[key]],['Candidat',after.stages[key]]]) {
+      const line=el('div','line'),track=el('div','stageTrack'),fill=el('div');
+      line.append(el('span','',title),el('span','',delayText(value)));
+      track.setAttribute('aria-hidden','true');
+      fill.style.width=Math.max(0,value)*100/peak+'%';
+      track.append(fill);
+      box.append(line,track);
+    }
+    $('stageRows').append(box);
+  }
+}
+// The local text diagnostic is independent of every Web Audio benchmark.
+let gpuRevision = 0;
+const gpuDefault = $('gpuStatus').textContent;
+const gpuStates = {
+  absent:'Modèle absent du PC',
+  incompatible:'Version du modèle non reconnue',
+  unavailable:'Ollama ou modèle indisponible',
+  unconfirmed:'Chargement complet sur GPU non confirmé'
+};
+function clearGpu(status) {
+  ++gpuRevision;
+  $('gpuResults').replaceChildren();
+  $('gpuResults').hidden = $('gpuClear').hidden = true;
+  delete $('gpuStatus').dataset.error;
+  $('gpuStatus').textContent=status;
+}
+function showGpu(doc) {
+  let complete=0, measured=0;
+  const ms=us=>us==null?'—':delayText(us/1000);
+  for(const entry of doc.models) {
+    const card=el('section','gpuCard qualityCard');
+    card.append(el('h3','',modelNames[entry.model]));
+    if(entry.status==='measured') {
+      ++measured;
+      const stats=entry.summary;
+      if(stats.confirmed===stats.attempts) ++complete;
+      const details=el('dl');
+      for(const [name,value] of [
+        ['Textes complets',fraction(stats.confirmed,stats.attempts)],
+        ['Reconnus par le test',fraction(stats.recognized,stats.attempts)],
+        ['Reconnus sous '+ms(doc.deadlineUs),fraction(stats.recognizedBeforeDeadline,stats.attempts)],
+        ['Premier texte médian',ms(stats.medianFirstTextUs)],
+        ['Texte complet médian',ms(stats.medianCompleteUs)],
+        ['Texte complet au P95',ms(stats.p95CompleteUs)]
+      ]) details.append(el('dt','',name),el('dd','',value));
+      card.append(el('small','','Chargement GPU déclaré par Ollama'),details);
+    } else card.append(el('small','',gpuStates[entry.status]));
+    $('gpuResults').append(card);
+  }
+  $('gpuResults').hidden = $('gpuClear').hidden = false;
+  const summary=measured ? 'Séries complètes sur GPU selon Ollama · '+fraction(complete,doc.models.length)+'.' :
+    'Aucune mesure avec chargement GPU confirmé par Ollama.';
+  $('gpuStatus').textContent=summary+' Le fichier ne certifie ni la carte utilisée ni la qualité vocale.';
+}
+$('gpuImport').onclick=()=>$('gpuFile').click();
+$('gpuClear').onclick=()=>clearGpu(gpuDefault);
+$('gpuFile').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file)return;
+  clearGpu('Vérification du diagnostic…');
+  const attempt=gpuRevision;
+  try {
+    const report=await readGpuReport(file);
+    if(attempt===gpuRevision)showGpu(report);
+  } catch {
+    if(attempt!==gpuRevision)return;
+    clearGpu(file.size>32768 ? 'Fichier trop volumineux. Limite de 32 Kio.' :
+      'Diagnostic illisible ou incompatible. Choisis le fichier gpu-*.json du choix 18 de l’agent Windows.');
+    $('gpuStatus').dataset.error='true';
+  }
+};
+
 if (quality) {
-  const names = {
-    'qwen3:0.6b':'Qwen3 0,6B',
-    'qwen3:1.7b':'Qwen3 1,7B',
-    'qwen3:4b-instruct':'Qwen3 4B Instruct'
-  };
   function showScores(rows) {
     $('qualityGrid').replaceChildren();
     const total = rows[0].attempts;
@@ -380,7 +524,7 @@ if (quality) {
       'Même série pour les trois modèles.')+' Il faut '+Math.ceil(total*.95)+' réponses utiles sur '+total+' sous 800 ms pour atteindre 95 %.';
     for (const row of rows) {
       const card = el('section','qualityCard');
-      const device = row.fallback ? 'Repli sur CPU' : row.backend === 'cuda' ? 'GPU · CUDA' : 'CPU';
+      const device=deviceLabel(row);
       const share = 100 * row.usefulBelow800 / row.attempts;
       const score = el('div','line');
       score.append(
@@ -398,7 +542,7 @@ if (quality) {
         ['Médiane',delayText(row.p50Ms)],
         ['P95',delayText(row.p95Ms)]
       ]) details.append(el('dt','',label),el('dd','',value));
-      card.append(el('h3','',names[row.modelId]),el('small','',device),score,bar,details);
+      card.append(el('h3','',modelNames[row.modelId]),el('small','',device),score,bar,details);
       if (row.pendingReview) card.append(el('small','',row.pendingReview+' à évaluer'));
       if (row.confirmed < row.attempts) card.append(el('small','',fraction(row.confirmed,row.attempts)+' rendus confirmés'));
       $('qualityGrid').append(card);
@@ -549,6 +693,12 @@ if (quality) {
     'V18 · Meilleur résultat avec outils locaux inclus · '+fraction(best,size),
     goal ? 'Seuil numérique atteint' : 'À améliorer',goal]);
 }
+if (trial) {
+  const group=trial.candidate.all;
+  milestones.splice(2,0,['Qualité et rapidité du candidat V19',
+    'Sur le banc logiciel, '+fraction(group.usefulBelow800,group.attempts)+' réponses utiles sous 800 ms. Le contrôle porte aussi sur Qwen seul.',
+    trial.require95Met ? 'Seuil atteint sur le banc' : 'À améliorer',trial.require95Met]);
+}
 for(const [title,desc,state,done] of milestones){
   const line=el('div','milestone'), titleBlock=el('div');
   titleBlock.append(el('b','',title),el('small','',desc));
@@ -649,7 +799,13 @@ function navigate(id,focus=true){
   if(id==='home')redraw();
   window.scrollTo(0,0);
 }
-all('[data-nav]').forEach(btn=>{btn.onclick=()=>navigate(btn.dataset.nav);});
+all('[data-nav]').forEach(btn=>{btn.onclick=()=>{
+  navigate(btn.dataset.nav);
+  if (trial && btn.id==='modelsLink') {
+    $('qualityTitle').focus({preventScroll:true});
+    $('qualityTitle').scrollIntoView();
+  }
+};});
 all('[data-help]').forEach(btn=>{btn.onclick=()=>{halt();stopMic();$('guide').showModal();};});
 $('closeHelp').onclick=()=>$('guide').close();
 $('goPlan').onclick=()=>{$('guide').close();navigate('plan');};
