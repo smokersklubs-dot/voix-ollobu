@@ -1,0 +1,170 @@
+"""Portable listening room, with generated test tones and no model weights."""
+
+import base64
+import hashlib
+import io
+import json
+import math
+import os
+import struct
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+from unittest.mock import patch
+
+from scripts import atelier
+
+INJECTION = '</script><img src="network"> & \u2028'
+SHELL = """<!doctype html><html data-edition="studio"><head>
+<link rel="stylesheet" href="/demo/atelier.css">
+<script type="module" src="/demo/atelier.mjs"></script>
+</head><body><script type="application/json" id="dataset">__DATASET__</script></body></html>"""
+
+
+def tone(amplitude):
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav:
+        wav.setparams((1, 2, 24000, 0, "NONE", ""))
+        wav.writeframes(struct.pack("<hhhh", 0, amplitude, 0, -amplitude) * 6000)
+    return buffer.getvalue()
+
+
+class Atelier(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.clips = self.root / "clips"
+        self.clips.mkdir()
+        self.bench = self.root / "docs/v16/rendu.json"
+        self.bench.parent.mkdir(parents=True)
+        self.bench.write_text(
+            json.dumps({"physical": False, "turns": [], "protocol": INJECTION})
+        )
+        self.index = {}
+        for i, (voice, (name, lang, provider)) in enumerate(atelier.VOICES.items()):
+            amplitude = 2048 * (i + 1)
+            raw = tone(amplitude)
+            filename = voice + ".wav"
+            (self.clips / filename).write_bytes(raw)
+            self.index[voice] = {
+                "voiceId": voice,
+                "name": name,
+                "lang": lang,
+                "provider": provider,
+                "text": INJECTION,
+                "file": filename,
+                "sampleRate": 24000,
+                "durationMs": 1000,
+                "modelLicense": "Apache-2.0",
+                "rmsDbfs": round(20 * math.log10(amplitude / 32768 / math.sqrt(2)), 2),
+                "peakDbfs": round(20 * math.log10(amplitude / 32768), 2),
+                "sha256": hashlib.sha256(raw).hexdigest(),
+            }
+        self.write_index(dict(reversed(list(self.index.items()))))
+
+    def write_index(self, index):
+        (self.clips / "index.json").write_text(json.dumps(index), encoding="utf-8")
+
+    def test_escaped_ordered_and_lossless(self):
+        raw = atelier.bundle(self.clips, self.bench)
+        for c in "<>&\u2028":
+            self.assertNotIn(c, raw)
+        data = json.loads(raw)
+        self.assertEqual(data["bench"]["protocol"], INJECTION)
+        self.assertEqual(
+            [row["voiceId"] for row in data["clips"]],
+            ["ff_amelie", "fm_theo", "af_heart", "zf_xiaobei"],
+        )
+        for row in data["clips"]:
+            content = base64.b64decode(row.pop("audio"), validate=True)
+            self.assertEqual(content, (self.clips / row["file"]).read_bytes())
+            self.assertEqual(row, self.index[row["voiceId"]])
+
+    def test_metadata_inconsistency_and_traversal(self):
+        for bad in [
+            {"name": "unknown"},
+            {"file": "../ff_amelie.wav"},
+            {"voiceId": "fm_theo"},
+            {"lang": "en"},
+            {"provider": "remote"},
+            {"durationMs": 42},
+            {"sha256": "0" * 64},
+            {"rmsDbfs": 0},
+            {"peakDbfs": -90},
+            {"extra": "secret"},
+            {"text": "other"},
+        ]:
+            with self.subTest(bad=bad):
+                self.write_index(
+                    {**self.index, "ff_amelie": {**self.index["ff_amelie"], **bad}}
+                )
+                with self.assertRaises(ValueError):
+                    atelier.bundle(self.clips, self.bench)
+        self.write_index({})
+        with self.assertRaises(ValueError):
+            atelier.bundle(self.clips, self.bench)
+
+    def test_invalid_audio_even_with_matching_hash(self):
+        wav = self.clips / "ff_amelie.wav"
+        audio = wav.read_bytes()
+        for bad in (
+            b"",
+            b"X" + audio[1:],
+            audio[:-1],
+            audio + b"oops",
+            tone(0),
+            b"A" * 480045,
+        ):
+            wav.write_bytes(bad)
+            self.index["ff_amelie"]["sha256"] = hashlib.sha256(bad).hexdigest()
+            self.write_index(self.index)
+            with self.assertRaises(ValueError):
+                atelier.bundle(self.clips, self.bench)
+
+    @unittest.skipIf(os.name == "nt", "Création de liens soumise à autorisation")
+    def test_symlinks_refused(self):
+        for path in (
+            self.clips / "index.json",
+            self.clips / "af_heart.wav",
+            self.bench,
+            self.clips,
+        ):
+            with self.subTest(name=path.name):
+                saved = path.rename(self.root / "saved")
+                path.symlink_to(saved)
+                with self.assertRaises(ValueError):
+                    atelier.bundle(self.clips, self.bench)
+                path.unlink()
+                saved.rename(path)
+
+    def test_portable_and_private_output(self):
+        demo = self.root / "demo"
+        demo.mkdir()
+        (demo / "atelier.html").write_text(SHELL)
+        (demo / "atelier.css").write_text("body{color:black}")
+        (demo / "atelier-report.mjs").write_text("export const MAX_REPORT_BYTES=4096;")
+        (demo / "atelier.mjs").write_text(
+            "import { readReport, MAX_REPORT_BYTES } from './atelier-report.mjs';\nvoid MAX_REPORT_BYTES;"
+        )
+        page = atelier.portable(self.clips, self.root)
+        self.assertIn('data-edition="portable"', page)
+        self.assertNotIn("import {", page)
+        self.assertNotIn("/demo/", page)
+        self.assertNotIn("__DATASET__", page)
+        self.assertEqual(page.count("</script>"), 2)
+        self.assertIn("connect-src 'none'", page)
+        self.assertIn("media-src blob:", page)
+        output = self.root / "atelier.html"
+        with (
+            patch.object(atelier, "portable", return_value=page),
+            patch("sys.argv", ["atelier", str(self.clips), str(output)]),
+        ):
+            atelier.main()
+            self.assertEqual(output.read_text(encoding="utf-8"), page)
+            if os.name == "posix":
+                self.assertEqual(output.stat().st_mode & 0o077, 0)
+            with self.assertRaises(FileExistsError):
+                atelier.main()
+        (demo / "atelier.html").write_text(SHELL + "__DATASET__")
+        with self.assertRaises(ValueError):
+            atelier.portable(self.clips, self.root)

@@ -17,7 +17,12 @@ body { margin: 0 }
 header, main { width: min(1120px, 94%); margin: 0 auto }
 header, .brand, .topline, .row, nav, .actions { display: flex; align-items: center }
 header, .topline, .row { justify-content: space-between; gap: .6rem }
-header { min-height: 84px }
+header { min-height: 84px; flex-wrap: wrap }
+#atelierLink { margin-left: auto; padding: .6rem; color: var(--jade); font-weight: 600; font-size: .9rem; text-underline-offset: .2em }
+@media (max-width: 520px) {
+  header:has(#atelierLink:not([hidden])) { padding: .7rem 0; row-gap: 0 }
+  #atelierLink { order: 1; width: 100%; padding-left: 0 }
+}
 .brand { gap: .65rem; font-weight: 720; font-size: 1.47rem; letter-spacing: -.05em }
 .brand span { font-size: 1.08rem; font-weight: 470; color: var(--dim); border-left: 1px solid #bec9c1; padding-left: .9rem; margin-left: .3rem; letter-spacing: -.025em }
 #health, .topline, output, th, td, dl { font-size: .88rem; font-variant-numeric: tabular-nums }

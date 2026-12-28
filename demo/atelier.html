@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr" data-edition="studio">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Ollobu · Atelier vocal</title>
+  <link rel="stylesheet" href="/demo/atelier.css">
+</head>
+<body>
+  <aside class="rail">
+    <div class="brand"><svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true"><rect width="42" height="42" rx="14" fill="#12172d"/><path d="M9 19v4m6-11v18m6-22v26m6-20v14m6-10v6" stroke="#90eed5" stroke-width="3.5" stroke-linecap="round"/></svg>Ollobu</div>
+    <p class="caps">Studio voix</p>
+    <nav aria-label="Studio voix">
+      <button data-nav="home"><i data-icon="wave"></i><span class="long">Atelier vocal</span><span class="short">Atelier</span></button>
+      <button data-nav="compare"><i data-icon="flip"></i><span class="long">Comparaison</span><span class="short">Comparer</span></button>
+      <button data-nav="live"><i data-icon="phone"></i><span class="long">Appel et dictée</span><span class="short">Appel</span></button>
+    </nav>
+    <p class="caps">Pilotage</p>
+    <nav aria-label="Pilotage">
+      <button data-nav="metrics"><i data-icon="chart"></i><span class="long">Performances</span><span class="short">Mesures</span></button>
+      <button data-nav="plan"><i data-icon="layers"></i><span class="long">Construction</span><span class="short">Suivi</span></button>
+    </nav>
+    <div class="foot">
+      <button data-help><i data-icon="help"></i>Guide d’utilisation</button>
+      <div class="stamp"><i data-icon="lock"></i><div><b>Usage interne</b><span>Ollobu · V16</span></div></div>
+    </div>
+  </aside>
+  <main>
+    <header>
+      <div class="titles"><p class="miniBrand">Ollobu · Studio voix</p><h1 id="pageTitle" tabindex="-1">Atelier vocal</h1></div>
+      <div class="tools"><span id="edition"><i data-icon="laptop"></i><span id="editionLabel">Mode local</span></span><button class="square" title="Guide d’utilisation" aria-label="Guide d’utilisation" data-help><i data-icon="help"></i></button></div>
+    </header>
+    <section id="home" class="view">
+      <div class="grid">
+        <article class="player">
+          <div class="playerHead">
+            <div class="tag"><span class="dot"></span><span id="playerState" role="status">Extrait de référence</span></div>
+            <label class="speed"><select id="speed" aria-label="Vitesse de lecture">
+              <option value="0.75">0,75 ×</option><option value="0.9">0,9 ×</option><option value="1" selected>1,0 ×</option><option value="1.1">1,1 ×</option><option value="1.25">1,25 ×</option><option value="1.4">1,4 ×</option>
+            </select><i data-icon="down"></i></label>
+          </div>
+          <div class="identity"><h2 id="voiceName"></h2><span id="voiceLang"></span></div>
+          <p id="quote"></p>
+          <div id="art"><canvas id="silk" aria-hidden="true"></canvas></div>
+          <div class="transport">
+            <button id="play" class="round" aria-label="Lire l’extrait"><i data-icon="play"></i></button>
+            <span id="elapsed">0:00</span>
+            <div class="track"><canvas id="peaks" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Position dans l’extrait"></div>
+            <span id="duration"></span>
+            <button id="volume" class="plain" aria-label="Couper le son"><i data-icon="volume"></i></button>
+          </div>
+        </article>
+        <article class="panel library">
+          <div class="line"><h2>Voix disponibles</h2><span class="number" id="nbVoices"></span></div>
+          <div id="voices" role="group" aria-label="Extraits embarqués"></div>
+          <button class="link wide" data-nav="compare"><i data-icon="flip"></i>Comparer deux voix<i data-icon="right"></i></button>
+        </article>
+        <article class="panel snapshot">
+          <div class="line"><h2>Délai de réponse</h2><button class="link" data-nav="metrics">Détails<i data-icon="right"></i></button></div>
+          <p class="muted" id="reference"></p>
+          <div class="stats"><div><strong id="median"></strong><small id="medLabel"></small></div><div><strong id="fast"></strong><small>Sous 800 ms</small></div></div>
+          <div id="spark" aria-hidden="true"></div>
+          <div class="legend"><span>Fin de parole → première voix rendue</span></div>
+        </article>
+        <article class="panel mic">
+          <div class="line"><h2>Test du micro</h2><i data-icon="mic"></i></div>
+          <p class="muted">Niveau local, sans enregistrement.</p>
+          <div id="meter" aria-hidden="true"></div>
+          <div class="line micLine"><span id="micState" role="status">Micro fermé</span><output id="db">— dBFS</output></div>
+          <button class="outline wide" id="testMic"><i data-icon="mic"></i><span>Tester le micro</span></button>
+        </article>
+      </div>
+      <p class="smallprint"><i data-icon="info"></i><span>Extraits générés par le studio. La vitesse règle la lecture locale et prépare le débit du prochain essai.</span></p>
+    </section>
+    <section id="compare" class="view" hidden>
+      <p class="lede">Choisis deux voix et écoute-les au même débit. Les deux voix françaises lisent la même phrase.</p>
+      <div class="duo" id="ab"></div>
+      <div class="panel comparison">
+        <div class="line"><h2>Écoute successive</h2><span id="abSpeed"></span></div>
+        <div class="line"><button class="solid" id="both"><i data-icon="play"></i><span>Écouter A puis B</span></button><button class="outline" id="swap"><i data-icon="flip"></i>Inverser</button></div>
+        <p id="abStatus" role="status"></p>
+      </div>
+      <p class="smallprint">Pour comparer ton propre texte, ouvre le mode Synthèse A/B du studio connecté.</p>
+    </section>
+    <section id="live" class="view" hidden>
+      <p class="lede">Rejoins le studio du moteur pour parler, dicter un brouillon ou faire lire un texte. Aucun appel ne démarre ici.</p>
+      <article class="panel block">
+        <div class="line"><h2>Préparer la session</h2><span class="badge" id="checkAPI">Studio à ouvrir</span></div>
+        <div class="fields">
+          <label for="liveMode">Mode<select id="liveMode"><option value="call">Conversation</option><option value="dictation">Dictée privée</option><option value="preview">Synthèse A/B</option></select></label>
+          <label for="liveVoice" id="liveChoice">Voix souhaitée<select id="liveVoice"></select></label>
+        </div>
+        <label id="originField" for="origin" hidden>Adresse du studio interne<input id="origin" type="url" autocomplete="off" placeholder="http://127.0.0.1:8765" spellcheck="false"></label>
+        <p class="muted" id="originTip"></p>
+        <p id="liveInfo"></p>
+        <button class="solid" id="openStudio"><i data-icon="external"></i>Ouvrir le studio</button>
+        <p class="muted" id="liveStatus" role="status"></p>
+      </article>
+      <article class="panel block">
+        <h2>Accès et confidentialité</h2>
+        <p>Saisis ta clé uniquement dans ton studio de confiance. L’atelier ne la demande jamais. Vérifie la voix et le débit, puis donne ton accord dans le studio.</p>
+        <p>Pour tester le relais, associe le PC Windows à ton compte dans le studio. L’autorisation des extraits audio est distincte de celle du dialogue. Si le PC est indisponible, le serveur reprend le calcul.</p>
+        <p>Une fois l’essai réalisé, exporte tes mesures puis charge le fichier dans <button class="link" data-nav="metrics">Performances</button>.</p>
+      </article>
+    </section>
+    <section id="metrics" class="view" hidden>
+      <div class="line toolbar">
+        <div><h2 id="source"></h2><p class="muted" id="metricInfo"></p></div>
+        <div class="btns"><button id="resetData" class="outline" hidden>Revenir à la V16</button><button class="solid" id="importBtn"><i data-icon="import"></i>Importer un bilan</button><input id="importFile" type="file" accept=".json,application/json" hidden></div>
+      </div>
+      <p id="importStatus" role="status"></p>
+      <article class="panel block">
+        <div class="stats" id="kpis"></div>
+        <div id="bars"></div>
+        <p id="rangeText"></p>
+        <p class="muted">Seuls les tours avec rendu confirmé sont retenus. Le délai mesure la fin de parole jusqu’au premier signal vocal dans Web Audio. Il ne prouve ni la pertinence de la réponse ni le son au haut-parleur.</p>
+      </article>
+      <article class="panel block">
+        <div class="line"><h2>Comparatif des modèles</h2><span class="badge">CPU Windows</span></div>
+        <p class="muted">Banc V16 du 28 décembre 2026 · 9 questions par modèle en français, anglais et chinois. Dialogue seul, hors synthèse et réseau.</p>
+        <div class="tableWrap"><table><thead><tr><th>Qwen3</th><th>Reconnues</th><th>1er texte médian</th><th>Réponse médiane</th></tr></thead>
+          <tbody><tr><td>0,6B</td><td>5/9</td><td>491 ms</td><td>689 ms</td></tr><tr><td>1,7B</td><td>6/9</td><td>1 255 ms</td><td>1 801 ms</td></tr><tr><td>4B Instruct</td><td>8/9</td><td>2 801 ms</td><td>3 176 ms</td></tr></tbody></table></div>
+        <p class="muted">Le barème automatique peut écarter une bonne réponse formulée autrement. Le 4B Instruct a modifié un numéro de lot. Les références doivent être vérifiées. Aucune mesure sur RTX 4060.</p>
+      </article>
+      <p class="smallprint">Import local de bilans JSON Ollobu, jusqu’à 1 Mio. Le bilan reste dans cet onglet jusqu’au rechargement.</p>
+    </section>
+    <section id="plan" class="view" hidden>
+      <p class="lede">Sépare les résultats du banc de tes propres essais. Un test marqué ici reste une observation personnelle.</p>
+      <article class="panel block">
+        <h2>État du moteur V16</h2>
+        <div id="milestones"></div>
+      </article>
+      <article class="panel block">
+        <div class="line"><h2>Ma recette interne</h2><button id="exportPlan" class="link"><i data-icon="download"></i>Exporter</button></div>
+        <p id="planCount" class="muted" role="status"></p>
+        <div id="checklist"></div>
+        <div class="line"><button class="outline" id="clearPlan">Réinitialiser</button><span class="muted" id="planStore"></span></div>
+      </article>
+    </section>
+    <p role="alert" id="error" hidden></p>
+  </main>
+  <dialog id="guide">
+    <div class="line"><h2>Utiliser l’atelier</h2><button class="square" id="closeHelp" aria-label="Fermer"><i data-icon="close"></i></button></div>
+    <p>Écoute les quatre extraits inclus. Compare Amélie et Théo, puis choisis une voix pour préparer un appel. Le son reste sur cet appareil.</p>
+    <p>Le test micro demande l’accès au microphone. Il affiche son niveau pendant 20 secondes puis se coupe. Aucune transcription n’a lieu pendant ce test.</p>
+    <p>Dans Appel et dictée, ouvre le studio de confiance sur lequel ton moteur est démarré. Ton accord et ton compte sont nécessaires. En l’absence du serveur, seuls les essais locaux sont disponibles.</p>
+    <p>Dans Performances, compare ton export JSON au banc de référence. Dans Construction, coche les vérifications faites sur tes appareils et exporte ton suivi.</p>
+    <button class="solid wide" id="goPlan">Voir la construction</button>
+  </dialog>
+  <noscript>Ouvre ce fichier dans un navigateur avec JavaScript activé.</noscript>
+  <script type="application/json" id="dataset">__DATASET__</script>
+  <script type="module" src="/demo/atelier.mjs"></script>
+</body>
+</html>

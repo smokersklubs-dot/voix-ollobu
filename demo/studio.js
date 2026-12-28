@@ -1,3 +1,4 @@
+import { readAtelierLink, applyAtelierLink } from './atelier-link.mjs';
 import { mountPC } from './pc.mjs';
 import { phoneSession } from './telephone.mjs';
 import { VoiceClient } from '/sdk/voice.mjs';
@@ -48,6 +49,16 @@ const settings = () => ({
   voice: $('voice').value, profile:$('profile').value
 });
 const phonePage = location.pathname === '/telephone';
+let atelierEnabled = false, catalogReady = false;
+const atelierPreset = phonePage ? null : readAtelierLink(location.hash);
+if (!phonePage && location.hash.startsWith('#atelier=')) {
+  history.replaceState(history.state, '', location.pathname + location.search);
+}
+if (new URLSearchParams(location.search).get('noMic') === '1') $('atelierLink').href = '/atelier?noMic=1';
+function restoreAtelier() {
+  if (!catalogReady || !atelierPreset || client || pending) return;
+  applyAtelierLink(atelierPreset, {catalog, $, setMode, choices, configure, note});
+}
 const check = createDeviceCheck({summarizeCalls:phonePage});
 const phoneReport = phonePage
   ? (await import('./phone-report.mjs')).mountPhoneReport($,check)
@@ -147,6 +158,7 @@ function persona() {
 function controls() {
   const active = Boolean(client), preview = mode === 'preview';
   document.querySelector('main').dataset.active = String(active);
+  $('atelierLink').hidden = !atelierEnabled || active || pending;
   const direct = mode === 'call' && $('lang').value === 'en' && $('direct').dataset.available === 'yes';
   $('directBox').hidden = !direct;
   if (!direct) $('direct').checked = false;
@@ -774,7 +786,10 @@ async function account(remove) {
 }
 
 for (const button of modes) button.onclick = () => setMode(button.dataset.mode);
-for (const id of ['key','botId']) $(id).oninput = resetIdentity;
+for (const id of ['key','botId']) $(id).oninput = () => {
+  resetIdentity();
+  restoreAtelier();
+};
 $('load').onclick = () => account(false);
 $('forget').onclick = () => { $('confirm').hidden = false; };
 $('cancelDelete').onclick = () => { $('confirm').hidden = true; };
@@ -855,6 +870,7 @@ try {
   const response = await fetch('/v1/voices', {cache:'no-store',signal:AbortSignal.timeout(8000)});
   if (!response.ok) throw Error();
   const data = await response.json();
+  atelierEnabled = !phonePage && data.atelier === true;
   pc.enable(!phone && data.pcAgent === true, data.pcAudio === true);
   $('desk').hidden = data.workspace !== true;
   const priorities = {kokoro:0,kitten:1,supertonic:2,flite:3,espeak:4};
@@ -875,6 +891,8 @@ try {
   $('model').textContent = llm === 'rules' ? 'Réponses fixes' : llm === 'local' ? 'Modèle local' : llm;
   setMode(mode);
   resetSettings();
+  catalogReady = true;
+  restoreAtelier();
   $('health').textContent = 'API disponible';
   $('health').dataset.online = 'true';
   if (phone) await phone.init();

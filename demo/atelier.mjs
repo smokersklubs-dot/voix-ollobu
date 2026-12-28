@@ -1,0 +1,573 @@
+import { readReport, MAX_REPORT_BYTES } from './atelier-report.mjs';
+
+const $ = id => document.getElementById(id);
+const all = selector => [...document.querySelectorAll(selector)];
+const portable = document.documentElement.dataset.edition === 'portable';
+const restricted = new URLSearchParams(location.search).get('noMic') === '1';
+const {clips, bench: reference} = JSON.parse($('dataset').textContent);
+const lang = {fr:'Français', en:'Anglais', zh:'Mandarin'};
+const model = clip => clip.provider === 'kitten' ? 'Kitten Pico' : 'Kokoro';
+const fmt = value => value == null ? '—' : Math.round(value).toLocaleString('fr-FR');
+const seconds = t => '0:' + String(Math.floor(t)).padStart(2,'0');
+const el = (tag, cls, label) => {
+  const part = document.createElement(tag);
+  if (cls) part.className = cls;
+  if (label != null) part.textContent = label;
+  return part;
+};
+const drawings = {
+  wave:'M2 10v4m4-8v12m4-16v20m4-15v10m4-13v16m4-10v4',
+  flip:'M3 7h17m-4-4 4 4-4 4m5 6H4m4-4-4 4 4 4',
+  phone:'M6 3H4a2 2 0 0 0-2 2c1 9 8 16 17 17a2 2 0 0 0 2-2v-3a2 2 0 0 0-1.6-2l-3.1-.7a2 2 0 0 0-2 .6l-1.4 1.4a15 15 0 0 1-5.3-5.4L9 9.5a2 2 0 0 0 .6-2L8.7 4.4A2 2 0 0 0 6 3Z',
+  chart:'M4 20v-6m5 6V7m5 13V4m5 16V9',
+  layers:'m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5',
+  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4.3 2.7Q12 12 12 14m0 3h.01',
+  laptop:'M4 16V6q0-2 2-2h12q2 0 2 2v10M2 16h20l-1 3H3l-1-3Z',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  down:'m6 9 6 6 6-6',right:'M5 12h14m-6-6 6 6-6 6',
+  play:'M7 4.8Q7 3 8.7 4L20 11q1.6 1 0 2L8.7 20Q7 21 7 19Z',
+  pause:'M6 5h4v14H6zM14 5h4v14h-4z',
+  check:'m5 12 4 4L19 6',
+  volume:'M3 9h4l5-4v14l-5-4H3ZM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',
+  muted:'M3 9h4l5-4v14l-5-4H3Zm13 1 5 5m0-5-5 5',
+  mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1m-7 8v3',
+  stop:'M5 5h14v14H5Z',
+  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10h.01',
+  close:'m6 6 12 12M18 6 6 18',external:'M14 3h7v7m0-7L10 14M9 5H4v15h15v-5',
+  import:'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',
+  download:'M12 15V2m-5 8 5 5 5-5M4 15v5h16v-5'
+};
+function icon(name, node=el('i')) {
+  const fill = ['play','pause','stop'].includes(name);
+  node.setAttribute('aria-hidden','true');
+  node.innerHTML = '<svg viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(fill?1:1.75)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+drawings[name]+'"/></svg>';
+  return node;
+}
+all('[data-icon]').forEach(i => icon(i.dataset.icon,i));
+function issue(message='') {
+  $('error').textContent = message;
+  $('error').hidden = !message;
+}
+const themes = [
+  ['#20125d','#6750ec','#bea9ff','#a2f6ff','#5342c6'],
+  ['#081f4d','#1059af','#44dce1','#90f4c5','#03677b'],
+  ['#862648','#fd7668','#ffd5a1','#ffa8ce','#b53760'],
+  ['#322168','#8f4acf','#f7a3dd','#e8d0ff','#7a39c2']
+];
+// A procedural marbled sphere identifies each voice, independent of any person.
+function sphere(index) {
+  const c = el('canvas','sphere');
+  c.width = c.height = 144;
+  c.setAttribute('aria-hidden','true');
+  const g = c.getContext('2d'), palette=themes[index];
+  const colors = palette.map(hex => [1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)));
+  const pixels=g.createImageData(144,144), d=pixels.data;
+  for(let y=0;y<144;y++) for(let x=0;x<144;x++) {
+    const u=(x-72)/72, v=(y-72)/72, z=Math.sqrt(Math.max(0,1-u*u-v*v));
+    const a=2*u+1.6*z+index, b=2.2*v-1.3*z;
+    const t=(Math.sin(2*a+Math.cos(1.7*b)+index)+Math.sin(2.4*b+1.34*Math.sin(1.8*a))+2)*.98;
+    const k=Math.floor(t), f=t-k, p=(y*144+x)*4;
+    const light=Math.pow(Math.max(0,-u*.48-v*.6+z*.63),11)*69;
+    for(let i=0;i<3;i++) d[p+i]=(colors[k][i]*(1-f)+colors[k+1][i]*f)*(.66+.39*z-.18*v)+light;
+    d[p+3]=255;
+  }
+  g.putImageData(pixels,0,0);
+  return c;
+}
+function canvas(id) {
+  const c=$(id), w=c.clientWidth, h=c.clientHeight;
+  if(!w||!h) return null;
+  const scale=Math.min(2,window.devicePixelRatio || 1);
+  if (c.width!==Math.round(w*scale)||c.height!==Math.round(h*scale)) {
+    c.width=Math.round(w*scale); c.height=Math.round(h*scale);
+  }
+  const g=c.getContext('2d');
+  g.setTransform(scale,0,0,scale,0,0);
+  g.clearRect(0,0,w,h);
+  return {g,w,h};
+}
+const hues=[['#42eacf','#66dafa','#8582ff','#bb81ff'],['#31aaff','#32f7dc','#479bee','#83e7ff'],['#fd9072','#ff7ba6','#b094ff','#fbbb91'],['#aa87f7','#ff95dc','#b794ff','#6965f4']];
+function silk(phase=0, energy=0) {
+  const dim=canvas('silk'); if(!dim) return;
+  const {g,w,h}=dim, palette=hues[chosen];
+  const gradient=g.createLinearGradient(0,0,w,0);
+  palette.forEach((v,i)=>gradient.addColorStop(i/3,v));
+  g.globalCompositeOperation='lighter';
+  for(let r=0;r<3;r++) {
+    const count=r===0 ? 53:32;
+    for(let n=0;n<count;n++) {
+      const t=n/(count-1), f=t-.5;
+      g.beginPath();
+      for(let x=0;x<=w+3;x+=2.6) {
+        const a=x/w, b=2*Math.PI*a, pulse=1+energy*.24;
+        const env=.36+.64*Math.sin(Math.PI*a);
+        const mid=Math.sin(b*1.63+phase+r*.61+f*2.7)*.208 + Math.sin(b*2.96-phase*.4+r*.54+f*1.2)*.088;
+        const ripple=Math.cos(b*2.05+phase*.6-r*.53+f)*.08;
+        const y=h*(.51+env*pulse*(mid+ripple+f*(.36*Math.cos(b+phase+.53*r)))+(.5-r)*.017);
+        if (!x) g.moveTo(x,y); else g.lineTo(x,y);
+      }
+      g.strokeStyle=gradient;
+      g.lineWidth=n===0||n===count-1?1.18:.78;
+      g.globalAlpha=(r===0 ? .34 : .145)*(.55+.45*Math.cos(Math.PI*f));
+      g.stroke();
+      if(n===0||n===count-1) {
+        g.globalAlpha=.037;g.lineWidth=11;g.stroke();
+        g.globalAlpha=.016;g.lineWidth=28;g.stroke();
+      }
+    }
+  }
+  g.globalAlpha=1;
+  g.globalCompositeOperation='source-over';
+}
+
+let chosen=0, currentView='home', queue=[], playIndex=null, serial=0, frame;
+let player = new Audio();
+const buffers = clips.map(c=>Uint8Array.from(atob(c.audio),ch=>ch.charCodeAt(0)));
+const urls = buffers.map(raw=>URL.createObjectURL(new Blob([raw],{type:'audio/wav'})));
+const levels = buffers.map(raw=>{
+  const pcm=new DataView(raw.buffer,44), blocks=[];
+  for(let i=0;i<pcm.byteLength;i+=480){
+    let sq=0;
+    for(let j=i;j<Math.min(pcm.byteLength,i+480);j+=2) sq+=(pcm.getInt16(j,true)/32768)**2;
+    blocks.push(Math.sqrt(sq/240));
+  }
+  return blocks;
+});
+function progress() {
+  const duration=clips[chosen].durationMs/1000;
+  const position=playIndex===chosen ? player.currentTime : Number($('seek').value)*duration/1000;
+  const fraction=Math.min(1,position/duration);
+  $('elapsed').textContent=seconds(position);
+  $('duration').textContent=seconds(Math.ceil(duration));
+  $('seek').value=String(Math.round(fraction*1000));
+  $('seek').setAttribute('aria-valuetext',position.toFixed(1)+' secondes sur '+duration.toFixed(1));
+  const dim=canvas('peaks'); if(!dim) return;
+  const {g,w,h}=dim, bars=Math.floor(w/4), data=levels[chosen], peak=Math.max(...data);
+  for(let i=0;i<bars;i++){
+    const height=3+(h-6)*Math.pow(data[Math.floor(i*data.length/bars)]/peak,.75);
+    g.fillStyle=i/bars<=fraction?'#97eedb':'#9a9fc3';
+    g.fillRect(i*4,(h-height)*.5,2,height);
+  }
+}
+function redraw(){ if(currentView==='home'){silk();progress();} }
+function transport(){
+  const on=playIndex!==null && !player.paused;
+  document.querySelector('.player').classList.toggle('on',on && currentView==='home');
+  $('play').replaceChildren(icon(on?'pause':'play'));
+  $('play').setAttribute('aria-label',on?'Mettre en pause':'Lire l’extrait');
+  for(const [i,b] of all('[data-ab]').entries()) {
+    const selected=on && playIndex===picks[i];
+    b.replaceChildren(icon(selected?'stop':'play'),selected ? 'Arrêter' : 'Écouter '+(i?'B':'A'));
+  }
+  $('both').querySelector('span').textContent=on?'Arrêter':'Écouter A puis B';
+  icon(on?'stop':'play',$('both').querySelector('i'));
+}
+function halt() {
+  ++serial; cancelAnimationFrame(frame);
+  player.pause();
+  playIndex=null; queue=[];
+  $('seek').value=0;
+  $('playerState').textContent='Extrait de référence';
+  $('abStatus').textContent='';
+  transport();redraw();
+}
+let lastFrame=0;
+const staticArt = matchMedia('(prefers-reduced-motion: reduce)');
+function animate(t) {
+  if(player.paused||playIndex===null||currentView!=='home')return;
+  frame=requestAnimationFrame(animate);
+  if(t-lastFrame<46)return;
+  lastFrame=t;
+  progress();
+  const level=levels[chosen][Math.floor(player.currentTime*100)]||0;
+  if(!staticArt.matches) silk(player.currentTime*1.85,Math.min(1,level*8));
+}
+function playClip(i, pos=0, next=[]) {
+  stopMic();halt();issue();
+  const id=serial, item=clips[i];
+  queue=next;
+  playIndex=i;
+  // A fresh element fences delayed events from an interrupted clip.
+  const a=player=new Audio(urls[i]);
+  a.muted=muted;
+  a.playbackRate=Number($('speed').value);
+  if(pos) a.currentTime=pos;
+  function failed(){
+    if(id!==serial)return;
+    halt();issue('Impossible de lire cet extrait. Ouvre l’atelier dans un navigateur autorisant le son.');
+  }
+  a.onerror=failed;
+  a.onplaying=()=>{
+    if(id!==serial)return;
+    $('playerState').textContent='Lecture en cours';
+    $('abStatus').textContent='Lecture de '+item.name;
+    transport();cancelAnimationFrame(frame);frame=requestAnimationFrame(animate);
+  };
+  a.onended=()=>{
+    if(id!==serial)return;
+    if(queue.length) return playClip(queue[0],0,queue.slice(1));
+    halt();
+    $('playerState').textContent='Extrait lu';
+    $('abStatus').textContent='Fin de la lecture de '+item.name+'.';
+  };
+  a.play().catch(failed);
+  transport();
+}
+function selectVoice(i){
+  halt();issue();
+  chosen=i;
+  const c=clips[i];
+  $('voiceName').textContent=c.name;
+  $('voiceLang').textContent=lang[c.lang]+' · '+model(c);
+  $('quote').textContent='« '+c.text+' »';
+  $('quote').lang=c.lang;
+  $('liveVoice').value=c.voiceId;
+  all('#voices button').forEach((b,j)=>{
+    b.setAttribute('aria-pressed',String(i===j));
+    b.replaceChildren(sphere(j),caption(j),icon(i===j?'check':'play'));
+  });
+  redraw();
+}
+function caption(i){
+  const c=clips[i], wrap=el('span','caption');
+  wrap.append(el('b','',c.name),el('small','',lang[c.lang]+' · '+model(c)));
+  return wrap;
+}
+let muted=false;
+$('volume').onclick=()=>{
+  player.muted=muted=!muted;
+  $('volume').replaceChildren(icon(muted?'muted':'volume'));
+  $('volume').setAttribute('aria-label',muted?'Réactiver le son':'Couper le son');
+};
+$('play').onclick=()=>{
+  if(playIndex===chosen&&!player.paused) {
+    player.pause();cancelAnimationFrame(frame);transport();progress();
+    $('playerState').textContent='En pause';
+  } else playClip(chosen,Number($('seek').value)*clips[chosen].durationMs/1e6);
+};
+$('seek').oninput=()=>{
+  if(playIndex===chosen) player.currentTime=Number($('seek').value)*clips[chosen].durationMs/1e6;
+  progress();
+};
+$('speed').onchange=()=>{
+  player.playbackRate=Number($('speed').value);
+  $('abSpeed').textContent='Débit '+$('speed').selectedOptions[0].textContent;
+};
+$('nbVoices').textContent=clips.length;
+clips.forEach((c,i)=>{
+  const b=el('button','voice');
+  b.setAttribute('aria-label','Écouter '+c.name+' en '+lang[c.lang].toLowerCase());
+  b.onclick=()=>{
+    if(chosen===i&&playIndex===i&&!player.paused){halt();return;}
+    selectVoice(i);playClip(i);
+  };
+  $('voices').append(b);
+  $('liveVoice').add(new Option(c.name+' · '+lang[c.lang],c.voiceId));
+});
+const picks=[0,1];
+function drawPair(){
+  $('ab').replaceChildren();
+  picks.forEach((idx,i)=>{
+    const card=el('article','panel'), line=el('div','line');
+    line.append(sphere(idx),el('span','badge',model(clips[idx])));
+    const label=el('label','','Voix '+(i?'B':'A')), select=el('select');
+    clips.forEach(c=>select.add(new Option(c.name+' · '+lang[c.lang],c.voiceId)));
+    select.selectedIndex=idx;
+    select.onchange=()=>{
+      halt();
+      if(select.selectedIndex===picks[1-i]) picks[1-i]=idx;
+      picks[i]=select.selectedIndex;drawPair();
+      all('#ab select')[i].focus();
+    };
+    label.append(select);
+    const buttons=el('div','btns'), listen=el('button','solid'), choose=el('button','outline','Choisir');
+    listen.dataset.ab=i;
+    listen.onclick=()=>playIndex===idx?halt():playClip(idx);
+    choose.onclick=()=>{selectVoice(idx);navigate('home');};
+    buttons.append(listen,choose);
+    const quote=el('p','','« '+clips[idx].text+' »');quote.lang=clips[idx].lang;
+    card.append(line,label,quote,buttons);
+    $('ab').append(card);
+  });
+  transport();
+}
+$('swap').onclick=()=>{halt();picks.reverse();drawPair();};
+$('both').onclick=()=>playIndex===null?playClip(picks[0],0,[picks[1]]):halt();
+
+
+// Short-lived local level meter. Never create a recorder or connect a destination.
+let micRun=null;
+const meter=Array.from({length:34},()=>el('b'));
+$('meter').append(...meter);
+function stopMic(label='Micro fermé') {
+  const instance=micRun;micRun=null;
+  if(instance){
+    clearTimeout(instance.timer);cancelAnimationFrame(instance.frame);
+    instance.stream?.getTracks().forEach(t=>t.stop());
+    instance.context?.close().catch(()=>{});
+  }
+  $('micState').textContent=label;
+  $('db').textContent='— dBFS';
+  $('testMic').setAttribute('aria-pressed','false');
+  $('testMic').replaceChildren(icon('mic'),'Tester le micro');
+  for(const s of meter)s.className='';
+}
+async function testMic(){
+  if(micRun){stopMic();return;}
+  halt();issue();
+  if(restricted || !navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
+    stopMic(restricted?'Micro désactivé sur ce lien':'Micro indisponible dans ce navigateur');
+    return;
+  }
+  const run=micRun={};
+  $('testMic').replaceChildren(icon('stop'),'Arrêter le test');
+  $('testMic').setAttribute('aria-pressed','true');
+  $('micState').textContent='Autorisation demandée…';
+  run.timer=setTimeout(()=>{if(micRun===run)stopMic('Demande expirée');},30000);
+  try{
+    run.context=new AudioContext();
+    const [stream]=await Promise.all([
+      navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{
+        if(micRun!==run)s.getTracks().forEach(t=>t.stop());
+        else run.stream=s;
+        return s;
+      }),
+      run.context.resume()
+    ]);
+    if(micRun!==run)return;
+    const source=run.context.createMediaStreamSource(stream), analyser=run.context.createAnalyser();
+    analyser.fftSize=1024;
+    source.connect(analyser);
+    clearTimeout(run.timer);
+    run.timer=setTimeout(()=>{if(micRun===run)stopMic('Test arrêté · micro fermé');},20000);
+    $('micState').textContent='Micro ouvert · en attente de son';
+    stream.getAudioTracks()[0].onended=()=>{if(micRun===run)stopMic('Micro déconnecté');};
+    const values=new Float32Array(analyser.fftSize);
+    let at=0, confirmed=false;
+    const update=t=>{
+      if(micRun!==run)return;
+      run.frame=requestAnimationFrame(update);
+      if(t-at<66)return;
+      at=t;
+      analyser.getFloatTimeDomainData(values);
+      let energy=0;
+      for(const sample of values)energy+=sample*sample;
+      const db=10*Math.log10(energy/values.length);
+      if(!confirmed && energy>0){confirmed=true;$('micState').textContent='Signal reçu · test local';}
+      $('db').textContent=(Number.isFinite(db)?Math.round(db):'−∞')+' dBFS';
+      meter.forEach((s,i)=>s.className=(db+60)/60>i/meter.length?(i>=30?'hot':'lit'):'');
+    };
+    run.frame=requestAnimationFrame(update);
+  }catch(e){
+    if(micRun===run)stopMic(e.name==='NotAllowedError'?'Accès micro refusé':e.name==='NotFoundError'?'Aucun micro détecté':'Ouverture du micro impossible');
+  }
+}
+$('testMic').onclick=testMic;
+
+const referenceReport=readReport(JSON.stringify(reference));
+let revision=0;
+const labels={'text-only':'Serveur seul',audio:'Audio sur PC',offline:'PC déconnecté',restored:'PC de retour',speaker:'Haut-parleur',bluetooth:'Bluetooth'};
+function ratio(r){return r.fast==null?'—':r.fast+' / '+r.count;}
+function amount(node,x) {
+  node.textContent=fmt(x);
+  if(x!=null)node.append(el('span','','ms'));
+}
+function showReport(r) {
+  const isRef=r===referenceReport;
+  $('source').textContent=isRef?'Banc de référence V16':'Bilan importé';
+  $('metricInfo').textContent=isRef?'28 déc. 2026 · Linux · Chromium · CPU, sans GPU physique':
+      r.kind==='device'?'Export du studio · mesures agrégées':r.kind==='routes'?'Essais par sortie déclarée · ordre des délais':'Banc logiciel · fichier local';
+  $('resetData').hidden=isRef;
+  $('reference').textContent=(isRef?'Banc V16 · CPU · ':'Bilan importé · ')+fmt(r.count)+' tour'+(r.count===1?'':'s')+' mesuré'+(r.count===1?'':'s');
+  const label=r.medianMs!=null?'Médiane':'Moyenne';
+  amount($('median'),r.medianMs??r.meanMs);
+  $('medLabel').textContent=label;
+  $('fast').textContent=ratio(r);
+  $('spark').replaceChildren();
+  $('spark').hidden=!r.samples.length;
+  const max=Math.max(1000,(r.maxMs??0)*1.1);
+  for(const s of r.samples.slice(0,20)){
+    const col=el('span'), fill=el('b');
+    fill.style.height=(100*s.onsetMs/max)+'%';
+    col.title=labels[s.mode]+' · '+fmt(s.onsetMs)+' ms';
+    col.append(fill);$('spark').append(col);
+  }
+  $('kpis').replaceChildren();
+  for(const [name,value] of [[label,r.medianMs??r.meanMs],['90ᵉ percentile',r.p90Ms],['Sous 800 ms',ratio(r)],['Tours mesurés',String(r.count)]]){
+    const box=el('div'), stat=el('strong');
+    if(typeof value==='string') stat.textContent=value;
+    else amount(stat,value);
+    box.append(stat,el('small','',name));$('kpis').append(box);
+  }
+  $('bars').replaceChildren();
+  if(r.samples.length) {
+    for(const entry of r.samples.slice(0,100)){
+      const row=el('div','barLine'), line=el('div','timeline');
+      const durations=entry.sttMs==null?[entry.onsetMs]:[
+        entry.sttMs,entry.firstReplyMs-entry.sttMs,entry.onsetMs-entry.firstReplyMs];
+      row.append(el('span','',labels[entry.mode]),line,el('strong','',fmt(entry.onsetMs)+' ms'));
+      if(entry.sttMs!=null) {
+        const breakdown=el('small','detail',durations.map((v,i)=>['Transcription','Réponse','Synthèse et lecture'][i]+' '+fmt(v)+' ms').join(' · '));
+        row.append(breakdown);
+      }
+      for(const n of durations){
+        const part=el('b',durations.length===1?'solo':'');
+        part.style.width=n/max*100+'%';part.title=fmt(n)+' ms';line.append(part);
+      }
+      const target=el('i');target.style.left=800/max*100+'%';line.append(target);
+      $('bars').append(row);
+    }
+    const key=el('div','key');
+    for(const k of r.kind==='bench'?['Transcription','Réponse','Synthèse et lecture','Cible de 800 ms']:['Cible de 800 ms'])key.append(el('span','',k));
+    $('bars').append(key);
+  }
+  $('rangeText').textContent=r.count===0?'Aucun tour avec délai mesurable.':
+    'De '+fmt(r.minMs)+' à '+fmt(r.maxMs)+' ms. '+
+    (isRef?'Une même question synthétique, quatre appels sur une seule machine.':
+      'Médiane de référence V16 sur CPU, '+fmt(referenceReport.medianMs)+' ms. Les conditions peuvent différer.')+
+    (r.kind==='device'?' L’export agrégé ne fournit pas le détail des tours.':'')+
+    (r.samples.length>100?' Graphique limité à 100 mesures.':'');
+}
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  const attempt=++revision, status=$('importStatus');
+  try{
+    if(file.size>MAX_REPORT_BYTES)throw new RangeError();
+    const incoming=readReport(await file.text());
+    if(attempt!==revision)return;
+    showReport(incoming);
+    delete status.dataset.error;
+    status.textContent='Bilan chargé localement. Les résultats du banc sont conservés.';
+  }catch(err){
+    if(attempt!==revision)return;
+    status.dataset.error='true';
+    status.textContent=err instanceof RangeError?'Fichier trop volumineux. Limite de 1 Mio.':'Ce fichier n’est pas un bilan Ollobu valide. Les mesures précédentes sont conservées.';
+  }
+};
+$('resetData').onclick=()=>{++revision;showReport(referenceReport);$('importStatus').textContent='';};
+
+
+const milestones=[
+  ['Studio vocal','Appels, interruption, dictée et comparaison de voix testés en logiciel.','Testé',true],
+  ['Relais PC / serveur','Déconnexion et reprise validées sur un banc local avec signaux synthétiques.','Testé',true],
+  ['Réponse sous 800 ms','Aucun des quatre appels du banc de référence ne respecte ce délai.','À accélérer'],
+  ['NVIDIA et VPS','Mesurer le trajet complet avec une RTX 4060, le réseau client et le serveur.','À mesurer'],
+  ['iPhone et Samsung','Micro, sortie physique, Bluetooth et mise en veille sur chaque appareil.','À tester'],
+  ['Distribution','Signature Windows, licences des voix et revue de sécurité avant diffusion.','À valider']
+];
+for(const [title,desc,state,done] of milestones){
+  const line=el('div','milestone'), titleBlock=el('div');
+  titleBlock.append(el('b','',title),el('small','',desc));
+  line.append(titleBlock,el('span','badge '+(done?'ok':'wip'),state));$('milestones').append(line);
+}
+const tasks=[
+  ['listen','Comparer les deux voix françaises au casque'],
+  ['microphone','Vérifier le micro et le niveau sur mon ordinateur'],
+  ['conversation','Obtenir une réponse utile sur une question libre'],
+  ['interruption','Couper la réponse à la voix et vérifier que la suite est annulée'],
+  ['draft','Corriger une dictée et vérifier qu’aucun message ne part'],
+  ['gpu','Contrôler la route réellement utilisée avec le GPU actif'],
+  ['fallback','Arrêter le PC pendant l’appel et tester la reprise serveur'],
+  ['ios','Vérifier une conversation sur un iPhone physique'],
+  ['android','Vérifier une conversation sur un Samsung physique']
+];
+const storageKey='ollobu.atelier.recette.v16';
+let checked=[];
+try{
+  const saved=JSON.parse(localStorage.getItem(storageKey));
+  if(Array.isArray(saved))checked=tasks.map(t=>t[0]).filter(id=>saved.includes(id));
+  $('planStore').textContent='Suivi local sur ce navigateur';
+}catch{$('planStore').textContent='Suivi limité à cette page';}
+function countTasks(write=false){
+  $('planCount').textContent=checked.length+' sur '+tasks.length+' vérifications cochées';
+  if(write)try{
+    if(checked.length)localStorage.setItem(storageKey,JSON.stringify(checked));
+    else localStorage.removeItem(storageKey);
+  }catch{$('planStore').textContent='Suivi limité à cette page';}
+}
+for(const [id,title] of tasks){
+  const row=el('div','checkline'),label=el('label'),box=el('input');
+  box.type='checkbox';box.checked=checked.includes(id);
+  box.onchange=()=>{
+    checked=checked.filter(v=>v!==id);
+    if(box.checked)checked.push(id);
+    countTasks(true);
+  };
+  label.append(box,title);row.append(label);$('checklist').append(row);
+}
+$('clearPlan').onclick=()=>{
+  if(checked.length&&!confirm('Effacer les vérifications cochées sur cet appareil ?'))return;
+  checked=[];all('#checklist input').forEach(box=>box.checked=false);countTasks(true);
+};
+$('exportPlan').onclick=()=>{
+  const data={schema:'ollobu-atelier/1',hardwareVerified:false,observations:tasks.map(([id,title])=>({id,title,checked:checked.includes(id)}))};
+  const link=el('a');link.download='Ollobu-recette-V16.json';
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000);
+};
+function liveOptions(){
+  const mode=$('liveMode').value;
+  $('liveChoice').hidden=mode==='dictation';
+  $('liveInfo').textContent={
+    dictation:'La dictée crée un brouillon modifiable. Choisis la langue dans le studio. Aucun envoi automatique.',
+    call:'Le studio reprendra la voix choisie si elle est activée. Le micro reste fermé jusqu’au démarrage manuel.',
+    preview:'Écris ton propre texte dans le studio. Tu pourras l’écouter avec deux voix, sans ouvrir le micro.'
+  }[mode];
+}
+$('liveMode').onchange=liveOptions;
+$('originField').hidden=!portable;
+$('originTip').textContent=portable?'Indique l’adresse de ton propre studio démarré, sans chemin ni clé. HTTPS est requis sauf sur cet ordinateur.':'Tu rejoindras le studio sur cette même adresse.';
+if(!portable){$('editionLabel').textContent='Studio local';$('checkAPI').textContent='Même serveur';}
+$('openStudio').onclick=()=>{
+  const status=$('liveStatus');
+  let base;
+  try {
+    base=portable?new URL($('origin').value.trim()):new URL(location.origin);
+    const loopback=['localhost','127.0.0.1','[::1]'].includes(base.hostname);
+    if((base.protocol!=='https:'&&!(loopback&&base.protocol==='http:'))||base.username||base.password||base.pathname!=='/'||base.search||base.hash)throw Error();
+  } catch {
+    status.dataset.error='true';status.textContent='Adresse refusée. Indique uniquement l’origine HTTPS de confiance ou http://127.0.0.1:8765 pour un studio local.';return;
+  }
+  const mode=$('liveMode').value, params=new URLSearchParams({atelier:mode});
+  if(mode!=='dictation'){params.set('voice',$('liveVoice').value);params.set('speed',$('speed').value);}
+  if(restricted)base.searchParams.set('noMic','1');
+  base.hash=params.toString();
+  halt();stopMic();
+  if(portable){
+    const link=el('a');link.target='_blank';link.href=base.href;link.rel='noopener noreferrer';
+    document.body.append(link);link.click();link.remove();
+    delete status.dataset.error;
+    status.textContent='Ouverture demandée. Si le studio ne répond pas, vérifie son adresse et le démarrage du serveur.';
+  }else location.assign(base.href);
+};
+
+const titles={home:'Atelier vocal',compare:'Comparaison',live:'Appel et dictée',metrics:'Performances',plan:'Construction'};
+function navigate(id,focus=true){
+  halt();stopMic();issue();
+  currentView=id;
+  all('main .view').forEach(section=>{section.hidden=section.id!==id;});
+  all('.rail [data-nav]').forEach(b=>{
+    if(b.dataset.nav===id)b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+  });
+  $('pageTitle').textContent=titles[id];
+  if(focus)$('pageTitle').focus({preventScroll:true});
+  if(id==='home')redraw();
+  window.scrollTo(0,0);
+}
+all('[data-nav]').forEach(btn=>{btn.onclick=()=>navigate(btn.dataset.nav);});
+all('[data-help]').forEach(btn=>{btn.onclick=()=>{halt();stopMic();$('guide').showModal();};});
+$('closeHelp').onclick=()=>$('guide').close();
+$('goPlan').onclick=()=>{$('guide').close();navigate('plan');};
+addEventListener('pagehide',()=>{halt();stopMic();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){halt();stopMic();}});
+addEventListener('resize',redraw);
+drawPair();
+selectVoice(0);
+$('speed').onchange();
+showReport(referenceReport);
+liveOptions();
+countTasks();
+navigate('home',false);

@@ -1,0 +1,209 @@
+"""Package the internal listening room. No model runtime or network required."""
+
+import argparse
+import base64
+import hashlib
+import json
+import math
+import os
+import struct
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+# This is an allowlist, not a discovery mechanism for user audio.
+VOICES = {
+    "ff_amelie": ("Amélie", "fr", "kitten"),
+    "fm_theo": ("Théo", "fr", "kitten"),
+    "af_heart": ("Heart", "en", "kokoro"),
+    "zf_xiaobei": ("Xiaobei", "zh", "kokoro"),
+}
+FIELDS = {
+    "voiceId",
+    "name",
+    "lang",
+    "provider",
+    "text",
+    "file",
+    "durationMs",
+    "sampleRate",
+    "rmsDbfs",
+    "peakDbfs",
+    "modelLicense",
+    "sha256",
+}
+RATE = 24000
+POLICY = (
+    "default-src 'none'; connect-src 'none'; media-src blob: data:; "
+    "img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+    "base-uri 'none'; form-action 'none'"
+)
+
+
+def _check_path(path):
+    for part in (path, *path.absolute().parents):
+        if part.is_symlink() or part.is_junction():
+            raise ValueError(f"Lien interdit pour {path.name}")
+
+
+def _read(path, limit):
+    _check_path(path)
+    if not path.is_file():
+        raise ValueError(f"Fichier manquant ou irrégulier pour {path.name}")
+    with path.open("rb") as stream:
+        data = stream.read(limit + 1)
+    if not data or len(data) > limit:
+        raise ValueError(f"Taille incorrecte pour {path.name}")
+    return data
+
+
+def _unique(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Clé JSON dupliquée")
+    return result
+
+
+def _clip(directory, voice, row):
+    filename = f"{voice}.wav"
+    if (
+        not isinstance(row, dict)
+        or row.keys() != FIELDS
+        or row["voiceId"] != voice
+        or row["file"] != filename
+        or (row["name"], row["lang"], row["provider"]) != VOICES[voice]
+        or row["modelLicense"] != "Apache-2.0"
+        or not isinstance(row["text"], str)
+        or not row["text"].strip()
+        or len(row["text"]) > 240
+        or row["sampleRate"] != RATE
+        or type(row["durationMs"]) is not int
+    ):
+        raise ValueError(f"Fiche incorrecte pour {voice}")
+    audio = _read(directory / filename, 44 + 20 * RATE)
+    size = len(audio) - 44
+    # The generator writes only this canonical PCM header. No arbitrary chunks,
+    # metadata or opaque trailing bytes can be embedded in the portable file.
+    if (
+        size < 2 * RATE
+        or size % 2
+        or round(1000 * (size // 2) / RATE) != row["durationMs"]
+        or hashlib.sha256(audio).hexdigest() != row["sha256"]
+        or audio[:44]
+        != struct.pack(
+            "<4sI8sIHHIIHH4sI",
+            b"RIFF",
+            size + 36,
+            b"WAVEfmt ",
+            16,
+            1,
+            1,
+            RATE,
+            RATE * 2,
+            2,
+            16,
+            b"data",
+            size,
+        )
+    ):
+        raise ValueError(f"WAV ou empreinte incorrecte pour {voice}")
+    energy = peak = 0
+    for (sample,) in struct.iter_unpack("<h", memoryview(audio)[44:]):
+        energy += sample * sample
+        peak = max(peak, abs(sample))
+    rms = math.sqrt(energy / (size // 2)) / 32768
+    if (
+        not 0.003 < rms < peak / 32768 < 0.999
+        or round(20 * math.log10(rms), 2) != row["rmsDbfs"]
+        or round(20 * math.log10(peak / 32768), 2) != row["peakDbfs"]
+    ):
+        raise ValueError(f"Niveau incorrect pour {voice}")
+    return {**row, "audio": base64.b64encode(audio).decode("ascii")}
+
+
+def bundle(directory: Path, bench: Path) -> str:
+    """Return bounded JSON safe inside the studio's application/json script."""
+    index = json.loads(
+        _read(directory / "index.json", 16384).decode("utf-8"),
+        object_pairs_hook=_unique,
+    )
+    if not isinstance(index, dict) or index.keys() != VOICES.keys():
+        raise ValueError("Quatre profils précis sont attendus")
+    clips = [_clip(directory, name, index[name]) for name in VOICES]
+    if len({c["sha256"] for c in clips}) != 4 or clips[0]["text"] != clips[1]["text"]:
+        raise ValueError("Comparaison vocale incohérente")
+    report = json.loads(_read(bench, 65536).decode("utf-8"), object_pairs_hook=_unique)
+    if (
+        not isinstance(report, dict)
+        or report.get("physical") is not False
+        or not isinstance(report.get("turns"), list)
+    ):
+        raise ValueError("Rapport du banc virtuel attendu")
+    payload = json.dumps(
+        {"clips": clips, "bench": report}, separators=(",", ":"), allow_nan=False
+    )
+    return (
+        payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
+    )
+
+
+def _once(source, marker, value):
+    if source.count(marker) != 1:
+        raise ValueError(f"Marqueur absent ou ambigu dans l’atelier, {marker}")
+    return source.replace(marker, value)
+
+
+def portable(directory: Path, root: Path = ROOT) -> str:
+    def source(name):
+        return _read(root / "demo" / name, 512 * 1024).decode("utf-8")
+
+    page = source("atelier.html")
+    css = source("atelier.css")
+    module = _once(
+        source("atelier.mjs"),
+        "import { readReport, MAX_REPORT_BYTES } from './atelier-report.mjs';",
+        "",
+    )
+    module = source("atelier-report.mjs") + "\n" + module
+    if "</script" in module.lower() or "</style" in css.lower():
+        raise ValueError("Source incompatible avec le format autonome")
+    page = _once(
+        page,
+        "<head>",
+        f'<head>\n<meta http-equiv="Content-Security-Policy" content="{POLICY}">',
+    )
+    page = _once(page, 'data-edition="studio"', 'data-edition="portable"')
+    page = _once(
+        page,
+        '<link rel="stylesheet" href="/demo/atelier.css">',
+        f"<style>{css}</style>",
+    )
+    page = _once(
+        page,
+        '<script type="module" src="/demo/atelier.mjs"></script>',
+        f'<script type="module">{module}</script>',
+    )
+    return _once(page, "__DATASET__", bundle(directory, root / "docs/v16/rendu.json"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    _check_path(args.output)
+    if args.output.suffix.lower() != ".html" or args.output.resolve().is_relative_to(
+        ROOT
+    ):
+        parser.error("Choisir un nouveau fichier HTML privé hors du dépôt.")
+    page = portable(args.directory)
+    with open(
+        args.output,
+        "x",
+        encoding="utf-8",
+        opener=lambda p, flags: os.open(p, flags, 0o600),
+    ) as file:
+        file.write(page)
+
+
+if __name__ == "__main__":
+    main()

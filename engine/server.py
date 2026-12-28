@@ -161,6 +161,28 @@ class State:
 
 
 def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None):
+    # Optional listening room. Only serve bundled clips on a local workstation.
+    room = None
+    directory = os.getenv("VOICE_ATELIER_DIR")
+    localhost = {"localhost", "127.0.0.1", "::1"}
+    if directory and os.getenv("VOICE_BIND", "127.0.0.1") in localhost:
+        from scripts.atelier import bundle
+
+        page = (ROOT / "demo/atelier.html").read_text(encoding="utf-8")
+        payload_json = bundle(Path(directory), ROOT / "docs/v16/rendu.json")
+        room = page.replace("__DATASET__", payload_json)
+
+    def room_available(r):
+        return (
+            room is not None
+            and r.remote in {"127.0.0.1", "::1"}
+            and r.url.host in localhost
+            and not any(
+                name.lower().startswith(("forwarded", "x-forwarded-", "x-real-ip"))
+                for name in r.headers
+            )
+        )
+
     path = db or os.getenv("VOICE_DB", "data/voices.db")
     s = State(
         keys if keys is not None else json.loads(os.getenv("VOICE_KEYS_JSON", "{}")),
@@ -394,6 +416,7 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
                     if code in world.languages() - world.BASE_LANGS
                 ],
                 workspace=s.workspace is not None,
+                atelier=room_available(r),
                 pcAgent=pool is not None,
                 pcAudio=bool(pool and pool.enable_audio),
                 stt=s.providers.stt,
@@ -603,7 +626,11 @@ def app_for(keys=None, db=None, providers=None, *, host: VoiceHost | None = None
         return ws
 
     async def asset(r):
+        if r.path == "/atelier" and room_available(r):
+            return web.Response(text=room, content_type="text/html")
         rel = r.path[1:] or "demo/index.html"
+        if rel.lower() == "demo/atelier.html":
+            raise web.HTTPNotFound()
         if not re.fullmatch(r"(demo|sdk)/[a-zA-Z0-9_-]+\.(html|mjs|js|css|svg)", rel):
             raise web.HTTPNotFound()
         return web.FileResponse(ROOT / rel)

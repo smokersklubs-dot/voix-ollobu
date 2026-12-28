@@ -70,13 +70,14 @@ jobs:
         run: |
           docker build --target studio -t voix-studio:test .
           docker run --rm --network none --read-only --cap-drop=ALL voix-studio:test \
-            python -c 'from engine.server import ROOT; assert all((ROOT / path).is_file() for path in ("demo/index.html", "demo/pc.mjs", "demo/telephone.mjs", "demo/phone-routes.mjs", "demo/phone-report.mjs", "sdk/audio-worklet.mjs", "sdk/voice.mjs"))'
+            python -c 'from engine.server import ROOT; assert all((ROOT / path).is_file() for path in ("demo/index.html", "demo/atelier-link.mjs", "demo/pc.mjs", "demo/telephone.mjs", "demo/phone-routes.mjs", "demo/phone-report.mjs", "sdk/audio-worklet.mjs", "sdk/voice.mjs"))'
       - name: Appel local avec micro synthétique et rendu Chromium
         run: |
           python -m pip install -c constraints-linux.txt playwright==1.62.0
           python -m playwright install --with-deps --only-shell chromium
           python -m tests.browser_call_trace
           python -m tests.browser_pc_studio
+          python -m tests.browser_atelier
       - name: Association privée HTTPS et bilan mobile dans deux profils Chromium
         run: python -m tests.browser_telephones
       - name: Session du SDK privé dans Chromium

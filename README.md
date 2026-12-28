@@ -1,6 +1,6 @@
 # Voix Ollobu · V16 en qualification
 
-[Assistant Windows](scripts/windows/agent/README.md) · [Activation VPS et SDK](docs/v16/qualification.md) · [Mesures audio](docs/v16/audio.md) · [Comparaison Qwen3](docs/v16/comparatif.md)
+[Atelier vocal interne et fichier autonome](docs/v16/atelier.md) · [Assistant Windows](scripts/windows/agent/README.md) · [Activation VPS et SDK](docs/v16/qualification.md) · [Mesures audio](docs/v16/audio.md) · [Comparaison Qwen3](docs/v16/comparatif.md)
 
 **Pour essayer la V16**, extraire le dépôt complet et ouvrir `Install-Ollobu.cmd` sur Windows. Le formulaire propose la détection du matériel, le choix du modèle, l’installation audio facultative et l’association au studio. Le serveur vocal de test doit être configuré au préalable.
 
