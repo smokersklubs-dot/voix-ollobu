@@ -1,6 +1,7 @@
 """Turn-level policies. No generated speech, no tools and no global user state."""
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 # A hesitation adds time, but can never force the turn to finish sooner.
@@ -283,6 +284,42 @@ def lead_with_result(question, phrase):
     return phrase
 
 
+def _without_echo(question, phrase):
+    """Keep the generated result verbatim, including an article or a qualifier."""
+    term = re.fullmatch(
+        r"quel est ((?:le (?:contraire|synonyme|pluriel|féminin|masculin)|l['’]antonyme)"
+        r" d(?:e |['’])[a-zà-öø-ÿœ-]+) *[.?]?", question, re.I,
+    )
+    if term and direct_request(question):
+        match = re.fullmatch(
+            re.escape(term[1]) + r" est ((?:(?:le|la|un|une) )?[a-zà-öø-ÿœ-]{2,36}[.!])",
+            phrase, re.I,
+        )
+        if match:
+            return match[1][0].upper() + match[1][1:]
+
+    # Accept only a complete passive attribution of the same work. Qwen may
+    # omit accents in the title. Never remove negation, uncertainty or a date.
+    work = re.fullmatch(
+        r"qui a (écrit|peint|composé|réalisé|illustré|sculpté) "
+        r"([a-zà-öø-ÿœ'’ -]{2,80}?) *[.?]?", question, re.I,
+    )
+    if work and direct_request(question):
+        match = re.fullmatch(
+            r"(.{2,80}) (?:a|ont) été " + work[1].casefold() + r"e?s? par "
+            r"([A-ZÀ-ÖØ-ÞŒ][a-zà-öø-ÿœ-]+(?: [A-ZÀ-ÖØ-ÞŒ][a-zà-öø-ÿœ-]+){1,3}[.!])",
+            phrase,
+        )
+
+        def title(text):
+            return "".join(c for c in unicodedata.normalize("NFD", text.casefold())
+                           if not unicodedata.combining(c))
+
+        if match and title(work[2]) == title(match[1]):
+            return match[2]
+    return phrase
+
+
 def spoken_clause(question, phrase):
     """Clean local French prose before it reaches both speech and heard history."""
     if (
@@ -299,6 +336,7 @@ def spoken_clause(question, phrase):
         r"(?:[A-Za-zÀ-ÖØ-öø-ÿŒœ'’ -]{0,58}[A-Za-zÀ-ÖØ-öø-ÿŒœ])?)\1(?![\w*])",
         r"\2", phrase,
     )
+    phrase = _without_echo(question.strip(), phrase)
     # A small bilingual decoder can insert the English relative pronoun
     # in an otherwise French explanation. Require explicit agreement.
     if re.match(r"^(?:explique|pourquoi|comment|décris|qu['’]est-ce|que (?:signifie|veut))\b",

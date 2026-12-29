@@ -164,3 +164,39 @@ class SpokenFrench(unittest.TestCase):
                                        "Aire : r *pi* r."), "Aire : r *pi* r.")
         for text in ("3 * 4 = 12", "3 * x * 4", "a * b * c", "Série A*B", "*Fichier", "« Un procédé par which on… »"):
             self.assertEqual(spoken_clause(question, text), text)
+
+    def test_lead_with_the_generated_term_or_author(self):
+        from engine.dialogue import spoken_clause
+
+        for question, reply, expected in (
+            ("Quel est le synonyme de rapide ?", "Le synonyme de rapide est vif.", "Vif."),
+            ("Quel est le contraire de froid ?", "Le contraire de froid est le chaud.", "Le chaud."),
+            ("Quel est le pluriel de journal ?", "Le pluriel de journal est journaux.", "Journaux."),
+            ("Qui a peint Guernica ?", "Guernica a été peinte par Pablo Picasso.", "Pablo Picasso."),
+            ("qui a écrit les misérables.", "Les *Miserables* ont été écrits par Victor Hugo.",
+             "Victor Hugo."),
+            ("Qui a composé Carmen ?", "Carmen a été composé par **Georges Bizet**.", "Georges Bizet."),
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(spoken_clause(question, reply), expected)
+
+    def test_never_shorten_other_works_qualified_or_incomplete_answers(self):
+        from engine.dialogue import spoken_clause
+
+        question = "Qui a écrit Germinal ?"
+        plain = "Germinal a été écrit par Émile Zola."
+        for query, reply in (
+            (question, "Germinal n’a pas été écrit par Victor Hugo."),
+            (question, "Germinal a probablement été écrit par Émile Zola."),
+            (question, "Germinal a été écrit par Émile Zola en 1885."),
+            (question, "Germinal a été écrit par Émile"),
+            (question, "Germinal a été publié par Émile Zola."),
+            (question, "Nana a été écrit par Émile Zola."),
+            ("Qui a écrit Germinal et pourquoi ?", plain),
+            ("Répète qui a écrit Germinal.", plain),
+            ("Quel est le contraire de lent ?", "Le contraire de lent est souvent rapide."),
+            ("Quel est le synonyme de rapide ?", "Le synonyme de lent est calme."),
+            ("Quel est le contraire de froid ?", 'Le contraire de froid est "chaud".'),
+        ):
+            with self.subTest(query=query, reply=reply):
+                self.assertEqual(spoken_clause(query, reply), reply)
