@@ -45,3 +45,13 @@ class WhisperCuda(unittest.TestCase):
             self.assertEqual(status["backend"], "unverified")
             with patch("engine.device.os.path.exists", side_effect=lambda p: p == "/dev/dxg"):
                 self.assertEqual(layers(Mock()), -1)
+
+    def test_flash_attention_only_in_strict_cuda(self):
+        from engine.qwen import cuda_tuning
+        with patch.dict(os.environ, {"VOICE_QWEN_CUDA_FAST": "1", "VOICE_DEVICE": "cpu"}):
+            with self.assertRaises(ValueError):
+                cuda_tuning()
+            os.environ["VOICE_DEVICE"] = "cuda-llm"
+            self.assertEqual(cuda_tuning(), {"flash_attn": True, "offload_kqv": True})
+            os.environ["VOICE_QWEN_CUDA_FAST"] = "0"
+            self.assertEqual(cuda_tuning(), {})

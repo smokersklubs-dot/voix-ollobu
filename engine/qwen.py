@@ -110,6 +110,15 @@ def memory_map():
     )
 
 
+def cuda_tuning():
+    """Opt-in Ada experiment; never tune a CPU or auto-fallback profile."""
+    if os.getenv("VOICE_QWEN_CUDA_FAST") != "1":
+        return {}
+    if policy()["llm"] != "cuda":
+        raise ValueError("Le profil Qwen rapide exige CUDA strict")
+    return {"flash_attn": True, "offload_kqv": True}
+
+
 def prompt_limits():
     """Bound prompt and score buffers for memory-constrained CPU workers."""
     if (
@@ -173,6 +182,7 @@ def routes(app, models):
     )
     prefixes = None
     prompt_batch, physical_batch, context = prompt_limits()
+    cuda_options = cuda_tuning()
 
     def generate(prompt):
         nonlocal prefixes, context
@@ -200,6 +210,7 @@ def routes(app, models):
                 n_ubatch=physical_batch,
                 n_ctx=context,
                 use_mmap=memory_map(),
+                **cuda_options,
             )
             models.llm_status = dict(status, profile=key, sha256=profile.digest)
             if (

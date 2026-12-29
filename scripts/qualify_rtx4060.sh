@@ -41,11 +41,12 @@ elif [[ "$mode" == run ]]; then
     run="$(mktemp -d "$work/campaign.XXXXXXXX")"
     git rev-parse HEAD > "$run/commit.txt"
     "$smi" --id="$gpu" --query-gpu=name,driver_version,memory.total,memory.free --format=csv > "$run/gpu.csv"
-    # Same 25 questions per profile. Two matched configurations, 100 trials.
+    # Same 25 questions per profile. Three matched configurations, 150 trials.
     # A failure is retained, not replaced by a faster retry.
     status=0
     python -m scripts.bench_v21 "$run/base" --device cuda-llm --cuda-stt --threads 3,3,2 || status=2
     python -m scripts.bench_v21 "$run/small" --device cuda-llm --cuda-stt --threads 3,3,2 --small-first || status=2
+    python -m scripts.bench_v21 "$run/flash" --device cuda-llm --cuda-stt --threads 3,3,2 --small-first --cuda-fast || status=2
     echo "Rapports locaux: $run. Revue sémantique obligatoire avant --require-95."
     exit "$status"
 else

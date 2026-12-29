@@ -549,7 +549,7 @@ def create(*, models=None):
                 "status": "up",
                 "requested": policy(),
                 "dialogue": getattr(m, "llm_status", None),
-                "speechRecognition": dict(m.stt_status),
+                "speechRecognition": dict(getattr(m, "stt_status", {})),
                 "loaded": {
                     "stt": m.asr is not None,
                     "frFinal": m.fr_asr is not None

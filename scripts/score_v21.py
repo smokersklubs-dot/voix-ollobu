@@ -38,6 +38,10 @@ def _split(doc):
                        or not isinstance(v["device"], str) or not re.fullmatch(r"CUDA[0-9]{1,3}", v["device"])
                        for v in speech.values())):
             raise ValueError("Provenance CUDA Whisper/Qwen non confirmée")
+    if "VOICE_QWEN_CUDA_FAST" in doc["optimizations"] and (
+            doc["optimizations"]["VOICE_QWEN_CUDA_FAST"] != "1"
+            or doc["optimizations"].get("VOICE_WHISPER_DEVICE") != "cuda"):
+        raise ValueError("Profil Flash Attention hors du banc CUDA strict")
     fixed = doc["optimizations"].copy()
     flags = {k: fixed.pop(k) for k in sorted(fixed) if k.startswith("VOICE_V21_")}
     if (
