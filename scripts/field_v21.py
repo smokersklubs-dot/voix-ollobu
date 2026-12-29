@@ -7,7 +7,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.bench_v21 import environment
-from tests.browser_free import generate, run
 
 # No order database or action tools are connected to the studio.
 SINGLE = (
@@ -27,6 +26,9 @@ DIALOGUE = (
 
 
 def main(root, device):
+    # CI verifies the published questions before installing browser tooling.
+    from tests.browser_free import generate, run
+
     if root.resolve().is_relative_to(Path(__file__).resolve().parents[1]):
         raise ValueError("Utiliser un nouveau dossier hors du dépôt")
     root.mkdir(mode=0o700, exist_ok=False)
