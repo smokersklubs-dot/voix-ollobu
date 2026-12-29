@@ -133,6 +133,10 @@ Les [27 sorties de texte](windows-qwen.json) proviennent du [banc Windows sur Gi
 
 Cette épreuve mesure aussi le respect du format. La V21 garde le profil local 1,7B pour les comparaisons vocales. Le 0,6B Q4 testé ici diffère de la version Q8 du studio de base.
 
+### Relancer explicitement le banc CPU dans la CI
+
+Sur cette branche de qualification, le job `qwen-cpu` est déclenché par un commit contenant le marqueur `[banc-qwen]`. Il compare les trois modèles sur neuf demandes chacun avec les poids réels. Un job ignoré n'est pas une validation. Cette campagne textuelle est indépendante du banc vocal : ne pas utiliser ses temps de premier fragment pour remplacer les 25 tours audio, ni la qualification physique RTX, iPhone, Samsung ou Bluetooth.
+
 ## Dialogues expressifs et charge CPU
 
 Avec le même corpus de quatre questions et les deux options V21 activées, la [première passe sous charge](appels-emotions-charge.json) a confirmé une seule lecture. Le banc lançait simultanément d’autres modèles, des synthèses et des tests. Le démarrage d’un autre studio a dépassé son délai de préchauffage. Ces conditions ne permettent pas d’estimer une capacité en appels simultanés.
