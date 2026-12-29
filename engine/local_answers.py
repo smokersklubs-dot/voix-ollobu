@@ -39,7 +39,7 @@ _CALCULATION = re.compile(
     + _OPERAND
 )
 _LANGUAGE = re.compile(
-    r"(?:quelles? langues? (?:parle[ -]t[ -]on|on parle)|on parle quelles? langues?"
+    r"(?:quelles? langues? (?:parle(?:[ -]t[ -]|nt[ -])on|on parle)|on parle quelles? langues?"
     r"|quelle est la langue(?: officielle)?|quelles sont les langues(?: officielles)?) (.+)"
 )
 _TOPIC = re.compile(
