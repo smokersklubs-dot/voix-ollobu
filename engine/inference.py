@@ -189,7 +189,14 @@ class Models:
             and not hint
             and 51200 <= len(raw) <= 153600
         )
-        french_final = (
+        # Experimental: when the short French conversation would otherwise
+        # run Base and then Small, try the quantized Small decoder directly.
+        # The existing confidence/refinement contract still applies.
+        small_first = (
+            conversational and os.getenv("WHISPER_FR_SMALL") == "1"
+            and os.getenv("VOICE_V22_ASR_SMALL_FIRST") == "1"
+        )
+        french_final = small_first or (
             not conversational
             and not short_read
             and lang == "fr"
