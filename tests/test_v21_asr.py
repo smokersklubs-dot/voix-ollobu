@@ -89,6 +89,29 @@ class NativeLane(unittest.IsolatedAsyncioTestCase):
                 read.return_value = phrase
                 self.assertIn("draft", run())
 
+    def test_v22_small_first_is_opt_in_and_keeps_confidence_gate(self):
+        self.model.asr = object()
+        self.model.fr_asr = object()
+        pcm = bytes(64000)
+        with patch.dict(os.environ, {"VOICE_V21_CALL": "1", "WHISPER_FR_SMALL": "1"}, clear=True), \
+                patch("engine.inference.whisper_text", return_value="Quelle est la question ?") as read, \
+                patch("engine.inference.whisper_probabilities", return_value=[0.9] * 5) as scores:
+            self.assertIn("draft", self.model.decode(pcm, "fr", True, conversational=True))
+            self.assertIs(read.call_args.args[0], self.model.asr)
+            with patch.dict(os.environ, VOICE_V22_ASR_SMALL_FIRST="1"):
+                self.assertIn("draft", self.model.decode(pcm, "fr", True, conversational=True))
+                self.assertIs(read.call_args.args[0], self.model.fr_asr)
+                self.assertEqual(read.call_args.args[3], 192)
+                scores.return_value = [0.2] * 5
+                self.assertTrue(self.model.decode(pcm, "fr", True, conversational=True)["refine"])
+                self.model.decode(pcm, "fr", True, preview=True, conversational=True)
+                self.assertIs(read.call_args.args[0], self.model.asr)
+                self.model.decode(pcm, "en", True, conversational=True)
+                self.assertIs(read.call_args.args[0], self.model.asr)
+                with patch.dict(os.environ, WHISPER_FR_SMALL="0"):
+                    self.model.decode(pcm, "fr", True, conversational=True)
+                    self.assertIs(read.call_args.args[0], self.model.asr)
+
     async def test_cancelled_native_decode_still_blocks_disposable_previews(self):
         entered, release = asyncio.Event(), threading.Event()
         loop = asyncio.get_running_loop()
