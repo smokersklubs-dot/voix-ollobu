@@ -26,3 +26,6 @@ documents/dictee-*.md
 apprentissage.json
 voix_clients.json
 phrases_reglage.json
+comptes.json
+consentements.json
+donnees/

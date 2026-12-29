@@ -277,12 +277,32 @@ La formule : **oreilles + cerveau + voix + faible latence = conversation**.
 - `voix_client.py` et `NIVEAU4_VOIX_CLIENT.md` : niveau 4 préparé,
   registre de test, suivi des versions et retrait des métadonnées
 - `cerveau_local.py` et `CHOIX_MODELE_IA.md` décrivent le modèle local facultatif du simulateur historique. Sans `MODELE_LOCAL_URL`, les réponses sont explicitement simulées.
-- `test_moteur_vocal.py` : tests automatiques
+- `comptes.py` : plans, quotas mensuels dictée/appel, usage par
+  client isolé, export facturation prêt (aucun paiement branché),
+  journal d'audit sans secret
+- `consentements.py` : consentements voix/dictée/appel/apprentissage
+  versionnés, révocables, exportables, suppression complète bornée
+- `phrases_test.py` : 90 phrases de test réelles, 6 par langue pour
+  les 15 langues prêtes, contrôles d'écriture et notation
+- `latence.py` : harnais de mesure oreilles/cerveau/voix/serveur,
+  simulation intégrée, `--reel` à lancer sur le serveur CPU
+- `client_micro.js` et `INTEGRATION_MICRO.md` : micro navigateur,
+  push-to-talk et mains-libres, indicateur d'écoute obligatoire
+- `GUIDE_DEPLOIEMENT_CPU_HTTPS.md` : déploiement serveur CPU 16 Go,
+  pare-feu, Caddy HTTPS, sauvegarde, retour arrière
+- `serveur_vocal.py` branché clients : jeton personnel par client,
+  quotas comptés, consentements vérifiés, audio transcrit par
+  Whisper si `WHISPER_URL` est défini
+- tests : `test_moteur_vocal.py`, `test_comptes_consentements.py`,
+  `test_latence_phrases.py`, `test_client_micro.py`,
+  `test_serveur_ollobu.py`
 
 ## Essayer
 
 ```bash
 python3 test_moteur_vocal.py
+python3 test_serveur_ollobu.py
+python3 latence.py --simulation
 python3 appel_vocal.py
 python3 -c "from moteur_vocal import MoteurVocal; print(MoteurVocal().etat())"
 ```

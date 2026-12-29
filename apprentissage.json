@@ -1,0 +1,79 @@
+{
+  "observations": [
+    {
+      "client": "bernard",
+      "langue": "fr",
+      "entendu": "Bonjour compagnon.",
+      "corrige": null,
+      "satisfait": null,
+      "latence": 0.034,
+      "date": "2026-12-28T16:44:13.690615+00:00"
+    },
+    {
+      "client": "bernard",
+      "langue": "fr",
+      "entendu": "Bonjour compagnon.",
+      "corrige": null,
+      "satisfait": null,
+      "latence": 0.001,
+      "date": "2026-12-28T16:44:13.691810+00:00"
+    },
+    {
+      "client": "bernard",
+      "langue": "fr",
+      "entendu": "Où en est ma commande Dupont.",
+      "corrige": null,
+      "satisfait": null,
+      "latence": 0.0,
+      "date": "2026-12-28T16:44:13.692483+00:00"
+    },
+    {
+      "client": "bernard",
+      "langue": "fr",
+      "entendu": "Prépare un message pour la Chine.",
+      "corrige": null,
+      "satisfait": null,
+      "latence": 0.0,
+      "date": "2026-12-28T16:44:13.693141+00:00"
+    },
+    {
+      "client": "bernard",
+      "langue": "fr",
+      "entendu": "Merci au revoir.",
+      "corrige": null,
+      "satisfait": null,
+      "latence": 0.0,
+      "date": "2026-12-28T16:44:13.693763+00:00"
+    },
+    {
+      "client": "bernard",
+      "langue": "fr",
+      "entendu": "Bonjour bernard.",
+      "corrige": null,
+      "satisfait": null,
+      "latence": null,
+      "date": "2026-12-28T16:44:14.295911+00:00"
+    },
+    {
+      "client": "bernard",
+      "langue": "fr",
+      "entendu": "Bonjour ollobu.",
+      "corrige": null,
+      "satisfait": null,
+      "latence": null,
+      "date": "2026-12-28T16:44:14.308272+00:00"
+    },
+    {
+      "client": "bernard",
+      "langue": "fr",
+      "entendu": "Bonjour.",
+      "corrige": null,
+      "satisfait": null,
+      "latence": 0.001,
+      "date": "2026-12-28T16:44:14.315100+00:00"
+    }
+  ],
+  "vocabulaire": {},
+  "corrections": {},
+  "propositions": []
+}

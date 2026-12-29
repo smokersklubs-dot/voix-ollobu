@@ -16,11 +16,13 @@ PHRASES_TEST = {
 
 
 def verifier_phrases():
-    """Chaque langue prête a ses phrases de test réelles."""
-    from langues import langues_pretes
-    manquantes = [c for c in langues_pretes() if c not in PHRASES_TEST]
-    return {"phrases_presentes": sorted(PHRASES_TEST),
-            "langues_sans_phrase": manquantes}
+    """Chaque langue prête a ses phrases de test réelles (15 langues)."""
+    from phrases_test import verifier_couverture
+    couverture = verifier_couverture()
+    return {"phrases_presentes": couverture["langues_couvertes"],
+            "langues_sans_phrase": couverture["langues_manquantes"],
+            "total_phrases": couverture["total_phrases"],
+            "problemes": couverture["problemes"]}
 
 
 def mesurer_latence(fonction, *args):
