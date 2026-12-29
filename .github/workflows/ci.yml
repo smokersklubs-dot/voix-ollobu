@@ -60,6 +60,16 @@ jobs:
         run: |
           python -m scripts.score_v11 docs/consolidation/conversation.json docs/v11/conversation.json > "$RUNNER_TEMP/v11.json"
           diff -u docs/v11/bilan.json "$RUNNER_TEMP/v11.json"
+      - name: Recalculer le bilan V21 publié et afficher le seuil de sortie
+        run: |
+          python -m scripts.score_v21 > "$RUNNER_TEMP/v21.json"
+          diff -u docs/v21/mesures/bilan.json "$RUNNER_TEMP/v21.json"
+          {
+            echo "### V21 : qualification de latence publiée"
+            echo "Recalcul des mesures existantes, pas une nouvelle campagne d'inférence."
+            jq -r '.profiles.candidat.all | "**\(.usefulBelow800)/\(.attempts)** réponses utiles sous 800 ms ; P95 **\(.p95Ms) ms**."' "$RUNNER_TEMP/v21.json"
+            jq -r 'if .require95Met then "Critère du banc atteint ; appareils physiques à qualifier." else "**Critère de sortie non atteint : livraison non qualifiée.**" end' "$RUNNER_TEMP/v21.json"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: SDK et lecteur
         run: node --test tests/sdk*.mjs
       - name: Configurations Docker Compose
@@ -78,6 +88,7 @@ jobs:
           python -m tests.browser_call_trace
           python -m tests.browser_pc_studio
           python -m tests.browser_atelier
+          python -m tests.browser_v21
       - name: Association privée HTTPS et bilan mobile dans deux profils Chromium
         run: python -m tests.browser_telephones
       - name: Session du SDK privé dans Chromium
