@@ -14,7 +14,7 @@ jobs:
   voice-cpu:
     if: github.ref == 'refs/heads/codex/voix-v6-13-22' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[banc-voix]'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       CC: gcc
       CXX: g++
@@ -29,6 +29,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Installer les dépendances et les vrais modèles locaux
+        id: install
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y build-essential libgomp1 libseccomp2 libsndfile1 ffmpeg
@@ -40,6 +41,41 @@ jobs:
       - name: Mesurer 25 tours du témoin et 25 du candidat avec Chromium
         run: |
           python -m scripts.bench_v21 "$RUNNER_TEMP/voice-v21" --device cpu
+      - name: Comparer un budget CPU plus sobre sur le même runner
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(github.event.head_commit.message, '[banc-voix-tune]') }}
+        run: |
+          python -m scripts.bench_v21 "$RUNNER_TEMP/voice-v21-tuned" --device cpu --threads 3,3,2
+      - name: Comparer les temps bruts sans valider la justesse
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os, statistics
+          from pathlib import Path
+          base = Path(os.environ["RUNNER_TEMP"])
+          if not (base / "voice-v21-tuned").exists():
+              raise SystemExit(0)
+          print("### Comparaison CPU 6/6/3 et 3/3/2")
+          print("Temps du premier son, sans verdict de pertinence. Les échecs restent comptés sur 25.")
+          for profile in ("temoin", "candidat"):
+              pairs = []
+              for suffix, count in (("", 16), ("-extra", 9)):
+                  paths = [(base / f"voice-v21{tag}" / "mesures" / f"{profile}{suffix}.json") for tag in ("", "-tuned")]
+                  if not all(p.is_file() for p in paths):
+                      continue
+                  left, right = [json.loads(p.read_text())["runs"] for p in paths]
+                  if len(left) != count or len(right) != count:
+                      continue
+                  for a, b in zip(left, right, strict=True):
+                      if any(a.get(k) != b.get(k) for k in ("sha256", "question", "voice")):
+                          continue
+                      if all(not r.get("failed") and r.get("renderConfirmed") is True and isinstance(r.get("onsetMs"), (int, float)) for r in (a, b)):
+                          pairs.append((a["onsetMs"], b["onsetMs"]))
+              if pairs:
+                  before, after = zip(*pairs)
+                  print(f"- {profile}: {len(pairs)}/25 paires confirmées et stimuli identiques ; médianes {statistics.median(before)} / {statistics.median(after)} ms.")
+              else:
+                  print(f"- {profile}: aucune paire confirmée comparable.")
+          PY
       - name: Inventorier les rapports sans attribuer de verdict automatique
         if: always()
         run: |
@@ -68,6 +104,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: voice-v21-cpu-${{ github.sha }}
-          path: ${{ runner.temp }}/voice-v21/mesures/*.json
+          path: ${{ runner.temp }}/voice-v21*/mesures/*.json
           if-no-files-found: warn
           retention-days: 7
