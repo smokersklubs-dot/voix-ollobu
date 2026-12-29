@@ -12,7 +12,9 @@ import aiohttp
 
 from . import world
 from .audio import pcm_info, wav
-from .dialogue import EXPLAIN_FR, VOICE_BRIEF, brief_request, instruction, model_turn
+from .dialogue import (
+    DIRECT_FR, EXPLAIN_FR, VOICE_BRIEF, brief_request, direct_request, instruction, model_turn,
+)
 from .glossary import HEADER, prompt
 from .local import local_url
 from .qwen_profiles import PROFILES, selected
@@ -148,6 +150,10 @@ class Providers:
             self.low_latency and self.model == "qwen3:1.7b"
             and os.getenv("VOICE_V19_DIALOGUE") == "1"
         )
+        self.direct_fr = (
+            self.low_latency and self.model == "qwen3:1.7b"
+            and os.getenv("VOICE_V20_DIRECT") == "1"
+        )
         self.parallel = asyncio.Semaphore(3)
 
     async def audio_answer(self, pcm):
@@ -258,6 +264,7 @@ class Providers:
             yield simple_reply(text, lang)
             return
         original_text = text
+        standalone = not history
         live = self.low_latency and lang == "fr"
         if live:
             text, history = model_turn(text, history)
@@ -298,6 +305,11 @@ class Providers:
             and pc is None and not history and brief_request(text)
         ):
             system = VOICE_BRIEF
+        if (
+            self.direct_fr and lang == "fr" and style == "neutral"
+            and pc is None and standalone and direct_request(original_text)
+        ):
+            system = DIRECT_FR
         messages = [
             {
                 "role": "system",

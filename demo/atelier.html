@@ -33,6 +33,12 @@
     </header>
     <section id="home" class="view">
       <div class="benchLinks">
+        <button id="replayLink" data-nav="metrics" hidden>
+          <i data-icon="volume"></i>Écouter les échanges<i data-icon="right"></i>
+        </button>
+        <button id="tuningLink" data-nav="metrics" hidden>
+          <span>V20</span><strong id="tuningLabel">Comparer les réglages</strong><i data-icon="right"></i>
+        </button>
         <button id="latencyLink" data-nav="metrics" hidden>
           <span>V19</span>Réponses utiles sous 800 ms
           <strong id="homeScore"></strong><i data-icon="right"></i>
@@ -116,6 +122,49 @@
       </article>
     </section>
     <section id="metrics" class="view" hidden>
+      <article id="tuningLab" class="panel block" aria-labelledby="tuningTitle" hidden>
+        <div class="line">
+          <h2 id="tuningTitle">Justesse et rapidité</h2>
+          <span class="badge">V20 · Objectif 95 %</span>
+        </div>
+        <p id="tuningSource" class="muted"></p>
+        <div class="line">
+          <div class="switchScope" role="group" aria-label="Tours de la campagne V20">
+            <button id="tuningAll" aria-pressed="true">Tous les tours</button>
+            <button id="tuningQwen" aria-pressed="false">Qwen seul</button>
+          </div>
+          <button class="link" id="gpuJump">Diagnostic GPU<i data-icon="right"></i></button>
+        </div>
+        <p id="tuningInfo" class="muted" aria-live="polite"></p>
+        <table id="tuningTable" aria-label="Réponses justes et délai du premier son par réglage">
+          <thead><tr>
+            <th scope="col">Réglage</th>
+            <th scope="col">Justes</th>
+            <th scope="col">Utiles sous 800 ms</th>
+            <th scope="col">Médiane (ms)</th>
+            <th scope="col">P95 (ms)</th>
+          </tr></thead>
+          <tbody id="tuningRows"></tbody>
+        </table>
+        <p class="muted">Une réponse utile donne la bonne information dès la première phrase. Le trait marque 95 %. Le P95 indique le délai dans lequel 95 % des lectures confirmées ont commencé, erreurs comprises.</p>
+      </article>
+      <article id="replayLab" class="panel block" aria-labelledby="replayTitle" hidden>
+        <div class="line">
+          <h2 id="replayTitle" tabindex="-1">Écouter les échanges</h2>
+          <span class="badge" id="replayVoice"></span>
+        </div>
+        <p class="muted">Les voix sont resynthétisées à partir des réponses écrites du banc. Les délais proviennent de l’essai initial. Aucun enregistrement d’appel.</p>
+        <label for="replaySelect">Choisir une question en français</label>
+        <select id="replaySelect"></select>
+        <div id="replayPrompt">
+          <small>Question posée</small>
+          <strong id="replayQuestion"></strong>
+        </div>
+        <div id="replayCards"></div>
+        <audio id="replayAudio" hidden></audio>
+        <div id="replayStatus" role="status"></div>
+        <p class="muted">Délais cumulés depuis la fin de parole jusqu’à la transcription, au premier segment de réponse et au premier son rendu dans Chromium. Les avis portent sur les textes.</p>
+      </article>
       <article id="latencyLab" class="panel block" aria-labelledby="latencyTitle" hidden>
         <div class="line">
           <h2 id="latencyTitle">Réponses utiles sous 800 ms</h2>
@@ -157,7 +206,7 @@
       </article>
       <article id="gpuLab" class="panel block" aria-labelledby="gpuTitle">
         <div class="line">
-          <h2 id="gpuTitle">Diagnostic GPU du PC</h2>
+          <h2 id="gpuTitle" tabindex="-1">Diagnostic GPU du PC</h2>
           <span class="badge">V19 · Texte uniquement</span>
         </div>
         <p class="muted">Vérifie si les modèles du PC ont répondu dans les 550 ms prévues pour le dialogue. Ce test local ne mesure ni le réseau ni le délai avant le premier son.</p>
@@ -170,7 +219,7 @@
         <div id="gpuResults" hidden></div>
         <details id="gpuHelp">
           <summary>Où trouver le fichier sous Windows ?</summary>
-          <p class="muted">Entre deux appels, ouvre le menu de l’agent Ollobu. Arrête l’agent avec le choix 6 s’il tourne, laisse Ollama ouvert puis lance le choix 18. Relance l’agent avec le choix 4 s’il était actif.</p>
+          <p class="muted">Entre deux appels, arrête l’agent Ollobu avec le choix 6 s’il tourne. Laisse Ollama ouvert et lance <code>Diagnostic-GPU.cmd</code> dans le dossier extrait de la V20. Le choix 18 de l’agent lance le même test. Relance l’agent avec le choix 4 s’il était actif.</p>
           <p class="muted">Dans l’Explorateur, ouvre <code>%LOCALAPPDATA%\Ollobu\VoiceAgent</code>. Choisis le dernier fichier <code>gpu-*.json</code>. Garde <code>link.json</code> privé.</p>
         </details>
       </article>

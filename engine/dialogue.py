@@ -78,6 +78,35 @@ VOICE_BRIEF = (
 )
 
 
+# Deliberately shared across neutral, standalone requests so that a worker
+# can reuse its public instruction when two different callers take turns.
+DIRECT_FR = (
+    "Answer in French. Give only the precise answer in a few words. "
+    "No introduction, no repetition. /no_think"
+)
+
+
+def direct_request(text):
+    """Only simple informational turns. Never shorten an action or a multi-part request."""
+    text = text.strip().replace("’", "'")
+    if (
+        not text or len(text) > 160 or unfinished(text, "fr")
+        or re.search(r"[\d,;:…\n]|[.?!].+|<\||\|>", text)
+        or re.search(
+            r"\b(et|ou|puis|ensuite|plusieurs|détaille\w*|compare\w*|étapes?|"
+            r"tradu\w*|répète|épelle|liste|commande\w*|envoi\w*|enverr\w*|transf\w*|"
+            r"supprim\w*|partag\w*|publi\w*|paie\w*|pay\w*|ach[eè]t\w*|appelle(?!-t-on)|"
+            r"prix|marges?|devis|montant|secret\w*|code d'accès|mot de passe)\b",
+            text, re.I,
+        )
+    ):
+        return False
+    return brief_request(text) or bool(re.match(
+        r"^(?:qui (?:a|est)|o[ùu] (?:se trouve|est)|quel(?:le)? est|"
+        r"pourquoi|explique(?:-moi)?|que signifie|qu'est-ce qu[e'])\b", text, re.I,
+    ))
+
+
 def brief_request(text):
     """Keep factual attribution, explanations and translations on their own policy."""
     return bool(

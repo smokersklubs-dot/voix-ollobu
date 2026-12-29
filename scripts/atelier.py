@@ -220,14 +220,14 @@ def _quality(medium, large, size=16):
     return models
 
 
-def _performance_group(row):
-    """Only numeric fields for one V19 scope. Preserve failures in the denominator."""
+def _performance_group(row, limit=41):
+    """Only numeric fields for one scope. Preserve failures in the denominator."""
     counts = {name: row[name] for name in (
         "attempts", "confirmed", "failed", "correct", "useful", "wrong", "clarifications",
         "incomplete", "pendingReview", "usefulBelow800", "below800",
     )}
-    if any(type(n) is not int or not 0 <= n <= 41 for n in counts.values()):
-        raise ValueError("Nombre de tours V19 invalide")
+    if any(type(n) is not int or not 0 <= n <= limit for n in counts.values()):
+        raise ValueError("Nombre de tours invalide")
     attempts, done = counts["attempts"], counts["confirmed"]
     reviewed = counts["wrong"] + counts["correct"] + counts["pendingReview"]
     fast = counts["usefulBelow800"]
@@ -245,7 +245,7 @@ def _performance_group(row):
             or not 0 < times["p50Ms"] <= times["p95Ms"] <= 300000
         ))
     ):
-        raise ValueError("Résultats V19 incohérents")
+        raise ValueError("Résultats de latence incohérents")
     return {**counts, **times}
 
 
@@ -293,7 +293,55 @@ def _performance(path):
     return result
 
 
-def bundle(directory: Path, bench: Path) -> str:
+def _tuning(path):
+    """Only publish aggregate figures and fixed labels, never an arbitrary profile name."""
+    names = {
+        "temoin": "Témoin",
+        "pause": "Fin de parole",
+        "ecoute": "Écoute",
+        "dialogue": "Dialogue",
+        "ensemble": "V19 · Tous les réglages",
+        "direct": "Réponse directe",
+        "combine": "Réponse directe + écoute et pause",
+    }
+    data = json.loads(_read(path, 131072).decode("utf-8"), object_pairs_hook=_unique)
+    try:
+        profiles = data["profiles"]
+        if (
+            data["physical"] is not False or data["semanticsVerified"] is not False
+            or not isinstance(profiles, dict) or len(profiles) < 2
+        ):
+            raise ValueError("Comparatif V20 de laboratoire attendu")
+        base = profiles["temoin"]
+        count = base["all"]["attempts"]
+        if type(count) is not int or not 1 <= count <= 100000:
+            raise ValueError("Nombre de tours V20 invalide")
+        rows = []
+        order = [key for key in names if key in profiles] + sorted(profiles.keys() - names.keys())
+        for key in order:
+            model = profiles[key]
+            _quality_model(model, "qwen3:1.7b", size=count)
+            total = _performance_group(model["all"], count)
+            llm = _performance_group(model["llm"], count)
+            if (
+                any(model[k] != base[k] for k in ("backend", "fallback"))
+                or any(llm[k] > total[k] for k in llm if k not in ("p50Ms", "p95Ms"))
+                or total["pendingReview"]
+            ):
+                raise ValueError("Séries V20 incompatibles")
+            rows.append({
+                "name": names.get(key, f"Variante {len(rows) + 1}"),
+                "all": total, "llm": llm,
+            })
+        return {
+            "modelId": base["modelId"], "backend": base["backend"],
+            "fallback": base["fallback"], "rows": rows,
+        }
+    except (TypeError, KeyError) as exc:
+        raise ValueError("Comparatif V20 incomplet") from exc
+
+
+def bundle(directory: Path, bench: Path, *, with_replays=False) -> str:
     """Return bounded JSON safe inside the studio's application/json script."""
     index = json.loads(
         _read(directory / "index.json", 16384).decode("utf-8"),
@@ -336,6 +384,15 @@ def bundle(directory: Path, bench: Path) -> str:
     performance = bench.parent.parent / "v19/bilan.json"
     if performance.exists():
         dataset["performance"] = _performance(performance)
+    tuning = bench.parent.parent / "v20/bilan.json"
+    if tuning.exists():
+        dataset["tuning"] = _tuning(tuning)
+    if with_replays:
+        if tuning.resolve() != ROOT / "docs/v20/bilan.json" or "tuning" not in dataset:
+            raise ValueError("Les écoutes nécessitent le bilan V20 du dépôt")
+        from scripts.atelier_replays import replays
+
+        dataset["replays"] = replays()
     payload = json.dumps(dataset, separators=(",", ":"), allow_nan=False)
     return (
         payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
@@ -348,7 +405,7 @@ def _once(source, marker, value):
     return source.replace(marker, value)
 
 
-def portable(directory: Path, root: Path = ROOT) -> str:
+def portable(directory: Path, root: Path = ROOT, *, with_replays=False) -> str:
     def source(name):
         return _read(root / "demo" / name, 512 * 1024).decode("utf-8")
 
@@ -383,20 +440,24 @@ def portable(directory: Path, root: Path = ROOT) -> str:
         '<script type="module" src="/demo/atelier.mjs"></script>',
         f'<script type="module">{module}</script>',
     )
-    return _once(page, "__DATASET__", bundle(directory, root / "docs/v16/rendu.json"))
+    return _once(page, "__DATASET__", bundle(directory, root / "docs/v16/rendu.json", with_replays=with_replays))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--replays", action="store_true",
+        help="Resynthétiser localement les réponses témoin et V20 avec Kitten Pico",
+    )
     args = parser.parse_args()
     _check_path(args.output)
     if args.output.suffix.lower() != ".html" or args.output.resolve().is_relative_to(
         ROOT
     ):
         parser.error("Choisir un nouveau fichier HTML privé hors du dépôt.")
-    page = portable(args.directory)
+    page = portable(args.directory, with_replays=args.replays)
     with open(
         args.output,
         "x",

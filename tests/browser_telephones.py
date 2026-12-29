@@ -18,6 +18,7 @@ from unittest.mock import patch
 from aiohttp import web
 from playwright.async_api import async_playwright, expect
 
+from engine.qwen_profiles import PROFILES, check_dialogue, selected
 from scripts.acceptance import launch, request
 from scripts.telephones import Pairing, configure, tls_config
 from tests.browser_studio_local import Fixtures
@@ -199,6 +200,8 @@ async def test_device(browser, profile, origin, code, sample, voice):
 
 async def run(scenario=test_device):
     real = os.getenv("TELEPHONE_MODELS") == "1"
+    android = "Galaxy S24" if os.getenv("TELEPHONE_GALAXY") == "1" else "Pixel 7"
+    dialogue = None
     with ExitStack() as stack:
         stack.enter_context(patch.dict(os.environ))
         folder = Path(stack.enter_context(tempfile.TemporaryDirectory()))
@@ -253,6 +256,9 @@ async def run(scenario=test_device):
                 MODEL_DIR="models",
             )
             launch(stack, "engine.inference", dict(os.environ), worker + "/health")
+            health = json.loads(request(worker + "/health"))
+            check_dialogue(health)
+            dialogue = health["dialogue"]
             sample = base64.b64encode(
                 request(
                     worker + "/v1/audio/speech",
@@ -281,7 +287,7 @@ async def run(scenario=test_device):
                 try:
                     for code, name, voice in zip(
                         list(lab.codes),
-                        ["iPhone 13", "Pixel 7"],
+                        ["iPhone 13", android],
                         ["ff_amelie", "fm_theo"],
                         strict=True,
                     ):
@@ -312,7 +318,9 @@ async def run(scenario=test_device):
                 {
                     "chromium": browser.version,
                     "tls": "localhost test certificate",
-                    "models": "Whisper + Qwen 0.6B + Kitten Pico"
+                    "physical": False,
+                    "dialogue": dialogue,
+                    "models": f"Whisper + {PROFILES[selected()].label} + Kitten Pico"
                     if real
                     else "fixture STT and dialogue + Flite",
                     "microphone": "synthetic",

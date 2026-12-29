@@ -78,6 +78,40 @@ async def check_gpu_import(page):
 
 
 
+async def check_tuning(page):
+    path = Path("docs/v20/bilan.json")
+    if not path.is_file():
+        await expect(page.locator("#tuningLink")).to_be_hidden()
+        return
+    profiles = json.loads(path.read_text(encoding="utf-8"))["profiles"]
+    await page.click("#tuningLink")
+    lab = page.locator("#tuningLab")
+    await expect(lab).to_be_in_viewport()
+    await expect(lab).not_to_contain_text(re.compile("undefined|NaN"))
+    rows = page.locator("#tuningRows tr")
+    await expect(rows).to_have_count(len(profiles))
+    await expect(rows.first.locator("th")).to_have_text("Témoin")
+    for button, scope in (("tuningQwen", "llm"), ("tuningAll", "all")):
+        toggle = page.locator("#" + button)
+        await toggle.click()
+        await expect(toggle).to_have_attribute("aria-pressed", "true")
+        rendered = await rows.evaluate_all("""rows => rows.map(row =>
+            [...row.querySelectorAll('td')].map(td =>
+                (td.querySelector('strong') || td).textContent))""")
+        expected = await page.evaluate("""groups => groups.map(group => {
+            const count = n => group.attempts ? n+' / '+group.attempts : '—';
+            const ms = n => n == null ? '—' : n.toLocaleString('fr-FR');
+            return [count(group.correct), count(group.usefulBelow800),
+                    ms(group.p50Ms), ms(group.p95Ms)];
+        })""", [p[scope] for p in profiles.values()])
+        assert sorted(rendered) == sorted(expected)
+        await layout(page)
+    await page.click("#gpuJump")
+    await expect(page.locator("#gpuTitle")).to_be_in_viewport()
+    await expect(page.locator("#gpuHelp p").first).to_contain_text("Diagnostic-GPU.cmd")
+    await page.click(".rail [data-nav=home]")
+
+
 async def check_latency(page):
     path = Path("docs/v19/bilan.json")
     lab = page.locator("#latencyLab")
@@ -187,6 +221,7 @@ async def check(browser, url, width):
     await expect(voices).to_have_count(4)
     await expect(page.locator("#voiceName")).to_have_text("Amélie")
     await expect(page.locator("#micState")).to_have_text("Micro fermé")
+    await check_tuning(page)
     if Path("docs/v19/bilan.json").is_file():
         await page.click("#latencyLink")
         await check_latency(page)
@@ -240,6 +275,29 @@ async def check(browser, url, width):
     await page.close()
 
 
+async def check_replays(page):
+    await page.click("#replayLink")
+    await expect(page.locator("#replayLab")).to_be_visible()
+    await expect(page.locator("#replaySelect option")).to_have_count(16)
+    await expect(page.locator("#replayCards .replayCard")).to_have_count(2)
+    await expect(page.locator("#replayQuestion")).to_contain_text("capitale")
+    buttons = page.locator(".replayPlay")
+    await buttons.first.click()
+    await expect(page.locator("#replayStatus")).to_contain_text("Lecture en cours")
+    await buttons.last.click()
+    await expect(page.locator("#replayStatus")).to_contain_text("Réponse directe")
+    await expect(buttons.first).to_have_attribute("aria-pressed", "false")
+    await expect(buttons.last).to_have_attribute("aria-pressed", "true")
+    await page.select_option("#replaySelect", "3")
+    await expect(page.locator("#replayQuestion")).to_contain_text("Misérables")
+    assert await page.locator("#replayAudio").evaluate("a=>a.paused && !a.hasAttribute('src')")
+    await buttons.first.click()
+    await expect(page.locator("#replayStatus")).to_contain_text("Lecture en cours")
+    await layout(page)
+    await page.click(".rail [data-nav=home]")
+    assert await page.locator("#replayAudio").evaluate("a=>a.paused && !a.hasAttribute('src')")
+
+
 async def check_file(browser, path):
     page = await browser.new_page(viewport={"width": 360, "height": 760})
     problems = []
@@ -250,6 +308,9 @@ async def check_file(browser, path):
     )
     await page.goto(path.as_uri())
     await expect(page.locator("#voiceName")).to_have_text("Amélie")
+    await check_tuning(page)
+    if Path("docs/v20/bilan.json").is_file():
+        await check_replays(page)
     await page.click(".rail [data-nav=compare]")
     await page.click("#both")
     await expect(page.locator("#abStatus")).to_contain_text(
@@ -323,7 +384,19 @@ async def run(clips):
                     for width in (390, 1440):
                         await check(browser, url, width)
                     target = clips.parent / "test-portable.html"
-                    target.write_text(portable(clips), encoding="utf-8")
+                    if Path("docs/v20/bilan.json").is_file():
+                        from scripts.score_v20 import examples
+                        from scripts.atelier_replays import render
+
+                        # Only use the known test tones. No model or personal audio in CI.
+                        def tone(voice, text):
+                            return (clips / (voice + ".wav")).read_bytes()[44:]
+
+                        samples = render(examples(Path("docs/v20")), tone)
+                        with patch("scripts.atelier_replays.replays", return_value=samples):
+                            target.write_text(portable(clips, with_replays=True), encoding="utf-8")
+                    else:
+                        target.write_text(portable(clips), encoding="utf-8")
                     await check_file(browser, target)
                     await browser.close()
             finally:

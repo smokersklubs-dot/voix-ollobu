@@ -1,4 +1,10 @@
-# Voix Ollobu · V19 en qualification
+# Voix Ollobu · V20 en qualification
+
+[Comparer les six réglages](docs/v20/qualification.md) · [Écouter les échanges](docs/v20/qualification.md#écouter-les-réponses-en-privé) · [Tester son GPU Windows](docs/v20/windows.md) · [Parcours mobiles](docs/v20/mobile/qualification.md)
+
+**L’objectif de 95 % sous 800 ms reste à atteindre.** Lors de cette campagne CPU, les six réglages ont chacun reçu les mêmes 16 questions en français. Le témoin obtient le meilleur résultat de rapidité utile, avec 3 succès sur 16. Les options de dialogue V19, seules ou combinées aux autres réglages V19, atteignent 12 réponses justes sur 16. Le profil de réponse directe V20 reste facultatif. Aucun des essais sur navigateur ne certifie le fonctionnement sur un téléphone physique.
+
+## V19 en qualification
 
 [Comparer les 82 rendus](docs/v19/qualification.md) · [Ouvrir l’Atelier](docs/v16/atelier.md) · [Tester son GPU Windows](docs/v19/pc.md) · [Résultats V19](docs/v19/bilan.json)
 

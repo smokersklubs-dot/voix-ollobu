@@ -9,7 +9,7 @@ from aiohttp import web
 
 from .device import load_llm, policy
 from .qwen_profiles import PROFILES, selected
-from .dialogue import EXPLAIN_FR, VOICE_BRIEF, instruction, spoken_prefix
+from .dialogue import DIRECT_FR, EXPLAIN_FR, VOICE_BRIEF, instruction, spoken_prefix
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("VOICE_LLM_THREADS", os.getenv("MODEL_THREADS", "3")))
@@ -122,6 +122,24 @@ def prompt_limits():
     return 256, 128, 4096
 
 
+_DIRECT_SYSTEM = "<|im_start|>system\n" + DIRECT_FR
+_DIRECT_HEADER = _DIRECT_SYSTEM + "<|im_end|>\n<|im_start|>user\n"
+
+
+def direct_header(chat, prompt):
+    """Bound reuse to a token-identical, compiled-in header. Never include a user token."""
+    if not prompt.startswith(_DIRECT_HEADER):
+        chat.reset()
+        return
+    ids = chat.tokenize(_DIRECT_HEADER.encode(), add_bos=True, special=True)
+    # The tokenizer may merge the newline with the user's first word. Compare
+    # to the previous sequence here. llama.cpp checks the new prompt again.
+    if chat.n_tokens < len(ids) or list(chat.input_ids[:len(ids)]) != ids:
+        chat.reset()
+        return
+    chat.n_tokens = len(ids)
+
+
 def warm_prefix_mode():
     """Keep legacy stock matching, opt into snapshots or disable both."""
     mode = os.getenv("VOICE_WARM_PREFIXES", "stock")
@@ -133,6 +151,10 @@ def routes(app, models):
     profile = PROFILES[key]
     lane = asyncio.Lock()
     reuse_prefix = warm_prefix_mode()
+    direct = (
+        key == "qwen3:1.7b" and os.getenv("VOICE_V20_DIRECT") == "1"
+        and os.getenv("VOICE_LOW_LATENCY") == "1"
+    )
     prefixes = None
     prompt_batch, physical_batch, context = prompt_limits()
 
@@ -179,6 +201,8 @@ def routes(app, models):
         system = prompt.partition("<|im_end|>")[0]
         if reuse_prefix == "0":
             models.chat.reset()
+        elif direct and system == _DIRECT_SYSTEM:
+            direct_header(models.chat, prompt)
         elif prefixes is None or not prefixes.restore(models.chat, prompt):
             if system in STOCK:
                 tokens = models.chat.tokenize(
@@ -193,10 +217,12 @@ def routes(app, models):
             prompt=prompt,
             max_tokens=96,
             temperature=(
-                0.0 if key == "qwen3:1.7b"
-                and system == "<|im_start|>system\n" + VOICE_BRIEF
-                and os.getenv("VOICE_V19_DIALOGUE") == "1"
-                and os.getenv("VOICE_LOW_LATENCY") == "1"
+                0.0 if (direct and system == _DIRECT_SYSTEM) or (
+                    key == "qwen3:1.7b"
+                    and system == "<|im_start|>system\n" + VOICE_BRIEF
+                    and os.getenv("VOICE_V19_DIALOGUE") == "1"
+                    and os.getenv("VOICE_LOW_LATENCY") == "1"
+                )
                 else 0.32
             ),
             seed=17,
@@ -271,7 +297,7 @@ def routes(app, models):
                     [
                         {
                             "role": "system",
-                            "content": instruction(
+                            "content": DIRECT_FR if direct else instruction(
                                 "fr",
                                 "neutral",
                                 live=os.getenv("VOICE_LOW_LATENCY") == "1",

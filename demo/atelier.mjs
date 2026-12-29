@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
 const portable = document.documentElement.dataset.edition === 'portable';
 const restricted = new URLSearchParams(location.search).get('noMic') === '1';
-const {clips, bench: reference, dialogue, quality, series, performance: trial} = JSON.parse($('dataset').textContent);
+const {clips, bench: reference, dialogue, quality, series, performance: trial, tuning, replays} = JSON.parse($('dataset').textContent);
 const lang = {fr:'Français', en:'Anglais', zh:'Mandarin'};
 const model = clip => clip.provider === 'kitten' ? 'Kitten Pico' : 'Kokoro';
 const fmt = value => value == null ? '—' : Math.round(value).toLocaleString('fr-FR');
@@ -165,6 +165,7 @@ function transport(){
 }
 function halt() {
   ++serial; cancelAnimationFrame(frame);
+  stopReplay();
   player.pause();
   playIndex=null; queue=[];
   $('seek').value=0;
@@ -374,6 +375,136 @@ const modelNames = {
   'qwen3:4b-instruct':'Qwen3 4B Instruct'
 };
 const deviceLabel = row => row.fallback ? 'Repli sur CPU' : row.backend === 'cuda' ? 'GPU · CUDA' : 'CPU';
+function stopReplay(status='') {
+  const audio=$('replayAudio');
+  if (audio.hasAttribute('src')) {
+    audio.onplaying=audio.onended=audio.onerror=null;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  }
+  for (const button of all('.replayPlay[aria-pressed=true]')) {
+    button.setAttribute('aria-pressed','false');
+    button.replaceChildren(icon('play'),'Écouter');
+  }
+  $('replayStatus').textContent=status;
+}
+
+if (replays?.length) {
+  const verdicts={
+    correct:'Réponse juste',late:'Information tardive',wrong:'Erreur',
+    failed:'Échec',incomplete:'Incomplète',clarification:'Précision demandée'
+  };
+  const select=$('replaySelect');
+  $('replayLab').hidden=$('replayLink').hidden=false;
+  for (const [i,row] of replays.entries()) {
+    select.add(new Option((i+1)+' · '+row.question,String(i)));
+  }
+  function listen(button, label, wav) {
+    const active=button.getAttribute('aria-pressed')==='true';
+    halt();
+    if (active) return;
+    // Replace the single player so queued media events from an earlier
+    // question cannot update the new selection, even after rapid switching.
+    const audio=el('audio'), id=serial;
+    audio.hidden=true;
+    audio.id='replayAudio';
+    $('replayAudio').replaceWith(audio);
+    button.setAttribute('aria-pressed','true');
+    button.replaceChildren(icon('stop'),'Arrêter');
+    $('replayStatus').textContent='Préparation de la lecture…';
+    audio.onplaying=()=>{
+      if (id===serial) $('replayStatus').textContent='Lecture en cours · '+label;
+    };
+    audio.onended=()=>{
+      if (id===serial) stopReplay('Lecture terminée · '+label);
+    };
+    function failed() {
+      if (id===serial) stopReplay('Lecture impossible dans ce navigateur.');
+    }
+    audio.onerror=failed;
+    audio.src='data:audio/wav;base64,'+wav;
+    audio.play().catch(failed);
+  }
+  function displayQuestion() {
+    halt();
+    const row=replays[select.selectedIndex];
+    $('replayQuestion').textContent=row.question;
+    $('replayVoice').textContent='V20 · '+clips.find(c=>c.voiceId===row.voice).name;
+    $('replayCards').replaceChildren();
+    for (const record of row.variants) {
+      const card=el('section','replayCard'), heading=el('div','line');
+      card.dataset.profile=record.profile;
+      const label=record.profile==='temoin'?'Témoin':'Réponse directe';
+      heading.append(el('h3','',label),el('span','badge '+(record.verdict==='correct'?'ok':'wip'),verdicts[record.verdict]));
+      const stats=el('dl');
+      for (const [name,key] of [['Transcription','sttMs'],['Réponse','replyMs'],['Premier son','onsetMs']]) {
+        const pair=el('div');
+        pair.append(el('dt','',name),el('dd',key==='onsetMs'?'replayOnset':'',delayText(record[key])));
+        stats.append(pair);
+      }
+      const button=el('button','replayPlay '+(record.profile==='temoin'?'outline':'solid'));
+      button.disabled=!record.audio;
+      button.setAttribute('aria-pressed','false');
+      button.setAttribute('aria-label','Lecture de la réponse · '+label);
+      if (record.audio) {
+        button.append(icon('play'),'Écouter');
+        button.onclick=()=>listen(button,label,record.audio);
+      } else button.textContent='Audio indisponible';
+      card.append(heading,el('small','','Transcription entendue'),
+        el('div','replayHeard',record.recognized||'—'),el('small','','Réponse'),
+        el('div','replayAnswer',record.answer||'—'),stats,button);
+      $('replayCards').append(card);
+    }
+  }
+  select.onchange=displayQuestion;
+  displayQuestion();
+}
+if (tuning) {
+  const rows = tuning.rows, attempts = rows[0].all.attempts;
+  $('tuningLink').hidden = $('tuningLab').hidden = false;
+  $('tuningLabel').textContent = 'Comparer les '+rows.length+' réglages';
+  $('tuningSource').textContent = modelNames[tuning.modelId]+' · '+deviceLabel(tuning)+
+    ' · Même série en français pour chaque réglage. Voix synthétique et rendu Chromium. Réponses évaluées sur texte par IA.';
+  function showTuning(scope) {
+    const llm = scope === 'llm';
+    $('tuningAll').setAttribute('aria-pressed',String(!llm));
+    $('tuningQwen').setAttribute('aria-pressed',String(llm));
+    $('tuningInfo').textContent = llm ?
+      'Le nombre de tours confiés à Qwen varie selon la transcription et les outils utilisés.' :
+      'Objectif de '+Math.ceil(95*attempts/100)+' réponses utiles sous 800 ms sur '+attempts+' tours, outils et demandes de précision inclus.';
+    $('tuningRows').replaceChildren();
+    for (const profile of rows) {
+      const group = profile[scope], n = group.attempts;
+      const line = el('tr'), heading = el('th','',profile.name);
+      heading.scope = 'row';
+      const score = el('td','tuningScore'), count = el('div','line');
+      count.append(el('strong','',fraction(group.usefulBelow800,n)));
+      score.append(count);
+      if (n) {
+        const rate = 100*group.usefulBelow800/n;
+        count.append(el('span','',rate.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'));
+        const bar = el('div','qualityBar'), fill = el('div');
+        bar.setAttribute('aria-hidden','true');
+        fill.style.width = rate+'%';
+        bar.append(fill);
+        score.append(bar);
+      }
+      const time = value => value == null ? '—' : value.toLocaleString('fr-FR');
+      line.append(heading,el('td','',fraction(group.correct,n)),score,
+        el('td','',time(group.p50Ms)),el('td','',time(group.p95Ms)));
+      $('tuningRows').append(line);
+    }
+  }
+  $('tuningAll').onclick=()=>showTuning('all');
+  $('tuningQwen').onclick=()=>showTuning('llm');
+  $('gpuJump').onclick=()=>{
+    $('gpuHelp').open=true;
+    $('gpuTitle').focus({preventScroll:true});
+    $('gpuLab').scrollIntoView();
+  };
+  showTuning('all');
+}
 if (trial) {
   const {reference:before, candidate:after} = trial;
   const label = row => modelNames[row.modelId] + ' · ' + deviceLabel(row);
@@ -801,7 +932,16 @@ function navigate(id,focus=true){
 }
 all('[data-nav]').forEach(btn=>{btn.onclick=()=>{
   navigate(btn.dataset.nav);
-  if (trial && btn.id==='modelsLink') {
+  if (btn.id==='replayLink') {
+    $('replayTitle').focus({preventScroll:true});
+    $('replayLab').scrollIntoView();
+  }
+  if ((tuning || replays?.length) && btn.id==='latencyLink') {
+    $('latencyTitle').tabIndex=-1;
+    $('latencyTitle').focus({preventScroll:true});
+    $('latencyLab').scrollIntoView();
+  }
+  if ((trial || tuning || replays?.length) && btn.id==='modelsLink') {
     $('qualityTitle').focus({preventScroll:true});
     $('qualityTitle').scrollIntoView();
   }

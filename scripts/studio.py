@@ -53,6 +53,7 @@ def main():
         VOICE_V11_ENDPOINT=os.getenv("VOICE_V11_ENDPOINT", "0"),
         VOICE_V19_ASR=os.getenv("VOICE_V19_ASR", "0"),
         VOICE_V19_DIALOGUE=os.getenv("VOICE_V19_DIALOGUE", "0"),
+        VOICE_V20_DIRECT=os.getenv("VOICE_V20_DIRECT", "0"),
         VOICE_V19_TURN=os.getenv("VOICE_V19_TURN", "0"),
         VOICE_V17_DRAFT=os.getenv("VOICE_V17_DRAFT", "0"),
         VOICE_V17_PICO=os.getenv("VOICE_V17_PICO", "0"),

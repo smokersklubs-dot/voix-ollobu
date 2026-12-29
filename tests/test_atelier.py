@@ -65,6 +65,51 @@ class Atelier(unittest.TestCase):
     def write_index(self, index):
         (self.clips / "index.json").write_text(json.dumps(index), encoding="utf-8")
 
+    def test_tuning_optional_dynamic_and_aggregated(self):
+        from scripts.score_v18 import _summary
+
+        def pack():
+            return json.loads(atelier.bundle(self.clips, self.bench))
+
+        self.assertNotIn("tuning", pack())
+        path = self.root / "docs/v20/bilan.json"
+        path.parent.mkdir()
+        turns = [({"onsetMs": 650}, "correct"), ({"onsetMs": 800}, "correct"),
+                 ({"onsetMs": 500}, "wrong"), ({}, "failed")]
+        profile = {
+            "modelId": "qwen3:1.7b", "backend": "cpu", "fallback": None,
+            "all": _summary(turns), "llm": _summary(turns[:2]),
+            "note": "privé",
+        }
+        source = {
+            "physical": False, "semanticsVerified": False,
+            "profiles": {key: profile for key in ("direct", "temoin", "combine", "privé")},
+        }
+        path.write_text(json.dumps(source))
+        result = pack()["tuning"]
+        rows = result["rows"]
+        self.assertNotIn("privé", json.dumps(result, ensure_ascii=False))
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(rows[0]["name"], "Témoin")
+        self.assertEqual(rows[1]["name"], "Réponse directe")
+        self.assertEqual(rows[2]["all"]["attempts"], 4)
+        self.assertEqual(rows[2]["llm"]["usefulBelow800"], 1)
+        for area, key, invalid in (
+            (None, "physical", True), (None, "semanticsVerified", True),
+            ("direct", "modelId", "custom"), ("direct", "backend", "cuda"),
+            ("all", "attempts", 2), ("all", "correct", -1),
+            ("llm", "usefulBelow800", 2), ("llm", "p50Ms", "texte"),
+            ("llm", "p95Ms", float("inf")),
+        ):
+            with self.subTest(area=area, key=key), self.assertRaises(ValueError):
+                bad = json.loads(json.dumps(source))
+                target = bad if area is None else bad["profiles"]["direct"]
+                if area in ("all", "llm"):
+                    target = target[area]
+                target[key] = invalid
+                path.write_text(json.dumps(bad))
+                pack()
+
     def test_quality_comparison_without_individual_replies(self):
         def pack():
             return json.loads(atelier.bundle(self.clips, self.bench))

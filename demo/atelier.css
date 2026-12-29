@@ -153,12 +153,46 @@ th{color:#637087;font-size:13px;background:#f7f8fb}
 .benchLinks button:hover{background:#e5e3fc}
 .benchLinks span{font-size:12px;padding:2px 6px;border-radius:5px;background:#fff}
 .benchLinks i{margin-left:auto}
-#latencyLink{flex:1.35;color:white;background:var(--indigo)}
-#latencyLink:hover{background:#413bb6}
-#latencyLink span{background:#ffffff24}
+#replayLink{background:#142047;color:#f8faff}
+#replayLink:hover{background:#233465}
+#replayLink i:first-child{margin-left:0;color:#90eed5}
+#replayLab{scroll-margin-top:110px}
+#replayLab .line{flex-wrap:wrap;gap:8px}
+#replayVoice{color:#4038a2;background:var(--tint)}
+#replayLab label{margin:18px 0 0}
+#replaySelect{text-overflow:ellipsis}
+#replayPrompt{margin:18px 0;padding-left:13px;border-left:3px solid var(--indigo);overflow-wrap:anywhere}
+#replayLab small,.replayCard dt{display:block;color:#54617b;font-weight:550;font-size:12px}
+#replayQuestion{display:block;font-size:17px}
+#replayCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.replayCard{display:flex;flex-direction:column;min-width:0;background:#f8f9fc;padding:18px 20px;border-radius:16px;overflow-wrap:anywhere}
+.replayCard[data-profile=direct]{background:#f3f2ff}
+.replayCard h3{margin:0;font-size:16px;letter-spacing:-.02em}
+.replayCard small{margin-top:13px}
+.replayHeard{font-size:14px;color:#434f66}
+.replayAnswer{flex:1;font-size:16px;font-weight:600;white-space:pre-line}
+.replayCard dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid #dfe3ed;margin:16px 0;padding-top:13px}
+.replayCard dd{margin:2px 0 0;font-size:14px;font-weight:630;font-variant-numeric:tabular-nums}
+.replayOnset{color:#4038a2}
+.replayPlay[aria-pressed=true]{color:white;background:#142047}
+#replayStatus{min-height:20px;margin-top:8px;text-align:center;color:#4038a2;font-size:13px}
+#latencyLink{flex:1.35}
+#tuningLink,#tuningLink[hidden]+#latencyLink{color:white;background:var(--indigo)}
+#tuningLink:hover,#tuningLink[hidden]+#latencyLink:hover{background:#413bb6}
+#tuningLink span,#tuningLink[hidden]+#latencyLink span{background:#ffffff24}
 #latencyLink strong{margin-left:auto;white-space:nowrap;font-size:16px}
 #latencyLink i{margin-left:0}
-#qualityTitle,#latencyLab{scroll-margin-top:115px}
+#qualityTitle,#latencyLab,#gpuLab{scroll-margin-top:115px}
+#tuningLab .line{flex-wrap:wrap}
+#tuningLab .badge{color:#4038a2;background:var(--tint)}
+#tuningTable{white-space:normal;margin:14px 0}
+#tuningTable :is(td,th){padding:10px 12px;text-align:right}
+#tuningTable tr>:first-child{text-align:left;width:26%}
+#tuningTable tbody th{color:var(--ink);font-weight:600;background:none}
+#tuningTable tr>:nth-child(3){width:29%;background:#f7f7ff;color:#4038a2;text-align:left}
+#tuningTable .qualityBar{height:5px;margin:6px 0 3px}
+#tuningTable .line{gap:4px}
+#tuningLab .switchScope{margin:14px 0}
 #latencyLab{font-variant-numeric:tabular-nums}
 #latencyLab .line{flex-wrap:wrap}
 #latencyLab .badge{color:#4038a2;background:var(--tint)}
@@ -228,6 +262,10 @@ dialog::backdrop{background:#10183161;backdrop-filter:blur(4px)}
   .player{padding:22px}#silk{left:-22px;width:calc(100% + 44px)}
   .transport{gap:10px}.identity{flex-wrap:wrap;gap:10px}.identity span{font-size:13px}
 }
+@media(min-width:761px) and (max-width:1220px){
+  .benchLinks:has(#replayLink:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+  .benchLinks:has(#replayLink:not([hidden])) button{margin:0}
+}
 @media(max-width:930px){
   body{display:block}.rail{height:auto;flex-direction:row;align-items:center;padding:12px 18px;gap:6px;border:0;border-bottom:1px solid var(--rule)}
   .brand{margin-right:auto;gap:8px;padding:0;font-size:20px}.brand svg{width:31px;height:31px}
@@ -236,6 +274,15 @@ dialog::backdrop{background:#10183161;backdrop-filter:blur(4px)}
   main{padding-inline:20px}.block{padding:20px}
 }
 @media(max-width:760px){
+  #replayLab{scroll-margin-top:16px}
+  #replayCards{grid-template-columns:100%;gap:12px}
+  .replayCard{padding:14px}
+  .replayCard small{margin-top:9px}
+  .replayCard dl{margin:12px 0;padding-top:9px;grid-template-columns:1.18fr .96fr 1fr;gap:4px}
+  .replayCard dt{font-size:11px}
+  .replayCard dd{font-size:13px}
+  #replayPrompt{margin:14px 0}
+  #replayQuestion{font-size:15px}
   #gpuResults,#qualityGrid{grid-template-columns:100%;margin:14px 0}
   .qualityCard{padding:14px 16px}
   .qualityCard .line{margin:4px 0}.qualityCard dl{margin-top:9px}
@@ -244,6 +291,17 @@ dialog::backdrop{background:#10183161;backdrop-filter:blur(4px)}
   .benchLinks button{font-size:13px;padding:10px 12px;gap:7px;margin-bottom:0}
   .benchLinks span{font-size:11px}
   #latencyLink strong{font-size:14px}
+  #tuningLab>.line{gap:6px}
+  #tuningLab .switchScope{margin:10px 0}
+  #tuningLab #gpuJump{margin:4px 0 10px;font-size:13px}
+  #tuningTable,#tuningTable :is(thead,tbody){display:block}
+  #tuningTable tr{display:grid;grid-template-columns:1fr 1.35fr 1fr 1fr;align-items:stretch}
+  #tuningTable thead th:first-child{position:absolute;width:1px;height:1px;overflow:hidden;padding:0;clip-path:inset(50%)}
+  #tuningTable tbody th[scope=row]{grid-column:1/-1;border:0;text-align:left;width:auto;font-size:13px;padding:8px 0 3px}
+  #tuningTable tr :is(td,th[scope=col]){width:auto;font-size:12px;padding:5px 2px;text-align:center;overflow-wrap:anywhere;align-content:center}
+  #tuningTable .line{flex-direction:column;gap:0}
+  #tuningTable .qualityBar{margin:5px 8px}
+  #gpuLab{scroll-margin-top:20px}
   .latencyScores{grid-template-columns:1fr 1fr;padding:12px 15px;gap:12px}
   .goal{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:9px}
   .goal strong{font-size:14px}
