@@ -10,6 +10,7 @@ ne mesurent ni un haut-parleur réel ni le premier mot utile entendu.
 
 import argparse
 import json
+import re
 from pathlib import Path
 from statistics import median
 
@@ -26,6 +27,17 @@ def _split(doc):
     # Reprendre les contrôles du banc V20, sans retirer les options historiques
     # de la configuration à comparer. Seuls les drapeaux V21 peuvent changer.
     score_v20._split(doc)
+    if "speechRecognition" in doc or "VOICE_WHISPER_DEVICE" in doc["optimizations"]:
+        speech = doc.get("speechRecognition")
+        if (doc["optimizations"].get("VOICE_WHISPER_DEVICE") != "cuda"
+                or doc["backend"].get("requested") != "cuda"
+                or doc["backend"].get("backend") != "cuda"
+                or not isinstance(speech, dict) or set(speech) != {"base", "small"}
+                or any(not isinstance(v, dict) or set(v) != {"requested", "backend", "device"}
+                       or v["requested"] != "cuda" or v["backend"] != "cuda"
+                       or not isinstance(v["device"], str) or not re.fullmatch(r"CUDA[0-9]{1,3}", v["device"])
+                       for v in speech.values())):
+            raise ValueError("Provenance CUDA Whisper/Qwen non confirmée")
     fixed = doc["optimizations"].copy()
     flags = {k: fixed.pop(k) for k in sorted(fixed) if k.startswith("VOICE_V21_")}
     if (

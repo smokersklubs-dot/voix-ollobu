@@ -6,6 +6,8 @@ import re
 import threading
 from contextlib import contextmanager
 
+from .whisper_device import requested as whisper_requested
+
 # llama.cpp's log callback belongs to the whole process. Only inspect the
 # constructor on the worker's serial LLM lane, never a user's generation.
 _LOAD = threading.Lock()
@@ -16,7 +18,7 @@ def policy():
     if name not in ("cpu", "cuda-tts", "cuda-llm", "cuda", "auto-llm"):
         raise ValueError("VOICE_DEVICE invalide")
     return {
-        "stt": "cpu",
+        "stt": "cuda" if whisper_requested() == "cuda" else "cpu",
         "tts": "cuda" if name in ("cuda", "cuda-tts") else "cpu",
         "llm": {"cuda": "cuda", "cuda-llm": "cuda", "auto-llm": "auto"}.get(name, "cpu"),
     }
@@ -39,7 +41,7 @@ def layers(llama):
     requested = policy()["llm"]
     if requested == "cpu":
         return 0
-    if os.path.exists("/dev/nvidiactl") and llama.llama_supports_gpu_offload():
+    if (os.path.exists("/dev/nvidiactl") or os.path.exists("/dev/dxg")) and llama.llama_supports_gpu_offload():
         return -1
     if requested == "auto":
         return 0

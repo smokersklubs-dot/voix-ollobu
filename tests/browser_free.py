@@ -128,6 +128,8 @@ def local_models(port):
         VOICE_LLM_URL=worker,
         MODEL_DIR="models",
     )
+    if os.getenv("VOICE_WHISPER_DEVICE") == "cuda":
+        env["VOICE_WHISPER_DEVICE"] = "cuda"
     if os.getenv("VOICE_V22_ASR_SMALL_FIRST") == "1":
         env["VOICE_V22_ASR_SMALL_FIRST"] = "1"
     return env
@@ -157,7 +159,13 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP, *, expressive=
         stack.enter_context(patch.dict(os.environ, env, clear=True))
         launch(stack, "engine.inference", env, worker + "/health")
         profile = PROFILES[env["VOICE_QWEN_PROFILE"]]
-        device = json.loads(request(worker + "/health"))["dialogue"]
+        health = json.loads(request(worker + "/health"))
+        device = health["dialogue"]
+        speech = health.get("speechRecognition", {})
+        if env.get("VOICE_WHISPER_DEVICE") == "cuda":
+            if (device["backend"] != "cuda" or set(speech) != {"base", "small"}
+                    or any(v.get("backend") != "cuda" for v in speech.values())):
+                raise RuntimeError("Double accélération CUDA non confirmée")
         if device["profile"] != selected() or device["sha256"] != profile.digest:
             raise RuntimeError("Profil de dialogue non vérifié")
         runner = web.AppRunner(app_for({"bench": key}, ":memory:"), access_log=None)
@@ -255,6 +263,9 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP, *, expressive=
             "input": "synthetic ff_siwis",
             "runs": rows,
         }
+        if env.get("VOICE_WHISPER_DEVICE") == "cuda":
+            data["speechRecognition"] = speech
+            data["optimizations"]["VOICE_WHISPER_DEVICE"] = "cuda"
         if env.get("VOICE_V22_ASR_SMALL_FIRST") == "1":
             data["optimizations"]["VOICE_V22_ASR_SMALL_FIRST"] = "1"
         if expressive:

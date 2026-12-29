@@ -27,6 +27,7 @@ from .kitten import enabled as kitten_packs
 from .kitten import speak as kitten_speak
 from .levels import balance, voice_gain
 from .prosody import french
+from .whisper_device import load_whisper, requested as whisper_requested
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("MODEL_THREADS", "3"))
@@ -114,6 +115,7 @@ class Models:
             for k in ("stt", "tts", "llm", "direct")
         }
         self.fr_asr = self.asr = self.synth = self.chat = None
+        self.stt_status = {}
         self.limit = asyncio.Semaphore(6)
         self.recognitions = 0
         self.stt_active = threading.Event()
@@ -215,15 +217,15 @@ class Models:
             )
             if not model.is_file():
                 raise RuntimeError("model missing")
-            recognizer = Model(
-                str(model.resolve()),
+            recognizer, proof = load_whisper(
+                Model, str(model.resolve()),
                 n_threads=int(os.getenv("WHISPER_THREADS", str(THREADS))),
                 print_progress=False,
                 print_realtime=False,
                 print_timestamps=False,
                 no_context=True,
-                redirect_whispercpp_logs_to=None,
             )
+            self.stt_status["small" if french_final else "base"] = proof
             if french_final:
                 self.fr_asr = recognizer
             else:
@@ -547,6 +549,7 @@ def create(*, models=None):
                 "status": "up",
                 "requested": policy(),
                 "dialogue": getattr(m, "llm_status", None),
+                "speechRecognition": dict(m.stt_status),
                 "loaded": {
                     "stt": m.asr is not None,
                     "frFinal": m.fr_asr is not None
@@ -647,7 +650,7 @@ def create(*, models=None):
 
     if world.languages():
         app.on_startup.append(verify_world)
-    if os.getenv("MODEL_WARMUP") == "1":
+    if os.getenv("MODEL_WARMUP") == "1" or whisper_requested() == "cuda":
         app.on_startup.append(warm)
     app.on_cleanup.append(cleanup)
     return app

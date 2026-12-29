@@ -29,7 +29,7 @@ def thread_profile(value):
     return counts
 
 
-def environment(device, profile, *, threads=None, small_first=False):
+def environment(device, profile, *, threads=None, small_first=False, cuda_stt=False):
     if profile not in ("temoin", "candidat"):
         raise ValueError("Profil V21 inconnu")
     env = dict(bench_v20.environment(device, "temoin"),
@@ -42,16 +42,20 @@ def environment(device, profile, *, threads=None, small_first=False):
         stt, llm, tts = map(str, threads)
         env.update(WHISPER_THREADS=stt, VOICE_LLM_THREADS=llm,
                    MODEL_THREADS=tts, OMP_NUM_THREADS=tts)
+    if cuda_stt:
+        if device != "cuda-llm":
+            raise ValueError("CUDA Whisper exige aussi le Qwen CUDA strict pour ce banc")
+        env["VOICE_WHISPER_DEVICE"] = "cuda"
     if small_first:
         env['VOICE_V22_ASR_SMALL_FIRST'] = '1'
     return env
 
 
-def run(root, device, *, bis=False, threads=None, small_first=False):
+def run(root, device, *, bis=False, threads=None, small_first=False, cuda_stt=False):
     root = root.resolve()
     if root.is_relative_to(bench_v20.ROOT):
         raise ValueError("Utiliser un dossier neuf hors du dépôt")
-    workers = {name: environment(device, name, threads=threads, small_first=small_first) for name in ("temoin", "candidat")}
+    workers = {name: environment(device, name, threads=threads, small_first=small_first, cuda_stt=cuda_stt) for name in ("temoin", "candidat")}
     root.mkdir(mode=0o700, exist_ok=False)
     output = root / "mesures"
     output.mkdir()
@@ -93,6 +97,7 @@ if __name__ == "__main__":
     cli.add_argument("--threads", type=thread_profile, metavar="STT,LLM,TTS",
                      help="Budget expérimental identique pour les deux profils (défaut 6,6,3)")
     cli.add_argument("--small-first", action="store_true", help="Tester le premier décodage Small pour le français")
+    cli.add_argument("--cuda-stt", action="store_true", help="Exiger CUDA natif pour Whisper et Qwen")
     args = cli.parse_args()
     raise SystemExit(run(args.directory, args.device, bis=args.bis, threads=args.threads,
-                         small_first=args.small_first))
+                         small_first=args.small_first, cuda_stt=args.cuda_stt))
