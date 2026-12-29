@@ -128,6 +128,8 @@ def local_models(port):
         VOICE_LLM_URL=worker,
         MODEL_DIR="models",
     )
+    if os.getenv("VOICE_V22_ASR_SMALL_FIRST") == "1":
+        env["VOICE_V22_ASR_SMALL_FIRST"] = "1"
     return env
 
 
@@ -253,6 +255,8 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP, *, expressive=
             "input": "synthetic ff_siwis",
             "runs": rows,
         }
+        if env.get("VOICE_V22_ASR_SMALL_FIRST") == "1":
+            data["optimizations"]["VOICE_V22_ASR_SMALL_FIRST"] = "1"
         if expressive:
             data.update(physical=False, requestedStyle="lively")
             data["optimizations"]["VOICE_V21_EMOTION"] = env["VOICE_V21_EMOTION"]
