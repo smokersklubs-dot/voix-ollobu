@@ -1,5 +1,6 @@
 """French diction and streaming controls for conversational neural voices."""
 
+import os
 import re
 from datetime import date
 
@@ -218,6 +219,49 @@ def intent(text: str) -> str:
     if line.endswith((":", "：", ";", "；", ",", "，", "、")):
         return "continue"
     return "statement"
+
+
+# Restrict the experiment to the two selected Kitten profiles. Check before
+# diction (digits) and after it (currency words). Never rewrite spoken text.
+_CAUTION = re.compile(
+    r"\d|[€$£¥%]|\b(?:prix|tarifs?|montants?|euros?|centimes?|dollars?|yuans?|"
+    r"paiements?|virements?|factures?|devis|erreurs?|échecs?|échou\w*|refus\w*|"
+    r"annul\w*|impossible|problèmes?|retards?|indisponible|perdu\w*|"
+    r"malheureusement|mauvaise nouvelle|pannes?|introuvable|invalide|"
+    r"pas (?:\w+ ){0,3}(?:bonne|super|réussi|excellente|gagné|génial))\b",
+    re.IGNORECASE,
+)
+_COMFORT = re.compile(
+    r"\b(?:prenez votre temps|ne (?:t'inquiète|vous inquiétez) pas|"
+    r"à (?:ton|votre) rythme|on va y aller doucement|je suis là)\b"
+)
+_SUCCESS = re.compile(
+    r"\b(?:bonne nouvelle|c'est (?:gagné|réussi)|tu as réussi|vous avez réussi)\b"
+)
+
+
+def emotion_enabled(voice):
+    return voice in ("ff_amelie", "fm_theo") and os.getenv("VOICE_V21_EMOTION") == "1"
+
+
+def _emotion_kind(text):
+    kind = intent(text)
+    line = text.casefold().replace("’", "'")
+    if kind == "statement" and _COMFORT.search(line):
+        return "reassure"
+    if kind == "statement" and _SUCCESS.search(line):
+        return "celebrate"
+    return kind
+
+
+def delivery_style(text, style, voice):
+    if style == "neutral" or not emotion_enabled(voice):
+        return style
+    if _CAUTION.search(text):
+        return "neutral"
+    if style == "lively" and _emotion_kind(text) == "reassure":
+        return "warm"
+    return style
 
 
 def contextual_rate(text, speed, style):
@@ -557,13 +601,59 @@ def _question_tail(source, freq, quality, pitch, level) -> bool:
     return True
 
 
-def render_intonation(pcm, text, style):
+# Extra motion at a measured voiced crest, in cents and decibels. Keep the
+# interrogative release exclusively under the existing question contour.
+_ACCENT = {
+    "celebrate": (85, 0.85),
+    "reassure": (-54, -0.75),
+    "lively": (65, 0.60),
+    "warm": (39, 0.45),
+    "calm": (-32, -0.40),
+    "question": (36, 0.40),
+}
+
+
+def _voice_accents(source, freq, reliable, pitch, level, profile):
+    """Shape up to two reliable voiced peaks. These are not word timings."""
+    # One 10 ms energy frame at each pitch centre, smoothed over 70 ms.
+    frames = source[: (len(freq) + 3) * 240].reshape(-1, 240)
+    power = np.einsum("ij,ij->i", frames, frames)
+    energy = np.convolve(power, [1, 2, 3, 4, 3, 2, 1], "same")
+    energy = (energy[1:-2] + energy[2:-1]) / 32
+    valid = np.zeros(len(freq), dtype=bool)
+    valid[reliable] = True
+    # Require periodic neighbours and reject quiet or isolated frames.
+    eligible = np.convolve(valid.astype(int), np.ones(5), "same") >= 4
+    eligible &= valid & (energy >= 0.10 * energy[reliable].max())
+    if profile == "question":
+        eligible[max(0, reliable[-1] - 42) :] = False
+    if not eligible.any():
+        return
+    register = np.median(freq[reliable])
+    cents, db = _ACCENT[profile]
+    weights = np.hanning(33)
+    for strength in (1.0, 0.65):
+        if not eligible.any():
+            break
+        peak = int(np.argmax(energy * eligible))
+        # Back off if the source already moves strongly in this direction.
+        motion = np.sign(cents) * 1200 * np.log2(freq[peak] / register)
+        amount = strength * np.clip(1.0 - motion / 300, 0.0, 1.0)
+        left, right = max(0, peak - 16), min(len(freq), peak + 17)
+        shape = amount * weights[left - peak + 16 : right - peak + 16]
+        pitch[left:right] += cents * shape
+        level[left:right] += db * shape
+        eligible[max(0, peak - 35) : peak + 36] = False
+
+
+def render_intonation(pcm, text, style, *, voice=None):
     """Pitch-synchronous sampling at the worker, without changing PCM length.
 
     Blend two neighbouring cycles at the same local phase. Near a phase wrap
     the displaced cycle has zero weight. For low periodicity keep the source.
     Only a complete neural clause enters here, before segmentation into packets.
     """
+    style = delivery_style(text, style, voice)
     if style == "neutral" or len(pcm) > 24_000 * 2 * 12 or len(pcm) < 9600:
         return pcm
     centers, freq, quality = voiced_track(pcm)
@@ -572,12 +662,18 @@ def render_intonation(pcm, text, style):
         return pcm
     source = np.frombuffer(pcm, dtype="<i2").astype(np.float64)
     first, last = centers[reliable[[0, -1]]]
-    kind = intent(text)
-    shape = np.asarray(_EXPRESSION[kind if kind in _EXPRESSION else style]).T
+    expressive = emotion_enabled(voice)
+    kind = _emotion_kind(text) if expressive else intent(text)
+    profile = kind if kind in _EXPRESSION else style
+    if expressive and style == "calm" and profile == "celebrate":
+        profile = "calm"
+    shape = np.asarray(_EXPRESSION[profile]).T
     pos, cents, db = shape
     points = first + pos * (last - first)
     pitch = np.interp(centers, points, cents)
     level = np.interp(centers, points, db)
+    if expressive:
+        _voice_accents(source, freq, reliable, pitch, level, profile)
     adjusted = kind == "question" and _question_tail(
         source, freq, quality, pitch, level
     )

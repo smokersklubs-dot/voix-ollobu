@@ -86,6 +86,13 @@ DIRECT_FR = (
 )
 
 
+# Only used for simple French requests to the local, tool-free decoder.
+CALL_FR = (
+    "Réponds en français en une seule phrase très courte. "
+    "Donne une réponse concrète sans répéter la question. /no_think"
+)
+
+
 def direct_request(text):
     """Only simple informational turns. Never shorten an action or a multi-part request."""
     text = text.strip().replace("’", "'")

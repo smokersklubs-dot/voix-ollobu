@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
 const portable = document.documentElement.dataset.edition === 'portable';
 const restricted = new URLSearchParams(location.search).get('noMic') === '1';
-const {clips, bench: reference, dialogue, quality, series, performance: trial, tuning, replays} = JSON.parse($('dataset').textContent);
+const {clips, bench: reference, dialogue, quality, series, performance: trial, tuning, replays, v21} = JSON.parse($('dataset').textContent);
 const lang = {fr:'Français', en:'Anglais', zh:'Mandarin'};
 const model = clip => clip.provider === 'kitten' ? 'Kitten Pico' : 'Kokoro';
 const fmt = value => value == null ? '—' : Math.round(value).toLocaleString('fr-FR');
@@ -165,7 +165,8 @@ function transport(){
 }
 function halt() {
   ++serial; cancelAnimationFrame(frame);
-  stopReplay();
+  stopSample('replay');
+  stopSample('emotion');
   player.pause();
   playIndex=null; queue=[];
   $('seek').value=0;
@@ -375,19 +376,52 @@ const modelNames = {
   'qwen3:4b-instruct':'Qwen3 4B Instruct'
 };
 const deviceLabel = row => row.fallback ? 'Repli sur CPU' : row.backend === 'cuda' ? 'GPU · CUDA' : 'CPU';
-function stopReplay(status='') {
-  const audio=$('replayAudio');
+function setPlayback(button, active) {
+  button.setAttribute('aria-pressed',String(active));
+  const symbol=icon(active?'stop':'play');
+  if (button.dataset.take) button.firstElementChild.replaceWith(symbol);
+  else button.replaceChildren(symbol,active?'Arrêter':'Écouter');
+}
+
+function stopSample(channel, status='') {
+  const audio=$(channel+'Audio');
   if (audio.hasAttribute('src')) {
     audio.onplaying=audio.onended=audio.onerror=null;
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
   }
-  for (const button of all('.replayPlay[aria-pressed=true]')) {
-    button.setAttribute('aria-pressed','false');
-    button.replaceChildren(icon('play'),'Écouter');
+  const selector=channel==='emotion'?'[data-take]':'.replayPlay';
+  for (const button of all(selector+'[aria-pressed=true]')) setPlayback(button,false);
+  $(channel+'Status').textContent=status;
+}
+
+function listen(button, label, wav, onComplete) {
+  const active=button.getAttribute('aria-pressed')==='true';
+  halt();
+  if (active) return;
+  // Replace the player so queued media events cannot affect a new comparison.
+  const channel=button.dataset.take?'emotion':'replay';
+  const audio=el('audio'), id=serial, status=$(channel+'Status');
+  audio.hidden=true;
+  audio.id=channel+'Audio';
+  $(audio.id).replaceWith(audio);
+  setPlayback(button,true);
+  status.textContent='Préparation de la lecture…';
+  audio.onplaying=()=>{
+    if (id===serial) status.textContent='Lecture en cours · '+label;
+  };
+  audio.onended=()=>{
+    if (id!==serial) return;
+    stopSample(channel,'Lecture terminée · '+label);
+    onComplete?.();
+  };
+  function failed() {
+    if (id===serial) stopSample(channel,'Lecture impossible dans ce navigateur.');
   }
-  $('replayStatus').textContent=status;
+  audio.onerror=failed;
+  audio.src='data:audio/wav;base64,'+wav;
+  audio.play().catch(failed);
 }
 
 if (replays?.length) {
@@ -400,42 +434,17 @@ if (replays?.length) {
   for (const [i,row] of replays.entries()) {
     select.add(new Option((i+1)+' · '+row.question,String(i)));
   }
-  function listen(button, label, wav) {
-    const active=button.getAttribute('aria-pressed')==='true';
-    halt();
-    if (active) return;
-    // Replace the single player so queued media events from an earlier
-    // question cannot update the new selection, even after rapid switching.
-    const audio=el('audio'), id=serial;
-    audio.hidden=true;
-    audio.id='replayAudio';
-    $('replayAudio').replaceWith(audio);
-    button.setAttribute('aria-pressed','true');
-    button.replaceChildren(icon('stop'),'Arrêter');
-    $('replayStatus').textContent='Préparation de la lecture…';
-    audio.onplaying=()=>{
-      if (id===serial) $('replayStatus').textContent='Lecture en cours · '+label;
-    };
-    audio.onended=()=>{
-      if (id===serial) stopReplay('Lecture terminée · '+label);
-    };
-    function failed() {
-      if (id===serial) stopReplay('Lecture impossible dans ce navigateur.');
-    }
-    audio.onerror=failed;
-    audio.src='data:audio/wav;base64,'+wav;
-    audio.play().catch(failed);
-  }
   function displayQuestion() {
     halt();
     const row=replays[select.selectedIndex];
     $('replayQuestion').textContent=row.question;
-    $('replayVoice').textContent='V20 · '+clips.find(c=>c.voiceId===row.voice).name;
+    const edition=row.variants.some(r=>r.profile==='candidat')?'V21':'V20';
+    $('replayVoice').textContent=edition+' · '+clips.find(c=>c.voiceId===row.voice).name;
     $('replayCards').replaceChildren();
     for (const record of row.variants) {
       const card=el('section','replayCard'), heading=el('div','line');
       card.dataset.profile=record.profile;
-      const label=record.profile==='temoin'?'Témoin':'Réponse directe';
+      const label=record.profile==='temoin'?'Témoin':record.profile==='candidat'?'V21':'Réponse directe';
       heading.append(el('h3','',label),el('span','badge '+(record.verdict==='correct'?'ok':'wip'),verdicts[record.verdict]));
       const stats=el('dl');
       for (const [name,key] of [['Transcription','sttMs'],['Réponse','replyMs'],['Premier son','onsetMs']]) {
@@ -459,6 +468,102 @@ if (replays?.length) {
   }
   select.onchange=displayQuestion;
   displayQuestion();
+}
+if (v21?.profiles?.length) {
+  $('v21Link').hidden=$('v21Lab').hidden=false;
+  if (typeof v21.require95Met==='boolean') {
+    $('v21Conclusion').hidden=false;
+    $('v21Conclusion').textContent=modelNames[v21.modelId]+' · '+deviceLabel(v21)+' · '+
+      (v21.require95Met?'Objectif global atteint sur le banc.':'Objectif global non atteint.')+
+      ' Les deux groupes doivent atteindre 95 %, sans échec ni détournement des questions confiées à Qwen.';
+  }
+  function showV21(scope) {
+    $('v21All').setAttribute('aria-pressed',String(scope==='all'));
+    $('v21Qwen').setAttribute('aria-pressed',String(scope==='llm'));
+    $('v21Info').textContent=scope==='llm'?
+      'Uniquement les tours confiés à Qwen. Leur nombre peut varier entre les deux profils.' :
+      'Tous les tours comptent, y compris les outils, les demandes de précision et les échecs.';
+    $('v21Cards').replaceChildren();
+    for (const profile of v21.profiles) {
+      const group=profile[scope], n=group.attempts, useful=group.usefulBelow800;
+      const rate=n ? 100*useful/n : 0;
+      const card=el('section','v21Card'), bar=el('div','qualityBar'), fill=el('div');
+      card.dataset.profile=profile.name;
+      fill.style.width=rate+'%';
+      bar.setAttribute('aria-hidden','true');
+      bar.append(fill);
+      const target=Math.ceil(95*n/100);
+      card.append(el('h3','',profile.name),
+        el('strong','',n ? rate.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %' : '—'),
+        el('div','',n ? fraction(useful,n)+' utiles sous 800 ms' : 'Aucun tour'),
+        bar,
+        el('b','',!n?'Non mesuré':useful>=target?'Objectif atteint ici':'Objectif · '+fraction(target,n)));
+      const stats=el('dl');
+      for (const [label,value] of [['Justes',fraction(group.correct,n)],
+        ['Médiane',delayText(group.p50Ms)],['P95',delayText(group.p95Ms)]]) {
+        stats.append(el('dt','',label),el('dd','',value));
+      }
+      card.append(stats);
+      $('v21Cards').append(card);
+    }
+  }
+  $('v21All').onclick=()=>showV21('all');
+  $('v21Qwen').onclick=()=>showV21('llm');
+  showV21('all');
+
+  const takes=(v21.emotions||[]).filter(pair=>pair.neutral&&pair.expressive);
+  if (takes.length) {
+    $('emotionLab').hidden=$('emotionJump').hidden=false;
+    $('v21Label').textContent='Conversation et émotions';
+    $('emotionJump').onclick=()=>{
+      $('emotionTitle').focus({preventScroll:true});
+      $('emotionLab').scrollIntoView();
+    };
+    const voice=$('emotionVoice'), style=$('emotionStyle');
+    const names={ff_amelie:'Amélie',fm_theo:'Théo'};
+    const styles={warm:'Chaleur',calm:'Calme',lively:'Enthousiasme'};
+    const choices=all('#emotionVote [data-choice]');
+    // Each pair gets an independent, in-memory ballot. No persistence or upload.
+    const ballots=new Map();
+    for (const key of new Set(takes.map(pair=>pair.voice))) {
+      voice.add(new Option(names[key]||key,key));
+    }
+    function selectPair() {
+      halt();
+      const pair=takes.find(row=>row.voice===voice.value&&row.style===style.value);
+      $('emotionText').textContent='« '+pair.text+' »';
+      if (!ballots.has(pair)) ballots.set(pair,{completed:new Set(),vote:null});
+      const ballot=ballots.get(pair);
+      function renderVote() {
+        for (const b of choices) {
+          b.disabled=ballot.completed.size!==2;
+          b.setAttribute('aria-pressed',String(b.dataset.choice===ballot.vote));
+        }
+        $('emotionReset').hidden=!ballot.vote;
+      }
+      for (const b of choices) b.onclick=()=>{ballot.vote=b.dataset.choice;renderVote();};
+      $('emotionReset').onclick=()=>{ballot.vote=null;renderVote();};
+      for (const button of all('#emotionLab [data-take]')) {
+        const take=button.dataset.take;
+        button.onclick=()=>listen(button,button.textContent,pair[take],()=>{
+          ballot.completed.add(take);
+          renderVote();
+        });
+      }
+      renderVote();
+    }
+    function selectVoice() {
+      const previous=style.value;
+      style.replaceChildren();
+      for (const row of takes.filter(pair=>pair.voice===voice.value)) {
+        style.add(new Option(styles[row.style]||row.style,row.style,false,row.style===previous));
+      }
+      selectPair();
+    }
+    voice.onchange=selectVoice;
+    style.onchange=selectPair;
+    selectVoice();
+  }
 }
 if (tuning) {
   const rows = tuning.rows, attempts = rows[0].all.attempts;
@@ -932,16 +1037,22 @@ function navigate(id,focus=true){
 }
 all('[data-nav]').forEach(btn=>{btn.onclick=()=>{
   navigate(btn.dataset.nav);
+  if (btn.id==='v21Link') $('v21Title').focus({preventScroll:true});
+  if (btn.id==='tuningLink' && !$('v21Lab').hidden) {
+    $('tuningTitle').tabIndex=-1;
+    $('tuningTitle').focus({preventScroll:true});
+    $('tuningLab').scrollIntoView();
+  }
   if (btn.id==='replayLink') {
     $('replayTitle').focus({preventScroll:true});
     $('replayLab').scrollIntoView();
   }
-  if ((tuning || replays?.length) && btn.id==='latencyLink') {
+  if ((v21 || tuning || replays?.length) && btn.id==='latencyLink') {
     $('latencyTitle').tabIndex=-1;
     $('latencyTitle').focus({preventScroll:true});
     $('latencyLab').scrollIntoView();
   }
-  if ((trial || tuning || replays?.length) && btn.id==='modelsLink') {
+  if ((v21 || trial || tuning || replays?.length) && btn.id==='modelsLink') {
     $('qualityTitle').focus({preventScroll:true});
     $('qualityTitle').scrollIntoView();
   }

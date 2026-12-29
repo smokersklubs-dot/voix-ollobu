@@ -1,5 +1,7 @@
 """Finite read vocabulary. No side effects, arbitrary text, tenant or stored audio."""
 
+import re
+
 from .controls import normalize
 
 QUERIES = {
@@ -26,3 +28,18 @@ def consultation(text, lang):
     if lang == "zh":
         candidate = candidate.replace(" ", "")
     return candidate in QUERIES.get(lang, ())
+
+
+def tracking_question(text):
+    """Recognize common French status questions without enabling host actions."""
+    question = normalize(text)
+    if len(question) > 160:
+        return False
+    return consultation(text, "fr") or bool(re.fullmatch(
+        r"(?:(?:est ce que |peux tu (?:me )?(?:dire|confirmer) si )?"
+        r"(?:ma commande|mon colis|ma livraison|mon envoi) "
+        r"(?:(?:est|a)(?: elle| il| t il| t elle)? (?:déjà )?(?:été )?"
+        r"(?:parti|expédié|envoyé|livré|arrivé|validé|préparé)e?)"
+        r"|(?:ou|où) (?:est|en est|se trouve) (?:mon colis|ma livraison|mon envoi))"
+        r"(?: s il (?:te|vous) plaît)?", question,
+    ))

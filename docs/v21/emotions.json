@@ -1,0 +1,348 @@
+{
+  "sampleRate": 24000,
+  "physical": false,
+  "humanReview": false,
+  "sharedRawTakePerTempo": true,
+  "results": [
+    {
+      "voice": "ff_amelie",
+      "style": "warm",
+      "text": "Je comprends, prends ton temps.",
+      "neutral": {
+        "samples": 37095,
+        "durationMs": 1545.6,
+        "peakDbfs": -8.56,
+        "rmsDbfs": -24.54,
+        "pitchHzP10P50P90": [
+          145.7,
+          196.8,
+          246.2
+        ],
+        "predictedMarkers": 20,
+        "pcmSha256": "2c6cd4138fb6ac3490a560731e485e3a099920be1214fad30fe65549ab72ee87",
+        "speechSamples": 35854,
+        "alignmentSha256": "b176937385b5d1447d0a1ef85830dca3bcba0075cbf516d52183f1bf919ccf2d"
+      },
+      "previous": {
+        "samples": 38663,
+        "durationMs": 1611.0,
+        "peakDbfs": -8.75,
+        "rmsDbfs": -24.74,
+        "pitchHzP10P50P90": [
+          138.9,
+          192.3,
+          237.9
+        ],
+        "predictedMarkers": 21,
+        "pcmSha256": "97f33049e493855221aa047f991b66a1b3e27d2c2fd0869e59ea90cfe53241b1",
+        "speechSamples": 36532,
+        "alignmentSha256": "04c70157030cd0a9a77f27a42b1d50c6c98c28d2ccb5f4c31343b9d07ddc068e"
+      },
+      "expressive": {
+        "samples": 38663,
+        "durationMs": 1611.0,
+        "peakDbfs": -9.36,
+        "rmsDbfs": -24.96,
+        "pitchHzP10P50P90": [
+          137.8,
+          191.3,
+          237.3
+        ],
+        "predictedMarkers": 21,
+        "pcmSha256": "d220c767bd498e12b5b215855a980394a8799508548e11049cedc0d8d736d649",
+        "speechSamples": 36532,
+        "alignmentSha256": "04c70157030cd0a9a77f27a42b1d50c6c98c28d2ccb5f4c31343b9d07ddc068e"
+      }
+    },
+    {
+      "voice": "ff_amelie",
+      "style": "calm",
+      "text": "Tout va bien, on reprend doucement.",
+      "neutral": {
+        "samples": 42356,
+        "durationMs": 1764.8,
+        "peakDbfs": -9.06,
+        "rmsDbfs": -23.94,
+        "pitchHzP10P50P90": [
+          150.8,
+          180.1,
+          231.7
+        ],
+        "predictedMarkers": 26,
+        "pcmSha256": "8f2e89e4c2cb64a22f3155cde3f7051e24542e43d288f83ff90e3477cc306f28",
+        "speechSamples": 42356,
+        "alignmentSha256": "2ab93099d4db212bd0206339e7f33b56d54f9e44fb6dec7473a1cb508752dc37"
+      },
+      "previous": {
+        "samples": 48787,
+        "durationMs": 2032.8,
+        "peakDbfs": -10.17,
+        "rmsDbfs": -25.38,
+        "pitchHzP10P50P90": [
+          151.5,
+          175.0,
+          243.1
+        ],
+        "predictedMarkers": 26,
+        "pcmSha256": "044b21795aaf3512b89f5b73d716bd3931179d4496bf8a66fb1b7098ec3e5001",
+        "speechSamples": 46669,
+        "alignmentSha256": "035bf55e94d77f752ea6213190e8b5b9cb7a674fcd44c0ce17798129df48a217"
+      },
+      "expressive": {
+        "samples": 48787,
+        "durationMs": 2032.8,
+        "peakDbfs": -10.74,
+        "rmsDbfs": -25.47,
+        "pitchHzP10P50P90": [
+          151.4,
+          175.0,
+          242.7
+        ],
+        "predictedMarkers": 26,
+        "pcmSha256": "f85eec137257f9929f8ab605c4c9be064a39df3146f8c8715dc000d9f3c18e3f",
+        "speechSamples": 46669,
+        "alignmentSha256": "035bf55e94d77f752ea6213190e8b5b9cb7a674fcd44c0ce17798129df48a217"
+      }
+    },
+    {
+      "voice": "ff_amelie",
+      "style": "lively",
+      "text": "Bonne nouvelle, tu as réussi !",
+      "neutral": {
+        "samples": 40079,
+        "durationMs": 1670.0,
+        "peakDbfs": -11.09,
+        "rmsDbfs": -23.81,
+        "pitchHzP10P50P90": [
+          156.3,
+          177.8,
+          225.1
+        ],
+        "predictedMarkers": 22,
+        "pcmSha256": "e82ecb58f851a19a6448eebac880d8fc19170c51c61cf41ece81ff2baa85e0dd",
+        "speechSamples": 40079,
+        "alignmentSha256": "1e4dc363df9cd9118aee43e873314c376bba060967b60b72eba7776d193ede99"
+      },
+      "previous": {
+        "samples": 38188,
+        "durationMs": 1591.2,
+        "peakDbfs": -10.79,
+        "rmsDbfs": -23.53,
+        "pitchHzP10P50P90": [
+          158.6,
+          180.6,
+          232.4
+        ],
+        "predictedMarkers": 22,
+        "pcmSha256": "3d9fd97bcd18d88d0a77bd299308f04c4d0fd34b52b59bf493752c4cd9f9c27c",
+        "speechSamples": 38188,
+        "alignmentSha256": "e1009ed228957ff3dd648ff2223ea4d14e8f8ecf949d65c13ddaf9d8b6b7ead5"
+      },
+      "expressive": {
+        "samples": 38188,
+        "durationMs": 1591.2,
+        "peakDbfs": -9.18,
+        "rmsDbfs": -22.68,
+        "pitchHzP10P50P90": [
+          161.7,
+          187.0,
+          244.5
+        ],
+        "predictedMarkers": 22,
+        "pcmSha256": "acce5a506cf133f0607cd4b35f2e31cfd17abffd82df4aebe57b15fa3d9dd8b8",
+        "speechSamples": 38188,
+        "alignmentSha256": "e1009ed228957ff3dd648ff2223ea4d14e8f8ecf949d65c13ddaf9d8b6b7ead5"
+      }
+    },
+    {
+      "voice": "ff_amelie",
+      "text": "Le paiement de 35 € a échoué !",
+      "neutral": {
+        "samples": 49757,
+        "durationMs": 2073.2,
+        "peakDbfs": -5.97,
+        "rmsDbfs": -23.04,
+        "pitchHzP10P50P90": [
+          151.5,
+          188.4,
+          226.9
+        ],
+        "predictedMarkers": 33,
+        "pcmSha256": "f1641bce59b08ba90ffb6acbe2c59d471d772ff615dc6ffee16e18284971900d",
+        "speechSamples": 49757,
+        "alignmentSha256": "0e5d59ca7a463164c5641804e6094c3d78230a8637cd9e0c9d1b81e68f447610"
+      },
+      "livelyMatchesNeutral": true
+    },
+    {
+      "voice": "fm_theo",
+      "style": "warm",
+      "text": "Je comprends, prends ton temps.",
+      "neutral": {
+        "samples": 42661,
+        "durationMs": 1777.5,
+        "peakDbfs": -9.37,
+        "rmsDbfs": -25.94,
+        "pitchHzP10P50P90": [
+          96.9,
+          120.1,
+          139.3
+        ],
+        "predictedMarkers": 22,
+        "pcmSha256": "098efdfdc14670d912d1809d245289646a3a7068cd729ab90f2acdd3509a4a2b",
+        "speechSamples": 42487,
+        "alignmentSha256": "072530aefcc036f451ed3a70a1ca85384973eb32653e00af74d4c8f4f1f05c92"
+      },
+      "previous": {
+        "samples": 44983,
+        "durationMs": 1874.3,
+        "peakDbfs": -9.2,
+        "rmsDbfs": -26.3,
+        "pitchHzP10P50P90": [
+          103.9,
+          119.6,
+          137.8
+        ],
+        "predictedMarkers": 19,
+        "pcmSha256": "ac1ace1e87da989826f5fff760cdcf4794fb31ee6198abf5c8eee21680c44407",
+        "speechSamples": 43589,
+        "alignmentSha256": "69fdca3be4f4534b892c5982ed0235aff99d5a6f5c8fc6c687c9cc523b2773c8"
+      },
+      "expressive": {
+        "samples": 44983,
+        "durationMs": 1874.3,
+        "peakDbfs": -9.2,
+        "rmsDbfs": -26.59,
+        "pitchHzP10P50P90": [
+          103.9,
+          119.2,
+          133.4
+        ],
+        "predictedMarkers": 19,
+        "pcmSha256": "d1c497dfa1f55d75e10e942032546c73b7ef59010f530400819b5fb6314e0e52",
+        "speechSamples": 43589,
+        "alignmentSha256": "69fdca3be4f4534b892c5982ed0235aff99d5a6f5c8fc6c687c9cc523b2773c8"
+      }
+    },
+    {
+      "voice": "fm_theo",
+      "style": "calm",
+      "text": "Tout va bien, on reprend doucement.",
+      "neutral": {
+        "samples": 46116,
+        "durationMs": 1921.5,
+        "peakDbfs": -4.48,
+        "rmsDbfs": -24.08,
+        "pitchHzP10P50P90": [
+          101.9,
+          119.7,
+          138.9
+        ],
+        "predictedMarkers": 26,
+        "pcmSha256": "06589865d100b99ac740ca18ff1abcf0cfdf17d7d57312538db379bec92f8d17",
+        "speechSamples": 46116,
+        "alignmentSha256": "da21d5a9d170adb77e818d2910cfcaf8aa7fb95eee9895efbe86c49bcf95c820"
+      },
+      "previous": {
+        "samples": 54646,
+        "durationMs": 2276.9,
+        "peakDbfs": -5.57,
+        "rmsDbfs": -25.49,
+        "pitchHzP10P50P90": [
+          98.0,
+          116.6,
+          148.6
+        ],
+        "predictedMarkers": 28,
+        "pcmSha256": "cbb6dbb52433dbfe0266b0183705c8711ca983c48b5ed126d1047c0a0e8961e4",
+        "speechSamples": 52750,
+        "alignmentSha256": "1f99d5dadbbf1d86c445214db4c38e6e12cb41bf30a535b3a20a8da7e0bd66f2"
+      },
+      "expressive": {
+        "samples": 54646,
+        "durationMs": 2276.9,
+        "peakDbfs": -5.57,
+        "rmsDbfs": -25.6,
+        "pitchHzP10P50P90": [
+          94.3,
+          116.3,
+          150.9
+        ],
+        "predictedMarkers": 28,
+        "pcmSha256": "52b5dda0e2cfbb7c2f1861f073dbf096e727f821185091fd02cf6bdc3035bfbe",
+        "speechSamples": 52750,
+        "alignmentSha256": "1f99d5dadbbf1d86c445214db4c38e6e12cb41bf30a535b3a20a8da7e0bd66f2"
+      }
+    },
+    {
+      "voice": "fm_theo",
+      "style": "lively",
+      "text": "Bonne nouvelle, tu as réussi !",
+      "neutral": {
+        "samples": 44279,
+        "durationMs": 1845.0,
+        "peakDbfs": -5.61,
+        "rmsDbfs": -24.37,
+        "pitchHzP10P50P90": [
+          102.2,
+          122.3,
+          136.9
+        ],
+        "predictedMarkers": 23,
+        "pcmSha256": "a2fd87df4cf852137b79b9f365101f41b2919f9693b42243a3c7dec1ab9ba798",
+        "speechSamples": 44279,
+        "alignmentSha256": "011ecc6f7b82a7b0c5d2b55fe0c99e798953cad537dcd76880dc40f0ffd966a5"
+      },
+      "previous": {
+        "samples": 39457,
+        "durationMs": 1644.0,
+        "peakDbfs": -5.88,
+        "rmsDbfs": -24.47,
+        "pitchHzP10P50P90": [
+          100.5,
+          120.8,
+          139.4
+        ],
+        "predictedMarkers": 22,
+        "pcmSha256": "479d1e0aa0afbbae4b98665fde1e4e7ff9cd6969d7ccbe38c76352ae9d53e8eb",
+        "speechSamples": 39457,
+        "alignmentSha256": "4b936f1391afee84ed2fbd1643a7e665decebdb118acf5e36f750f96d6828aaf"
+      },
+      "expressive": {
+        "samples": 39457,
+        "durationMs": 1644.0,
+        "peakDbfs": -4.95,
+        "rmsDbfs": -23.9,
+        "pitchHzP10P50P90": [
+          105.2,
+          125.1,
+          149.3
+        ],
+        "predictedMarkers": 22,
+        "pcmSha256": "1e5f3b8d5c866e458a98c4ca8926b01441bbb4a7504e9d17e8519a13804285e9",
+        "speechSamples": 39457,
+        "alignmentSha256": "4b936f1391afee84ed2fbd1643a7e665decebdb118acf5e36f750f96d6828aaf"
+      }
+    },
+    {
+      "voice": "fm_theo",
+      "text": "Le paiement de 35 € a échoué !",
+      "neutral": {
+        "samples": 54704,
+        "durationMs": 2279.3,
+        "peakDbfs": -4.16,
+        "rmsDbfs": -24.3,
+        "pitchHzP10P50P90": [
+          94.0,
+          118.8,
+          137.4
+        ],
+        "predictedMarkers": 33,
+        "pcmSha256": "7183f4310227985bca90c8c8f892feae1db807445eaa690359298cde0b77cc49",
+        "speechSamples": 54704,
+        "alignmentSha256": "6990dc9cd93103dfdf14ed33b2cb5b8a7c9cd8ee2895be4746979f22ef3c6a28"
+      },
+      "livelyMatchesNeutral": true
+    }
+  ]
+}

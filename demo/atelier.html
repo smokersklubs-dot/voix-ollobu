@@ -33,19 +33,24 @@
     </header>
     <section id="home" class="view">
       <div class="benchLinks">
+        <button id="v21Link" data-nav="metrics" hidden>
+          <span>V21</span><strong id="v21Label">Comparer les conversations</strong><i data-icon="right"></i>
+        </button>
         <button id="replayLink" data-nav="metrics" hidden>
           <i data-icon="volume"></i>Écouter les échanges<i data-icon="right"></i>
         </button>
-        <button id="tuningLink" data-nav="metrics" hidden>
-          <span>V20</span><strong id="tuningLabel">Comparer les réglages</strong><i data-icon="right"></i>
-        </button>
-        <button id="latencyLink" data-nav="metrics" hidden>
-          <span>V19</span>Réponses utiles sous 800 ms
-          <strong id="homeScore"></strong><i data-icon="right"></i>
-        </button>
-        <button id="modelsLink" data-nav="metrics" hidden>
-          <span>V18</span>Comparer les 3 modèles Qwen<i data-icon="right"></i>
-        </button>
+        <div class="benchHistory">
+          <button id="tuningLink" data-nav="metrics" hidden>
+            <span>V20</span><em>Réglages</em><strong id="tuningLabel">Comparer les réglages</strong><i data-icon="right"></i>
+          </button>
+          <button id="latencyLink" data-nav="metrics" hidden>
+            <span>V19</span><em>Délais</em><b>Réponses utiles sous 800 ms</b>
+            <strong id="homeScore"></strong><i data-icon="right"></i>
+          </button>
+          <button id="modelsLink" data-nav="metrics" hidden>
+            <span>V18</span><em>Modèles</em><b>Comparer les 3 modèles Qwen</b><i data-icon="right"></i>
+          </button>
+        </div>
       </div>
       <div class="grid">
         <article class="player">
@@ -122,6 +127,51 @@
       </article>
     </section>
     <section id="metrics" class="view" hidden>
+      <article id="v21Lab" class="panel block" aria-labelledby="v21Title" hidden>
+        <div class="line">
+          <h2 id="v21Title" tabindex="-1">Conversation · V21</h2>
+          <span class="badge">Objectif · 95 % sous 800 ms</span>
+        </div>
+        <p class="muted">Une réponse compte si sa première phrase est utile et que le premier son est rendu en moins de 800 ms après la fin de parole.</p>
+        <div class="line">
+          <div class="switchScope" role="group" aria-label="Tours de la campagne V21">
+            <button id="v21All" aria-pressed="true">Tous les tours</button>
+            <button id="v21Qwen" aria-pressed="false">Qwen seul</button>
+          </div>
+          <button class="link" id="emotionJump" hidden><i data-icon="volume"></i>Comparer les voix</button>
+        </div>
+        <div id="v21Cards" aria-live="polite"></div>
+        <p class="muted" id="v21Info"></p>
+        <p class="muted" id="v21Conclusion" hidden></p>
+        <p class="muted">Banc logiciel en français, entrée synthétique et sortie Chromium. La justesse est évaluée sur texte. La médiane et le P95 portent sur les rendus confirmés, erreurs comprises.</p>
+        <section id="emotionLab" aria-labelledby="emotionTitle" hidden>
+          <div class="line">
+            <h2 id="emotionTitle" tabindex="-1">La même phrase, deux intonations</h2>
+            <span class="badge">Extraits de synthèse</span>
+          </div>
+          <div class="emotionPair">
+            <label>Voix<select id="emotionVoice"></select></label>
+            <label>Intention<select id="emotionStyle"></select></label>
+          </div>
+          <div class="emotionPlayer">
+            <blockquote id="emotionText"></blockquote>
+            <div class="emotionPair">
+              <button id="emotionNeutral" data-take="neutral" aria-pressed="false"><i data-icon="play"></i>A · Neutre</button>
+              <button id="emotionExpressive" data-take="expressive" aria-pressed="false"><i data-icon="play"></i>B · Expressif</button>
+            </div>
+            <audio id="emotionAudio" hidden></audio>
+            <div id="emotionStatus" role="status"></div>
+          </div>
+          <div id="emotionVote" role="group" aria-labelledby="voteQuestion">
+            <strong id="voteQuestion">Quel rendu préfères-tu ?</strong>
+            <button data-choice="neutral" disabled aria-pressed="false">A · Neutre</button>
+            <button data-choice="expressive" disabled aria-pressed="false">B · Expressif</button>
+            <button data-choice="equal" disabled aria-pressed="false">Égalité</button>
+            <button id="emotionReset" class="link" hidden>Effacer mon avis</button>
+          </div>
+          <p class="muted">L’avis se débloque après les deux lectures. Il reste sur cette page, sans envoi, et disparaît au rechargement. Une lecture complète ne prouve pas une écoute humaine.</p>
+        </section>
+      </article>
       <article id="tuningLab" class="panel block" aria-labelledby="tuningTitle" hidden>
         <div class="line">
           <h2 id="tuningTitle">Justesse et rapidité</h2>

@@ -9,7 +9,7 @@ from aiohttp import web
 
 from .device import load_llm, policy
 from .qwen_profiles import PROFILES, selected
-from .dialogue import DIRECT_FR, EXPLAIN_FR, VOICE_BRIEF, instruction, spoken_prefix
+from .dialogue import CALL_FR, DIRECT_FR, EXPLAIN_FR, VOICE_BRIEF, instruction, spoken_prefix
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("VOICE_LLM_THREADS", os.getenv("MODEL_THREADS", "3")))
@@ -58,12 +58,13 @@ _WARM_PREFIXES = tuple(
 class PublicPrefixes:
     """Small, RAM-only snapshots of bundled French prompts, never of calls."""
 
-    def __init__(self, chat, api):
+    def __init__(self, chat, api, *, conversation=False):
         import ctypes
 
         self.cache = {}
         self.api = api
-        for prefix in _WARM_PREFIXES:
+        allowed = _WARM_PREFIXES + ((_CALL_HEADER,) if conversation else ())
+        for prefix in allowed:
             tokens = chat.tokenize(prefix.encode(), add_bos=True, special=True)
             chat.reset()
             chat.eval(tokens)
@@ -122,16 +123,19 @@ def prompt_limits():
     return 256, 128, 4096
 
 
+_CALL_SYSTEM = "<|im_start|>system\n" + CALL_FR
+_CALL_HEADER = _CALL_SYSTEM + "<|im_end|>\n<|im_start|>user\n"
 _DIRECT_SYSTEM = "<|im_start|>system\n" + DIRECT_FR
 _DIRECT_HEADER = _DIRECT_SYSTEM + "<|im_end|>\n<|im_start|>user\n"
 
 
 def direct_header(chat, prompt):
     """Bound reuse to a token-identical, compiled-in header. Never include a user token."""
-    if not prompt.startswith(_DIRECT_HEADER):
+    header = _CALL_HEADER if prompt.startswith(_CALL_HEADER) else _DIRECT_HEADER
+    if not prompt.startswith(header):
         chat.reset()
         return
-    ids = chat.tokenize(_DIRECT_HEADER.encode(), add_bos=True, special=True)
+    ids = chat.tokenize(header.encode(), add_bos=True, special=True)
     # The tokenizer may merge the newline with the user's first word. Compare
     # to the previous sequence here. llama.cpp checks the new prompt again.
     if chat.n_tokens < len(ids) or list(chat.input_ids[:len(ids)]) != ids:
@@ -153,6 +157,10 @@ def routes(app, models):
     reuse_prefix = warm_prefix_mode()
     direct = (
         key == "qwen3:1.7b" and os.getenv("VOICE_V20_DIRECT") == "1"
+        and os.getenv("VOICE_LOW_LATENCY") == "1"
+    )
+    conversation = (
+        key == "qwen3:1.7b" and os.getenv("VOICE_V21_CALL") == "1"
         and os.getenv("VOICE_LOW_LATENCY") == "1"
     )
     prefixes = None
@@ -195,14 +203,19 @@ def routes(app, models):
                     for k in ("get_size", "get_data", "set_data")
                 )
             ):
-                prefixes = PublicPrefixes(models.chat, llama)
+                prefixes = PublicPrefixes(models.chat, llama, conversation=conversation)
         # Keep at most a public, built-in system prefix. No user or history KV
         # prefix is shared between calls. llama.cpp checks matching tokens.
         system = prompt.partition("<|im_end|>")[0]
+        concise = (direct and system == _DIRECT_SYSTEM) or (
+            conversation and system == _CALL_SYSTEM
+        )
         if reuse_prefix == "0":
             models.chat.reset()
-        elif direct and system == _DIRECT_SYSTEM:
+        elif concise:
             direct_header(models.chat, prompt)
+            if not models.chat.n_tokens and conversation and prefixes is not None:
+                prefixes.restore(models.chat, prompt)
         elif prefixes is None or not prefixes.restore(models.chat, prompt):
             if system in STOCK:
                 tokens = models.chat.tokenize(
@@ -217,7 +230,7 @@ def routes(app, models):
             prompt=prompt,
             max_tokens=96,
             temperature=(
-                0.0 if (direct and system == _DIRECT_SYSTEM) or (
+                0.0 if concise or (
                     key == "qwen3:1.7b"
                     and system == "<|im_start|>system\n" + VOICE_BRIEF
                     and os.getenv("VOICE_V19_DIALOGUE") == "1"
@@ -297,7 +310,7 @@ def routes(app, models):
                     [
                         {
                             "role": "system",
-                            "content": DIRECT_FR if direct else instruction(
+                            "content": CALL_FR if conversation else DIRECT_FR if direct else instruction(
                                 "fr",
                                 "neutral",
                                 live=os.getenv("VOICE_LOW_LATENCY") == "1",

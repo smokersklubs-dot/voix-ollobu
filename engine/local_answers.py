@@ -138,6 +138,47 @@ def _last_place(history):
     return None
 
 
+def place_turn(text, history):
+    """Repair a silent final e in the decoder view only, with a CLDR match."""
+    def label(query):
+        match = re.fullmatch(r"quelle est la capital (.+)", _normalize(query))
+        if not match or not (place := _place(match[1])):
+            return query
+        return "Quelle est la capitale " + place[1] + " ?"
+
+    # Preserve the SDK transcript and the heard history. A financial question
+    # about capital, an unknown name or an assistant message is never changed.
+    return label(text), [
+        dict(turn, content=label(turn["content"]))
+        if turn.get("role") == "user" and isinstance(turn.get("content"), str)
+        else turn for turn in history
+    ]
+
+
+def contextual_request(text, history):
+    """Expand a narrow place reference from heard, contiguous pairs only.
+
+    Keep comparisons, constraints and all ambiguous history with the decoder.
+    A language follow-up can point back one more pair. Never extract entities
+    from assistant text, which can contain invented or unrelated countries.
+    """
+    query = _normalize(text)
+    if not re.fullmatch(
+        r"(?:propose|suggère|donne|cite)(?:-moi)? (?:un|une) "
+        r"(?:plat|recette|spécialité|monument|ville|lieu|dessert|boisson|sport|festival) "
+        r"(?:typique|local|locale|du pays|de ce pays|de ce territoire|là-bas)", query,
+    ):
+        return None
+    if asks_about_last_place(_question(history[-2:])):
+        history = history[:-2]
+    place = _last_place(history)
+    if not place:
+        return None
+    # Label from the public, fixed CLDR set. Do not copy previous instructions.
+    country = Locale.parse("fr").territories[place[0]]
+    return f"{text.rstrip(' .?!')} ({country}) ?"
+
+
 def _languages(place):
     code, complement = place
     labels = _catalogue()[1]

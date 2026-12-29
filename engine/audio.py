@@ -56,7 +56,9 @@ class Endpoint:
     def __init__(self, early=False, *, short_reads=False):
         self.accelerate = False
         self.v11 = os.getenv("VOICE_V11_ENDPOINT") == "1"
-        self.fast_turns = os.getenv("VOICE_V19_TURN") == "1"
+        self.fast_turns = (
+            os.getenv("VOICE_V19_TURN") == "1" or os.getenv("VOICE_V21_CALL") == "1"
+        )
         self.question_ready = False
         self.live_previews = self._EXPERIMENT if self.v11 or self.fast_turns else self._LIVE
         self.short_reads = early and short_reads

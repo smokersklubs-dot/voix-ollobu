@@ -33,6 +33,7 @@ from .prosody import (
     ConversationDelivery,
     contextual_rate,
     contour_for,
+    delivery_style,
     french,
     french_phrases,
 )
@@ -519,6 +520,7 @@ async def synthesize(
     text = _diction(text, profile["lang"], glossary=glossary)
     if not text or len(text) > MAX_TEXT or not any(c.isalnum() for c in text):
         raise ValueError("Texte vocal vide ou trop long")
+    style = delivery_style(original, style, voice)
     tempo, pitch, gain, gap = STYLES[style]
     rate = min(1.4, max(0.7, tempo * speed))
     if profile["provider"] == "flite":

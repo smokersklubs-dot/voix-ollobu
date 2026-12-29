@@ -155,7 +155,10 @@ class Worker(unittest.IsolatedAsyncioTestCase):
                     reader.take(0, len(output) // 2),
                     [{"startMs": 0, "endMs": 1000, "phoneme": "a", "predicted": True}],
                 )
-                self.assertEqual(output, render_intonation(self.source, text, "lively"))
+                expected = render_intonation(
+                    self.source, text, "lively", voice=self.payload["voice"]
+                )
+                self.assertEqual(output, expected)
                 self.assertNotEqual(output, self.source)
                 self.assertEqual(self.source, tone(135))
 

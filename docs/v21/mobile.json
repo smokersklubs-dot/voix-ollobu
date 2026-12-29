@@ -1,0 +1,58 @@
+{
+  "chromium": "149.0.7827.0",
+  "tls": "localhost test certificate",
+  "physical": false,
+  "dialogue": {
+    "requested": "auto",
+    "backend": "cpu",
+    "offloadedLayers": 0,
+    "totalLayers": 29,
+    "fallback": "cuda_unavailable",
+    "profile": "qwen3:1.7b",
+    "sha256": "3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6"
+  },
+  "models": "Whisper + Qwen3 1.7B Q4_K_M + Kitten Pico",
+  "microphone": "synthetic",
+  "measurement": {
+    "clock": "SDK performance.now()",
+    "lastInputRmsAtLeast": 0.008,
+    "firstOutputRmsAtLeast": 0.015,
+    "acousticDelayMeasured": false
+  },
+  "runs": [
+    {
+      "hardwareVerified": false,
+      "emulated": "ios",
+      "voice": "ff_amelie",
+      "captureReceipts": 2,
+      "confirmedCalls": 1,
+      "onsetMs": 1290,
+      "distinctVisemes": 3,
+      "restAfterPlayback": 1,
+      "phonemeFrames": 19,
+      "acousticFrames": 0,
+      "drafts": 1,
+      "cookieRevoked": true,
+      "reportExcludedFromHardware": true,
+      "profile": "iPhone 13",
+      "width": 390
+    },
+    {
+      "hardwareVerified": false,
+      "emulated": "android",
+      "voice": "fm_theo",
+      "captureReceipts": 2,
+      "confirmedCalls": 1,
+      "onsetMs": 941,
+      "distinctVisemes": 3,
+      "restAfterPlayback": 1,
+      "phonemeFrames": 22,
+      "acousticFrames": 0,
+      "drafts": 1,
+      "cookieRevoked": true,
+      "reportExcludedFromHardware": true,
+      "profile": "Galaxy S24",
+      "width": 360
+    }
+  ]
+}

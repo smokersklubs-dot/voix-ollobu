@@ -1,0 +1,347 @@
+{
+  "profiles": {
+    "temoin": {
+      "modelId": "qwen3:1.7b",
+      "backend": "cpu",
+      "fallback": "cuda_unavailable",
+      "all": {
+        "attempts": 25,
+        "confirmed": 25,
+        "failed": 0,
+        "clarifications": 2,
+        "incomplete": 0,
+        "below800": 5,
+        "correct": 17,
+        "useful": 17,
+        "wrong": 6,
+        "pendingReview": 0,
+        "usefulBelow800": 5,
+        "p50Ms": 1131,
+        "p90Ms": 2540,
+        "maxMs": 3440,
+        "p95Ms": 2668,
+        "targetMet": false
+      },
+      "llm": {
+        "attempts": 19,
+        "confirmed": 19,
+        "failed": 0,
+        "clarifications": 0,
+        "incomplete": 0,
+        "below800": 2,
+        "correct": 13,
+        "useful": 13,
+        "wrong": 6,
+        "pendingReview": 0,
+        "usefulBelow800": 2,
+        "p50Ms": 1380,
+        "p90Ms": 2668,
+        "maxMs": 3440,
+        "p95Ms": 3440,
+        "targetMet": false
+      },
+      "stages": {
+        "sttMs": 437,
+        "replyMs": 519,
+        "audioMs": 209
+      },
+      "meanStages": {
+        "sttMs": 600.2,
+        "replyMs": 697.1,
+        "audioMs": 292.7
+      },
+      "flags": {
+        "VOICE_V21_CALL": "0"
+      }
+    },
+    "candidat": {
+      "modelId": "qwen3:1.7b",
+      "backend": "cpu",
+      "fallback": "cuda_unavailable",
+      "all": {
+        "attempts": 25,
+        "confirmed": 25,
+        "failed": 0,
+        "clarifications": 2,
+        "incomplete": 0,
+        "below800": 4,
+        "correct": 19,
+        "useful": 19,
+        "wrong": 4,
+        "pendingReview": 0,
+        "usefulBelow800": 4,
+        "p50Ms": 1163,
+        "p90Ms": 2320,
+        "maxMs": 3141,
+        "p95Ms": 2461,
+        "targetMet": false
+      },
+      "llm": {
+        "attempts": 19,
+        "confirmed": 19,
+        "failed": 0,
+        "clarifications": 0,
+        "incomplete": 0,
+        "below800": 1,
+        "correct": 15,
+        "useful": 15,
+        "wrong": 4,
+        "pendingReview": 0,
+        "usefulBelow800": 1,
+        "p50Ms": 1300,
+        "p90Ms": 2461,
+        "maxMs": 3141,
+        "p95Ms": 3141,
+        "targetMet": false
+      },
+      "stages": {
+        "sttMs": 429,
+        "replyMs": 535,
+        "audioMs": 270
+      },
+      "meanStages": {
+        "sttMs": 590.6,
+        "replyMs": 651.8,
+        "audioMs": 293.6
+      },
+      "flags": {
+        "VOICE_V21_CALL": "1"
+      }
+    }
+  },
+  "series": {
+    "first": {
+      "temoin": {
+        "modelId": "qwen3:1.7b",
+        "backend": "cpu",
+        "fallback": "cuda_unavailable",
+        "all": {
+          "attempts": 16,
+          "confirmed": 16,
+          "failed": 0,
+          "clarifications": 1,
+          "incomplete": 0,
+          "below800": 2,
+          "correct": 10,
+          "useful": 10,
+          "wrong": 5,
+          "pendingReview": 0,
+          "usefulBelow800": 2,
+          "p50Ms": 1309.5,
+          "p90Ms": 2668,
+          "maxMs": 3440,
+          "p95Ms": 3440,
+          "targetMet": false
+        },
+        "llm": {
+          "attempts": 13,
+          "confirmed": 13,
+          "failed": 0,
+          "clarifications": 0,
+          "incomplete": 0,
+          "below800": 1,
+          "correct": 8,
+          "useful": 8,
+          "wrong": 5,
+          "pendingReview": 0,
+          "usefulBelow800": 1,
+          "p50Ms": 1419,
+          "p90Ms": 2668,
+          "maxMs": 3440,
+          "p95Ms": 3440,
+          "targetMet": false
+        },
+        "stages": {
+          "sttMs": 662,
+          "replyMs": 533,
+          "audioMs": 209
+        },
+        "meanStages": {
+          "sttMs": 623.9,
+          "replyMs": 803.1,
+          "audioMs": 285.9
+        },
+        "flags": {
+          "VOICE_V21_CALL": "0"
+        }
+      },
+      "candidat": {
+        "modelId": "qwen3:1.7b",
+        "backend": "cpu",
+        "fallback": "cuda_unavailable",
+        "all": {
+          "attempts": 16,
+          "confirmed": 16,
+          "failed": 0,
+          "clarifications": 1,
+          "incomplete": 0,
+          "below800": 2,
+          "correct": 12,
+          "useful": 12,
+          "wrong": 3,
+          "pendingReview": 0,
+          "usefulBelow800": 2,
+          "p50Ms": 1265.5,
+          "p90Ms": 2461,
+          "maxMs": 3141,
+          "p95Ms": 3141,
+          "targetMet": false
+        },
+        "llm": {
+          "attempts": 13,
+          "confirmed": 13,
+          "failed": 0,
+          "clarifications": 0,
+          "incomplete": 0,
+          "below800": 1,
+          "correct": 10,
+          "useful": 10,
+          "wrong": 3,
+          "pendingReview": 0,
+          "usefulBelow800": 1,
+          "p50Ms": 1381,
+          "p90Ms": 2461,
+          "maxMs": 3141,
+          "p95Ms": 3141,
+          "targetMet": false
+        },
+        "stages": {
+          "sttMs": 433,
+          "replyMs": 535,
+          "audioMs": 270
+        },
+        "meanStages": {
+          "sttMs": 594,
+          "replyMs": 690.4,
+          "audioMs": 291.4
+        },
+        "flags": {
+          "VOICE_V21_CALL": "1"
+        }
+      }
+    },
+    "transfer": {
+      "temoin": {
+        "modelId": "qwen3:1.7b",
+        "backend": "cpu",
+        "fallback": "cuda_unavailable",
+        "all": {
+          "attempts": 9,
+          "confirmed": 9,
+          "failed": 0,
+          "clarifications": 1,
+          "incomplete": 0,
+          "below800": 3,
+          "correct": 7,
+          "useful": 7,
+          "wrong": 1,
+          "pendingReview": 0,
+          "usefulBelow800": 3,
+          "p50Ms": 1029,
+          "p90Ms": 2540,
+          "maxMs": 2540,
+          "p95Ms": 2540,
+          "targetMet": false
+        },
+        "llm": {
+          "attempts": 6,
+          "confirmed": 6,
+          "failed": 0,
+          "clarifications": 0,
+          "incomplete": 0,
+          "below800": 1,
+          "correct": 5,
+          "useful": 5,
+          "wrong": 1,
+          "pendingReview": 0,
+          "usefulBelow800": 1,
+          "p50Ms": 1100.5,
+          "p90Ms": 2540,
+          "maxMs": 2540,
+          "p95Ms": 2540,
+          "targetMet": false
+        },
+        "stages": {
+          "sttMs": 425.0,
+          "replyMs": 433.5,
+          "audioMs": 233.0
+        },
+        "meanStages": {
+          "sttMs": 548.7,
+          "replyMs": 467.3,
+          "audioMs": 307.3
+        },
+        "flags": {
+          "VOICE_V21_CALL": "0"
+        }
+      },
+      "candidat": {
+        "modelId": "qwen3:1.7b",
+        "backend": "cpu",
+        "fallback": "cuda_unavailable",
+        "all": {
+          "attempts": 9,
+          "confirmed": 9,
+          "failed": 0,
+          "clarifications": 1,
+          "incomplete": 0,
+          "below800": 2,
+          "correct": 7,
+          "useful": 7,
+          "wrong": 1,
+          "pendingReview": 0,
+          "usefulBelow800": 2,
+          "p50Ms": 1121,
+          "p90Ms": 2320,
+          "maxMs": 2320,
+          "p95Ms": 2320,
+          "targetMet": false
+        },
+        "llm": {
+          "attempts": 6,
+          "confirmed": 6,
+          "failed": 0,
+          "clarifications": 0,
+          "incomplete": 0,
+          "below800": 0,
+          "correct": 5,
+          "useful": 5,
+          "wrong": 1,
+          "pendingReview": 0,
+          "usefulBelow800": 0,
+          "p50Ms": 1175.5,
+          "p90Ms": 2320,
+          "maxMs": 2320,
+          "p95Ms": 2320,
+          "targetMet": false
+        },
+        "stages": {
+          "sttMs": 423.5,
+          "replyMs": 515.5,
+          "audioMs": 256.5
+        },
+        "meanStages": {
+          "sttMs": 583.3,
+          "replyMs": 568.3,
+          "audioMs": 298.5
+        },
+        "flags": {
+          "VOICE_V21_CALL": "1"
+        }
+      }
+    }
+  },
+  "comparison": {
+    "pairedUseful": 17,
+    "medianDeltaMs": -10,
+    "faster": 10,
+    "slower": 7,
+    "gainedUseful": 2,
+    "lostUseful": 0
+  },
+  "routesPreserved": true,
+  "allRendered": true,
+  "physical": false,
+  "semanticsVerified": false,
+  "require95Met": false
+}

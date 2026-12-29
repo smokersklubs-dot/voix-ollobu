@@ -10,10 +10,11 @@ from datetime import datetime
 
 import aiohttp
 
-from . import world
+from . import local_answers, world
 from .audio import pcm_info, wav
 from .dialogue import (
-    DIRECT_FR, EXPLAIN_FR, VOICE_BRIEF, brief_request, direct_request, instruction, model_turn,
+    CALL_FR, DIRECT_FR, EXPLAIN_FR, VOICE_BRIEF, brief_request, direct_request,
+    instruction, model_turn,
 )
 from .glossary import HEADER, prompt
 from .local import local_url
@@ -154,6 +155,10 @@ class Providers:
             self.low_latency and self.model == "qwen3:1.7b"
             and os.getenv("VOICE_V20_DIRECT") == "1"
         )
+        self.conversation = (
+            self.low_latency and self.model == "qwen3:1.7b"
+            and os.getenv("VOICE_V21_CALL") == "1"
+        )
         self.parallel = asyncio.Semaphore(3)
 
     async def audio_answer(self, pcm):
@@ -267,6 +272,8 @@ class Providers:
         standalone = not history
         live = self.low_latency and lang == "fr"
         if live:
+            if self.conversation and pc is None and style == "neutral":
+                text, history = local_answers.place_turn(text, history)
             text, history = model_turn(text, history)
             # Keep explanatory questions on the fuller instruction.
             if re.match(
@@ -310,6 +317,17 @@ class Providers:
             and pc is None and standalone and direct_request(original_text)
         ):
             system = DIRECT_FR
+        if self.conversation and pc is None and lang == "fr" and style == "neutral":
+            # "pays" also begins with the payment guard's "pay". Only the
+            # closed contextual grammar may resolve this before direct_request.
+            resolved = local_answers.contextual_request(text, history) if history else None
+            if resolved:
+                text, history = resolved, []
+            if resolved or (
+                not history and direct_request(text)
+                and not re.match(r"^qui\b", text, re.I)
+            ):
+                system = CALL_FR
         messages = [
             {
                 "role": "system",

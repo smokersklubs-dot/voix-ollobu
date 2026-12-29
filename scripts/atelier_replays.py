@@ -1,4 +1,4 @@
-"""Private, offline re-synthesis of answers from the published V20 lab only."""
+"""Private, offline re-synthesis of answers from the published V20 or V21 lab only."""
 
 import base64
 import os
@@ -36,15 +36,25 @@ def render(pairs, speak):
     return pairs
 
 
-def replays():
+def replays(*, v21=False):
     # The caller cannot supply a text, report path or microphone recording.
-    report = campaign(LAB)
-    if report != score_v19.read(LAB / "bilan.json"):
-        raise ValueError("Le bilan de l’Atelier ne correspond plus aux essais")
-    flags = report["profiles"]["direct"]["flags"]
-    if {k for k, v in flags.items() if v == "1"} != {"VOICE_V20_DIRECT"}:
-        raise ValueError("Le profil de réponse directe a changé")
-    pairs = examples(LAB)
+    if v21:
+        from scripts import score_v21
+
+        report = score_v21.campaign()
+        if report != score_v19.read(score_v21.DEFAULT / "bilan.json"):
+            raise ValueError("Le bilan V21 ne correspond plus aux essais")
+        if report["profiles"]["candidat"]["flags"] != {"VOICE_V21_CALL": "1"}:
+            raise ValueError("Le profil de conversation V21 a changé")
+        pairs = score_v21.examples()
+    else:
+        report = campaign(LAB)
+        if report != score_v19.read(LAB / "bilan.json"):
+            raise ValueError("Le bilan de l’Atelier ne correspond plus aux essais")
+        flags = report["profiles"]["direct"]["flags"]
+        if {k for k, v in flags.items() if v == "1"} != {"VOICE_V20_DIRECT"}:
+            raise ValueError("Le profil de réponse directe a changé")
+        pairs = examples(LAB)
     from engine.inference import Models
     from engine.levels import balance, voice_gain
 

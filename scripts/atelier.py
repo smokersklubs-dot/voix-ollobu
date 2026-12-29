@@ -293,7 +293,7 @@ def _performance(path):
     return result
 
 
-def _tuning(path):
+def _tuning(path, *, v21=False):
     """Only publish aggregate figures and fixed labels, never an arbitrary profile name."""
     names = {
         "temoin": "Témoin",
@@ -304,6 +304,9 @@ def _tuning(path):
         "direct": "Réponse directe",
         "combine": "Réponse directe + écoute et pause",
     }
+    version = "V21" if v21 else "V20"
+    if v21:
+        names = {"temoin": "Témoin", "candidat": "V21"}
     data = json.loads(_read(path, 131072).decode("utf-8"), object_pairs_hook=_unique)
     try:
         profiles = data["profiles"]
@@ -311,11 +314,13 @@ def _tuning(path):
             data["physical"] is not False or data["semanticsVerified"] is not False
             or not isinstance(profiles, dict) or len(profiles) < 2
         ):
-            raise ValueError("Comparatif V20 de laboratoire attendu")
+            raise ValueError(f"Comparatif {version} de laboratoire attendu")
+        if v21 and profiles.keys() != names.keys():
+            raise ValueError("Profils V21 incompatibles")
         base = profiles["temoin"]
         count = base["all"]["attempts"]
         if type(count) is not int or not 1 <= count <= 100000:
-            raise ValueError("Nombre de tours V20 invalide")
+            raise ValueError(f"Nombre de tours {version} invalide")
         rows = []
         order = [key for key in names if key in profiles] + sorted(profiles.keys() - names.keys())
         for key in order:
@@ -328,20 +333,34 @@ def _tuning(path):
                 or any(llm[k] > total[k] for k in llm if k not in ("p50Ms", "p95Ms"))
                 or total["pendingReview"]
             ):
-                raise ValueError("Séries V20 incompatibles")
+                raise ValueError(f"Séries {version} incompatibles")
             rows.append({
                 "name": names.get(key, f"Variante {len(rows) + 1}"),
                 "all": total, "llm": llm,
             })
+        if v21:
+            candidate = profiles["candidat"]
+            complete = all(not row["all"]["failed"] for row in rows)
+            routes = data["routesPreserved"]
+            passed = complete and routes and all(candidate[k]["targetMet"] for k in ("all", "llm"))
+            if (
+                type(routes) is not bool or data["allRendered"] is not complete
+                or data["require95Met"] is not passed
+            ):
+                raise ValueError("Objectif V21 incohérent")
+            return {
+                "profiles": rows, "emotions": [], "require95Met": passed,
+                "modelId": base["modelId"], "backend": base["backend"], "fallback": base["fallback"],
+            }
         return {
             "modelId": base["modelId"], "backend": base["backend"],
             "fallback": base["fallback"], "rows": rows,
         }
     except (TypeError, KeyError) as exc:
-        raise ValueError("Comparatif V20 incomplet") from exc
+        raise ValueError(f"Comparatif {version} incomplet") from exc
 
 
-def bundle(directory: Path, bench: Path, *, with_replays=False) -> str:
+def bundle(directory: Path, bench: Path, *, with_replays=False, with_emotions=False) -> str:
     """Return bounded JSON safe inside the studio's application/json script."""
     index = json.loads(
         _read(directory / "index.json", 16384).decode("utf-8"),
@@ -387,12 +406,24 @@ def bundle(directory: Path, bench: Path, *, with_replays=False) -> str:
     tuning = bench.parent.parent / "v20/bilan.json"
     if tuning.exists():
         dataset["tuning"] = _tuning(tuning)
+    comparison = bench.parent.parent / "v21/mesures/bilan.json"
+    if comparison.exists():
+        dataset["v21"] = _tuning(comparison, v21=True)
+    if with_emotions:
+        if "v21" not in dataset:
+            raise ValueError("Les écoutes émotionnelles nécessitent le bilan V21")
+        from scripts.emotions_v21 import comparisons
+
+        dataset["v21"]["emotions"] = comparisons()
     if with_replays:
-        if tuning.resolve() != ROOT / "docs/v20/bilan.json" or "tuning" not in dataset:
+        if with_replays == "v21":
+            if comparison.resolve() != ROOT / "docs/v21/mesures/bilan.json" or "v21" not in dataset:
+                raise ValueError("Les écoutes nécessitent le bilan V21 du dépôt")
+        elif tuning.resolve() != ROOT / "docs/v20/bilan.json" or "tuning" not in dataset:
             raise ValueError("Les écoutes nécessitent le bilan V20 du dépôt")
         from scripts.atelier_replays import replays
 
-        dataset["replays"] = replays()
+        dataset["replays"] = replays(v21=with_replays == "v21")
     payload = json.dumps(dataset, separators=(",", ":"), allow_nan=False)
     return (
         payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
@@ -405,7 +436,7 @@ def _once(source, marker, value):
     return source.replace(marker, value)
 
 
-def portable(directory: Path, root: Path = ROOT, *, with_replays=False) -> str:
+def portable(directory: Path, root: Path = ROOT, *, with_replays=False, with_emotions=False) -> str:
     def source(name):
         return _read(root / "demo" / name, 512 * 1024).decode("utf-8")
 
@@ -440,16 +471,29 @@ def portable(directory: Path, root: Path = ROOT, *, with_replays=False) -> str:
         '<script type="module" src="/demo/atelier.mjs"></script>',
         f'<script type="module">{module}</script>',
     )
-    return _once(page, "__DATASET__", bundle(directory, root / "docs/v16/rendu.json", with_replays=with_replays))
+    payload = bundle(
+        directory, root / "docs/v16/rendu.json",
+        with_replays=with_replays, with_emotions=with_emotions,
+    )
+    return _once(page, "__DATASET__", payload)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument(
+    replay = parser.add_mutually_exclusive_group()
+    replay.add_argument(
+        "--replays-v21", dest="replays", action="store_const", const="v21", default=False,
+        help="Resynthétiser localement les réponses témoin et V21 avec Kitten Pico",
+    )
+    replay.add_argument(
         "--replays", action="store_true",
         help="Resynthétiser localement les réponses témoin et V20 avec Kitten Pico",
+    )
+    parser.add_argument(
+        "--emotions", action="store_true",
+        help="Synthétiser les paires neutres et expressives de la V21",
     )
     args = parser.parse_args()
     _check_path(args.output)
@@ -457,7 +501,7 @@ def main():
         ROOT
     ):
         parser.error("Choisir un nouveau fichier HTML privé hors du dépôt.")
-    page = portable(args.directory, with_replays=args.replays)
+    page = portable(args.directory, with_replays=args.replays, with_emotions=args.emotions)
     with open(
         args.output,
         "x",

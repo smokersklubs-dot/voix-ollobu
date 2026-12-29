@@ -19,6 +19,7 @@ from .catalogue import EXTRA_VOICES, extra_languages, installed, style_vector
 from .catalogue import MODEL_LANG as LANG
 from .controls import DEFAULTS, RESPONSES
 from .device import policy, speech_providers
+from .dialogue import direct_request
 from .glossary import HEADER, prompt, pronounce
 from .isolate import offline
 from .kitten import KITTEN_FR
@@ -233,10 +234,11 @@ class Models:
             ctx = 192 if len(x) <= 54400 else 256 if len(x) <= 71200 else 512
         compact = refine and french_final and not hint and len(x) <= 40960
         balanced = os.getenv("VOICE_V19_ASR") == "1"
+        conversation = os.getenv("VOICE_V21_CALL") == "1"
         if compact:
             # On the second pass give short, ambiguous turns more acoustic
             # context without modifying their pitch, speed or vocabulary.
-            ctx = 128 if not balanced and len(x) <= 33600 else 160
+            ctx = 128 if not (balanced or conversation) and len(x) <= 33600 else 160
         if preview and lang == "fr" and len(x) <= 54400 and ctx == 512:
             ctx = 192
         text = whisper_text(recognizer, x, lang, ctx, hint)
@@ -255,7 +257,8 @@ class Models:
                 or not probs
                 or not (
                     sum(probs) / len(probs) >= 0.74
-                    or (balanced and balanced_turn(text, probs, len(x)))
+                    or ((balanced or (conversation and direct_request(text)))
+                        and balanced_turn(text, probs, len(x)))
                 )
                 or min(probs) < 0.105
                 or "[" in text
@@ -327,8 +330,8 @@ def split_speech(text):
         yield text
 
 
-def create():
-    m = Models()
+def create(*, models=None):
+    m = Models() if models is None else models
 
     @web.middleware
     async def guard(r, handler):
@@ -478,7 +481,9 @@ def create():
             from .prosody import render_intonation
 
             source = m.speak(line, selected, tempo)
-            adjusted = PredictedAudio(render_intonation(source, line, contour))
+            adjusted = PredictedAudio(
+                render_intonation(source, line, contour, voice=selected)
+            )
             if len(adjusted) != len(source):
                 raise ValueError("Durée audio incohérente")
             adjusted.alignment = getattr(source, "alignment", ())

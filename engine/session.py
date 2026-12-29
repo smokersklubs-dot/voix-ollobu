@@ -21,7 +21,7 @@ from .dialogue import (
 )
 from .host import FinalTurn, VoiceHost
 from .providers import LocalPiece, Transcript, sentences
-from .service_intents import consultation
+from .service_intents import consultation, tracking_question
 from .tts import STYLES, synthesize, voices
 
 
@@ -388,8 +388,14 @@ class Session:
             and lang == "fr"
             and getattr(self.providers, "local_tools", False) is True
         ):
+            if getattr(self.providers, "conversation", False) is True and tracking_question(text):
+                # No host is connected here. Never invent delivery progress or
+                # ask for an order number we would be unable to check.
+                return ("clarification", "Je n’ai pas accès au suivi dans cet appel.")
             if self.unclear_topic and local_answers.asks_about_last_place(text):
                 return ("clarification", "De quel pays parles-tu ?")
+            if getattr(self.providers, "conversation", False) is True:
+                return local_answers.resolve(*local_answers.place_turn(text, self.history))
             return local_answers.resolve(text, self.history)
         return None
 
