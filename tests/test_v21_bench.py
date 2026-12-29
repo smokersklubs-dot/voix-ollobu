@@ -70,6 +70,30 @@ class Launcher(unittest.TestCase):
         self.assertEqual(self.calls, [])
         self.assertFalse(self.base.exists())
 
+    def test_tuned_threads_are_explicit_and_match_both_profiles(self):
+        counts = bench.thread_profile("3,3,2")
+        before = bench.environment("cpu", "temoin", threads=counts)
+        after = bench.environment("cpu", "candidat", threads=counts)
+        self.assertEqual(after, dict(before, VOICE_V21_CALL="1"))
+        self.assertEqual(
+            [before[k] for k in ("WHISPER_THREADS", "VOICE_LLM_THREADS",
+                                "MODEL_THREADS", "OMP_NUM_THREADS")],
+            ["3", "3", "2", "2"],
+        )
+        self.assertEqual(bench.environment("cpu", "temoin")["WHISPER_THREADS"], "6")
+
+    def test_bad_thread_budgets_are_rejected_before_launch(self):
+        import argparse
+
+        for value in ("0,3,2", "3,3", "3,3,65", "x,3,2", "3,3,2,2"):
+            with self.subTest(value=value), self.assertRaises(argparse.ArgumentTypeError):
+                bench.thread_profile(value)
+        for value in ((0, 3, 2), (3, 3), ("3", 3, 2), (True, 3, 2)):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                bench.run(self.base, "cpu", threads=value)
+        self.assertFalse(self.base.exists())
+        self.assertEqual(self.calls, [])
+
     def test_paired_25(self):
         self.assertEqual(bench.run(self.base, "cuda-llm"), 0)
         self.assertEqual(self.calls, ["generate", "generate-extra", "temoin",
