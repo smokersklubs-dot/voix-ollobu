@@ -131,7 +131,7 @@ def local_models(port):
     return env
 
 
-async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
+async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP, *, expressive=False):
     key = secrets.token_urlsafe(32)
     with ExitStack() as stack:
         with socket.socket() as test:
@@ -142,6 +142,16 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
         sock.bind(("127.0.0.1", 0))
         url = f"http://127.0.0.1:{sock.getsockname()[1]}"
         env["VOICE_ORIGINS"] = url
+        scenario = SCENARIO
+        if expressive:
+            env["VOICE_V21_EMOTION"] = "1"
+            scenario = scenario.replace("autoReconnect:false,voice,",
+                                        "autoReconnect:false,voice,style:'lively',").replace(
+                "if(type==='reply'){",
+                "if(type==='reply'){(result.styles??=[]).push(e.style);",
+            )
+            if "style:'lively'" not in scenario or "result.styles" not in scenario:
+                raise RuntimeError("Instrumentation de style indisponible")
         stack.enter_context(patch.dict(os.environ, env, clear=True))
         launch(stack, "engine.inference", env, worker + "/health")
         profile = PROFILES[env["VOICE_QWEN_PROFILE"]]
@@ -163,9 +173,8 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
                 )
                 try:
                     groups = [(i,) for i in range(len(questions))]
-                    groups.append(
-                        tuple(range(len(questions), len(questions + follow_up)))
-                    )
+                    if follow_up:
+                        groups.append(tuple(range(len(questions), len(questions + follow_up))))
                     for indices in groups:
                         samples = [
                             (fixtures / f"q-{i}.wav").read_bytes() for i in indices
@@ -179,7 +188,7 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
                             "clips": [base64.b64encode(x).decode() for x in samples],
                         }
                         try:
-                            results = await page.evaluate(SCENARIO, params)
+                            results = await page.evaluate(scenario, params)
                         except BrowserError as exc:
                             print(str(exc)[:155], flush=True)
                             results = [{"failed": True} for _ in samples]
@@ -244,6 +253,9 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP):
             "input": "synthetic ff_siwis",
             "runs": rows,
         }
+        if expressive:
+            data.update(physical=False, requestedStyle="lively")
+            data["optimizations"]["VOICE_V21_EMOTION"] = env["VOICE_V21_EMOTION"]
         if os.getenv("DIALOGUE_REPORT"):
             Path(os.environ["DIALOGUE_REPORT"]).write_text(
                 json.dumps(data, ensure_ascii=False, indent=2) + "\n"

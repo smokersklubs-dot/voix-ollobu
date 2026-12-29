@@ -195,6 +195,7 @@ class Providers:
         short_read=False,
         conversational=False,
         refine=False,
+        reference=False,
     ):
         if not self.stt_url:
             raise RuntimeError("STT unavailable")
@@ -240,7 +241,7 @@ class Providers:
         result = json.loads(buf)
         if "X-Ollobu-Conversation" in headers and result.get("refine") is True:
             # One retry on the regular model. Do not retain the rejected text.
-            candidate = await self.transcribe(pcm, lang, refine=True)
+            candidate = await self.transcribe(pcm, lang, refine=not reference)
             for k, ms in Transcript("", lang, result).timings.items():
                 candidate.timings[k] = round(candidate.timings.get(k, 0) + ms, 1)
             return candidate

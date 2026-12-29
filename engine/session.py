@@ -17,6 +17,7 @@ from .dialogue import (
     input_echo,
     lead_with_result,
     short_fact,
+    spoken_clause,
     unfinished,
 )
 from .host import FinalTurn, VoiceHost
@@ -472,13 +473,33 @@ class Session:
         start = time.monotonic()
         try:
             hints = self._glossary(lang)
+            short = bool(getattr(self.vad, "accelerate", False) and self.history and self.vad.voiced < 55)
+            reference = (
+                short and len(self.history) >= 2 and lang == "fr"
+                and not self.unclear_topic and self.pc is None
+                and getattr(self.providers, "conversation", False) is True
+                and local_answers.public_topic(self.history[-2]["content"])
+            )
             if (
                 getattr(self.vad, "accelerate", False)
-                and not hints
-                and not (self.history and self.vad.voiced < 55)
+                and not hints and (not short or reference)
                 and 51200 <= len(data) <= 153600
             ):
-                result = await self.recognize(data, lang, conversational=True)
+                options = {"reference": True} if reference else {}
+                result = await self.recognize(data, lang, conversational=True, **options)
+                if reference and getattr(result, "local_draft", False) and (
+                    result[1] != "fr"
+                    or not local_answers.verified_place_reference(result[0], self.history)
+                ):
+                    # The quick read cannot introduce a new subject, an amount,
+                    # a control or an action. Always replay the whole recording.
+                    if epoch != self.turn:
+                        return None
+                    initial = result
+                    result = await self.recognize(data, lang)
+                    if isinstance(result, Transcript):
+                        for key, delay in initial.timings.items():
+                            result.timings[key] = round(result.timings.get(key, 0) + delay, 1)
                 text, language = result
                 if epoch != self.turn or not text:
                     return None
@@ -487,9 +508,12 @@ class Session:
                     if getattr(result, "uncertain", False):
                         return result, start, time.monotonic()
                     if self.read_only(text, language):
-                        self.vad.read_ready = True
+                        if not reference:
+                            self.vad.read_ready = True
                     else:
-                        self.offer_draft(epoch, result)
+                        # Keep the more conservative silence boundary even
+                        # when the compact transcription matched a place.
+                        self.offer_draft(epoch, result, followup=reference)
                 return result, start, time.monotonic()
             if (
                 self.short_reads
@@ -913,6 +937,12 @@ class Session:
                                 ):
                                     question = follow_up(text, self.dialogue_history()) or text
                                 part = lead_with_result(question, part)
+                            if (
+                                source == "llm" and self.pc is None and lang == "fr"
+                                and getattr(self.providers, "conversation", False) is True
+                                and persona(opts) == "neutral"
+                            ):
+                                part = spoken_clause(text, part)
                             if source == "llm" and not parts and input_echo(text, part):
                                 part = "Peux-tu préciser ta demande ?"
                                 source = "clarification"

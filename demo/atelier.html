@@ -151,13 +151,14 @@
           </div>
           <div class="emotionPair">
             <label>Voix<select id="emotionVoice"></select></label>
-            <label>Intention<select id="emotionStyle"></select></label>
+            <label>Intention ou situation<select id="emotionStyle"></select></label>
           </div>
           <div class="emotionPlayer">
+            <p id="emotionContext" aria-live="polite" hidden></p>
             <blockquote id="emotionText"></blockquote>
             <div class="emotionPair">
               <button id="emotionNeutral" data-take="neutral" aria-pressed="false"><i data-icon="play"></i>A · Neutre</button>
-              <button id="emotionExpressive" data-take="expressive" aria-pressed="false"><i data-icon="play"></i>B · Expressif</button>
+              <button id="emotionExpressive" data-take="expressive" aria-pressed="false"><i data-icon="play"></i><span id="emotionTakeLabel">B · Expressif</span></button>
             </div>
             <audio id="emotionAudio" hidden></audio>
             <div id="emotionStatus" role="status"></div>

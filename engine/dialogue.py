@@ -281,3 +281,35 @@ def lead_with_result(question, phrase):
         ):
             return tail
     return phrase
+
+
+def spoken_clause(question, phrase):
+    """Clean local French prose before it reaches both speech and heard history."""
+    if (
+        re.search(r"\b(?:tradu\w*|répèt\w*|répét\w*|épell?\w*|dicte|cite|prononce|"
+                  r"anglais|markdown|code|écris|symboles?|calcul\w*|formule\w*|"
+                  r"expression\w*|math\w*|multipl\w*|équation\w*|produit de)\b", question, re.I)
+        or any(c in phrase for c in ('"', "«", "»", "`", "/", "=", "<", ">", "@"))
+    ):
+        return phrase
+    # Strip paired emphasis around words only, never arithmetic or an
+    # unmatched asterisk. Preserve punctuation and the user's transcript.
+    phrase = re.sub(
+        r"(?<![\w*])(\*{1,2})([A-Za-zÀ-ÖØ-öø-ÿŒœ]"
+        r"(?:[A-Za-zÀ-ÖØ-öø-ÿŒœ'’ -]{0,58}[A-Za-zÀ-ÖØ-öø-ÿŒœ])?)\1(?![\w*])",
+        r"\2", phrase,
+    )
+    # A small bilingual decoder can insert the English relative pronoun
+    # in an otherwise French explanation. Require explicit agreement.
+    if re.match(r"^(?:explique|pourquoi|comment|décris|qu['’]est-ce|que (?:signifie|veut))\b",
+                question.strip(), re.I):
+        def relative(match):
+            pronoun = "lequel" if match[1].casefold() in ("un", "le") else "laquelle"
+            return match[0].removesuffix(match[2]) + pronoun
+
+        phrase = re.sub(
+            r"\b(un|une|le|la) [a-zà-ÿœ-]+ (?:par|dans|avec|sur) (which)"
+            r"(?= (?:les?|la|des|une?|nous|vous|ils?|elles?|on|je|tu)\b)",
+            relative, phrase, flags=re.I,
+        )
+    return phrase

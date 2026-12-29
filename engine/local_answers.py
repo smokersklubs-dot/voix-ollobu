@@ -216,6 +216,16 @@ def public_topic(text):
     return bool(match and _place(match[1]))
 
 
+def verified_place_reference(text, history):
+    """Only substitute a compact read for a full one on a closed country reference."""
+    from .dialogue import follow_up
+
+    if not history or not public_topic(_question(history[-2:])):
+        return False
+    expanded = follow_up(text, history)
+    return bool(expanded and public_topic(expanded))
+
+
 def _suggestions():
     """Closed spoken grammar. A repeated boundary sound may merge in ASR."""
     pairs = {}

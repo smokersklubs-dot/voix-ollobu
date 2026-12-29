@@ -378,6 +378,7 @@ dialog::backdrop{background:#10183161;backdrop-filter:blur(4px)}
 .emotionPair{margin-top:16px}
 .emotionPair label{min-width:0}
 .emotionPlayer{padding:22px;border-radius:16px;margin:16px 0;text-align:center}
+#emotionContext{color:#c8cee9;font-size:15px;line-height:1.55;margin:0 auto 13px;max-width:50ch}
 .emotionPlayer blockquote{margin:0;font-size:clamp(17px,2vw,22px);font-weight:550;letter-spacing:-.025em}
 .emotionPlayer button,#emotionVote [data-choice]{border-radius:11px;min-height:44px;padding:8px 12px;font-size:14px}
 .emotionPlayer button{background:#ffffff19;color:white;border:1px solid #ffffff36}

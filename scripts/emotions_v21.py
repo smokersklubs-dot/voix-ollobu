@@ -107,7 +107,11 @@ async def lab():
 
 
 def comparisons():
-    return asyncio.run(lab())[0]
+    from scripts.emotion_context_v21 import lab as contextual_lab
+
+    pairs = asyncio.run(lab())[0]
+    asyncio.run(contextual_lab(pairs=pairs))
+    return pairs
 
 
 if __name__ == "__main__":

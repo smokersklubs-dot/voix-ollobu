@@ -80,3 +80,87 @@ class Topic(unittest.TestCase):
         self.call.providers.conversation = False
         self.assertEqual(self.call.dialogue_history(), self.call.history)
         self.assertIsNot(self.call.dialogue_history(), self.call.history)
+
+
+class FollowUpRead(unittest.IsolatedAsyncioTestCase):
+    async def prepare(self, quick, *, active=True, unclear=False, country=True, live=False, local=False):
+        from engine.providers import Transcript
+        call = Session.__new__(Session)
+        call.providers = SimpleNamespace(conversation=active)
+        call.vad = SimpleNamespace(accelerate=True, speaking=False, voiced=42)
+        call.turn = 17
+        call.book = call.pc = None
+        call.short_reads = False
+        if live:
+            import asyncio
+            call.vad.speaking = True
+            call.vad.read_ready = False
+            call.prepared = asyncio.current_task()
+            call.read_only = lambda *a: local
+            self.followups = []
+            call.offer_draft = lambda *a, **kw: self.followups.append(kw["followup"])
+        else:
+            call.prepared = None
+        call.unclear_topic = unclear
+        call.history = [
+            {"role": "user", "content": ("Quelle est la monnaie du Japon ?" if country
+                                        else "Quel est le prix de cet objet ?")},
+            {"role": "assistant", "content": "Le yen."},
+        ]
+        reads = []
+
+        async def recognize(data, lang, **hints):
+            reads.append(hints)
+            if hints:
+                return Transcript(quick, lang, {"draft": "qwen-local-v1", "computeMs": 17})
+            return Transcript("Autre question.", lang, {"computeMs": 23})
+
+        call.recognize = recognize
+        result, _, _ = await call.prepare(17, bytes(64000), "fr")
+        if live:
+            self.assertFalse(call.vad.read_ready)
+        return reads, result
+
+    async def test_live_followup_preserves_longer_pause_even_after_recheck(self):
+        for text in ("Et celle de la Suède ?", "Et celle du client ?"):
+            for local in (True, False):
+                await self.prepare(text, live=True, local=local)
+                self.assertEqual(self.followups, [] if local else [True])
+
+    async def test_only_confirmed_country_followup_skips_long_encoder(self):
+        q = "Et celle de la Suède ?"
+        reads, result = await self.prepare(q)
+        self.assertEqual(reads, [{"conversational": True, "reference": True}])
+        self.assertEqual(result[0], q)
+        for kw in (dict(active=False), dict(unclear=True), dict(country=False)):
+            reads, result = await self.prepare(q, **kw)
+            self.assertEqual(reads, [{}])
+            self.assertEqual(result[0], "Autre question.")
+
+    async def test_no_new_subject_control_or_action_from_a_short_probe(self):
+        for text in ("Et celui du Canada ?", "Et celle du client ?", "Stop.",
+                     "Lis 10 messages.", "Et celle du Canada et du Maroc ?"):
+            reads, result = await self.prepare(text)
+            self.assertEqual(reads, [{"conversational": True, "reference": True}, {}])
+            self.assertEqual(result[0], "Autre question.")
+            self.assertEqual(result.timings["sttComputeMs"], 40)
+
+
+class SpokenFrench(unittest.TestCase):
+    def test_only_plain_french_prose_has_emphasis_and_relative_pronouns_cleaned(self):
+        from engine.dialogue import spoken_clause
+
+        line = "Un procédé par which on conserve les **aliments**."
+        question = "Explique-moi la réfrigération."
+        self.assertEqual(spoken_clause(question, line),
+                         "Un procédé par lequel on conserve les aliments.")
+        self.assertEqual(spoken_clause(question, "La boîte dans which les objets sont rangés."),
+                         "La boîte dans laquelle les objets sont rangés.")
+        self.assertEqual(spoken_clause(question, "Une boîte avec which we pack."),
+                         "Une boîte avec which we pack.")
+        for q in ("Traduis ceci.", "Écris le texte.", "Répète.", "Explique le markdown."):
+            self.assertEqual(spoken_clause(q, line), line)
+        self.assertEqual(spoken_clause("Donne la formule de l’aire du disque.",
+                                       "Aire : r *pi* r."), "Aire : r *pi* r.")
+        for text in ("3 * 4 = 12", "3 * x * 4", "a * b * c", "Série A*B", "*Fichier", "« Un procédé par which on… »"):
+            self.assertEqual(spoken_clause(question, text), text)

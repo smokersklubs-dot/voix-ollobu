@@ -521,7 +521,9 @@ if (v21?.profiles?.length) {
     };
     const voice=$('emotionVoice'), style=$('emotionStyle');
     const names={ff_amelie:'Amélie',fm_theo:'Théo'};
-    const styles={warm:'Chaleur',calm:'Calme',lively:'Enthousiasme'};
+    const styles={warm:'Chaleur',calm:'Calme',lively:'Enthousiasme',neutral:'Neutre',
+      'context-lively':'Encouragement','context-calm':'Inquiétude',
+      'context-warm':'Découragement','context-neutral':'Paiement refusé'};
     const choices=all('#emotionVote [data-choice]');
     // Each pair gets an independent, in-memory ballot. No persistence or upload.
     const ballots=new Map();
@@ -531,6 +533,14 @@ if (v21?.profiles?.length) {
     function selectPair() {
       halt();
       const pair=takes.find(row=>row.voice===voice.value&&row.style===style.value);
+      const context=$('emotionContext');
+      context.hidden=!pair.question;
+      context.textContent=pair.question?'Tu dis « '+pair.question+' » '+
+        (pair.selectedStyle==='neutral'?'Le paiement impose ici le même ton neutre pour A et B.':
+          'Ollobu adapte le ton de la réponse en B.'):'';
+      const label='B · '+(pair.question?styles[pair.selectedStyle]:'Expressif');
+      $('emotionTakeLabel').textContent=label;
+      choices.find(b=>b.dataset.choice==='expressive').textContent=label;
       $('emotionText').textContent='« '+pair.text+' »';
       if (!ballots.has(pair)) ballots.set(pair,{completed:new Set(),vote:null});
       const ballot=ballots.get(pair);

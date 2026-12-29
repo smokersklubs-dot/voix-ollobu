@@ -123,3 +123,12 @@ VOICE_KITTEN_FR=pico VOICE_LOW_LATENCY=1 VOICE_V17_PICO=1 \
   python -m scripts.emotion_context_v21
 python -W error -m unittest -v tests.test_v21_emotion_context
 ```
+
+### Écoute privée dans l’Atelier
+
+L’option `--emotions` ajoute aux six paires d’intonation huit paires qui
+gardent la même réponse. Dans **Conversation et émotions**, sélectionner une
+voix puis une situation. A fait entendre la prise neutre. B fait entendre
+le style retenu à partir du texte affiché. Pour le paiement, A et B sont
+identiques. Les votes sont propres à chaque paire et s’effacent au rechargement.
+Aucune piste sonore privée n’est publiée avec les mesures.

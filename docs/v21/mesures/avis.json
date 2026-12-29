@@ -1,8 +1,7 @@
 {
   "b3fe04aa89deb486c10becb167b6960814be0eaeb995a6e4cb49bf5e888e23cf": {
     "turns": [
-      "temoin:4",
-      "candidat:4"
+      "temoin:4"
     ],
     "verdict": "correct"
   },
@@ -12,7 +11,7 @@
     ],
     "verdict": "wrong"
   },
-  "852376898602034b2411b1e1ebe87cab37f2c2b86c3fd03f873c9c29b0d71104": {
+  "146b97a092d761d2b46237e12acddb5a5546571e98340fd939114efacab1c239": {
     "turns": [
       "temoin:6"
     ],
@@ -43,35 +42,47 @@
     ],
     "verdict": "wrong"
   },
+  "5e0a4f6a7a91b99dbf94dee2485ecd7633d4e8eda78f545797a42f13cd6261a1": {
+    "turns": [
+      "candidat:4"
+    ],
+    "verdict": "correct"
+  },
   "601edb19998cf1efdc9a28eabcc2efb248d3c9cf9cb21417f7f05b1f4a80ffdc": {
     "turns": [
       "candidat:5"
     ],
     "verdict": "correct"
   },
-  "82bde1278c9df20db40713ef9cbff5de046959f4cded2c8348502cf35e64d69e": {
+  "864c750faf04e8dbe131e9282f920c564623b2fe59e0b702ea983bcc8c61542c": {
     "turns": [
       "candidat:6"
     ],
     "verdict": "correct"
   },
-  "44a9870652eea9f29ff3d1c571dbee7f1da19afcf4d24ab88d8132449915b900": {
+  "00af59f35bdb3de5af54562580d40246d191a84ad9243e8970d4947b29077035": {
     "turns": [
       "candidat:8"
     ],
     "verdict": "correct"
   },
-  "15b4d1489e12472c583c5e73fa9598ad9066739df0b0f11c82aa2dae46c28bcd": {
+  "282a513b19c12eb287ac08e51ebb539874640877cdf6833c66e18bfaa85659d0": {
     "turns": [
       "candidat:9"
     ],
-    "verdict": "wrong"
+    "verdict": "correct"
   },
-  "089e56af2c56e1006cb24d64881fd8565ad0bd92f61c2ed8e851ecc7161f9bcf": {
+  "8513d3f80bb0bef1e3d0ce19afdddaec1f4f1889290865b1dc747f2ec521d7fe": {
     "turns": [
       "candidat:12"
     ],
     "verdict": "correct"
+  },
+  "504335fb563df0fd3b251b84837e6db101264c5b3c37d35ecb27ac9362b8a6d9": {
+    "turns": [
+      "candidat:16"
+    ],
+    "verdict": "wrong"
   },
   "8857f2d6ba0853b189ed75eb627681e1c2d560362764eab8277c61b061dc9f16": {
     "turns": [
@@ -81,7 +92,8 @@
   },
   "05b51859a4c52242952fc8beabed806223e7ee774bab3a41da955467569c20d2": {
     "turns": [
-      "temoin-extra:4"
+      "temoin-extra:4",
+      "candidat-extra:4"
     ],
     "verdict": "correct"
   },
@@ -91,7 +103,7 @@
     ],
     "verdict": "correct"
   },
-  "10125203ecab164bb423050004f227489cedde7693ca28d53aa9163481330a61": {
+  "982002befea84f200cfc5c72b40b16ff19d730c37dcce0599d4a30899fdfc6d6": {
     "turns": [
       "candidat-extra:1"
     ],

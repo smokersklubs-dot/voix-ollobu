@@ -1,6 +1,7 @@
 """Measure contextual French delivery through a local Kitten HTTP worker."""
 
 import asyncio
+import base64
 from functools import lru_cache
 import json
 import os
@@ -8,6 +9,7 @@ from unittest.mock import patch
 
 from aiohttp.test_utils import TestServer
 
+from engine.audio import wav
 from engine.inference import Models, create
 from engine.prosody import call_style
 from scripts.emotions_v21 import VOICES, render
@@ -21,7 +23,7 @@ CASES = (
 )
 
 
-async def lab():
+async def lab(*, pairs=None):
     with patch.dict(
         os.environ, VOICE_KITTEN_FR="pico", VOICE_BREATH="0", MODEL_WARMUP="0",
         VOICE_KOKORO="1", VOICE_LOCAL="1", VOICE_KOKORO_LANGS="fr",
@@ -45,6 +47,14 @@ async def lab():
                     if (pcm == neutral) != (expected == "neutral"):
                         raise ValueError("Écart de rendu ou repli neutre incorrect")
                     samples.add(metrics["pcmSha256"])
+                    if pairs is not None:
+                        # Keep audio in the private, offline player only.
+                        pairs.append(dict(
+                            voice=voice, style="context-" + chosen, text=REPLY,
+                            question=question, selectedStyle=chosen,
+                            neutral=base64.b64encode(wav(neutral, 24000)).decode("ascii"),
+                            expressive=base64.b64encode(wav(pcm, 24000)).decode("ascii"),
+                        ))
                     rows.append(dict(voice=voice, question=question, selectedStyle=chosen,
                                      matchesNeutral=pcm == neutral, **metrics))
                 if len(samples) != len(CASES):

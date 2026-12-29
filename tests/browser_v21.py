@@ -41,6 +41,8 @@ def fixture_page(fixture, *, emotions=True):
         for voice in ("ff_amelie", "fm_theo")
         for style in ("warm", "calm", "lively")
     ]
+    pairs.append(dict(pairs[0], style="context-neutral", selectedStyle="neutral",
+                      question="Mon paiement a échoué.", expressive=pairs[0]["neutral"]))
     stub = SimpleNamespace(comparisons=lambda: pairs)
     with patch.dict("sys.modules", {"scripts.emotions_v21": stub}):
         return atelier.portable(fixture.clips, root=fixture.root, with_emotions=emotions)
@@ -87,6 +89,13 @@ def check(browser, path, width):
     page.select_option("#emotionVoice", "ff_amelie")
     expect(vote).to_be_disabled()
     page.select_option("#emotionStyle", "warm")
+    expect(vote).to_have_attribute("aria-pressed", "true")
+    page.select_option("#emotionStyle", "context-neutral")
+    expect(page.locator("#emotionContext")).to_contain_text("Mon paiement")
+    expect(page.locator("#emotionTakeLabel")).to_have_text("B · Neutre")
+    expect(vote).to_be_disabled()
+    page.select_option("#emotionStyle", "warm")
+    expect(page.locator("#emotionContext")).to_be_hidden()
     expect(vote).to_have_attribute("aria-pressed", "true")
     page.click("#emotionReset")
     expect(vote).to_have_attribute("aria-pressed", "false")

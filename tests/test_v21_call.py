@@ -87,6 +87,15 @@ class Routing(unittest.IsolatedAsyncioTestCase):
         engine._local_answer = local
         return [message async for message in engine.answer(text, lang, history or [], **kw)][0]
 
+    async def test_keep_full_instructions_for_practical_advice(self):
+        from engine.dialogue import instruction
+
+        for text in ("Comment protéger une bouteille ?", "Comment choisir une enveloppe ?",
+                     "Comment envoyer un message ?", "Comment payer ma facture ?",
+                     "Comment calculer le prix ?", "Comment choisir et fixer une boîte ?"):
+            self.assertEqual((await self.route(text))[0]["content"], instruction("fr", "neutral"))
+            self.assertEqual(await self.route(text), await self.route(text, draft=True))
+
     async def test_safe_turn_only_and_no_memory_mutation(self):
         topic = pair("Quelle est la capitale du Canada ?", "Ottawa.")
         before = [m.copy() for m in topic]

@@ -2,7 +2,7 @@
 
 [Comparer les 25 tours](docs/v21/qualification.md) · [Écouter les voix dans l’Atelier](docs/v21/qualification.md#vérifier-et-écouter) · [Émotions](docs/v21/emotions.md) · [Résultats V21](docs/v21/mesures/bilan.json) · [Diagnostic Windows](docs/v20/windows.md)
 
-**Objectif de 95 % sous 800 ms non atteint.** Sur ce banc CPU, la V21 obtient 20 réponses justes sur 25, dont 4 utiles sous 800 ms. Le témoin en obtient respectivement 17 et 5. Les options restent désactivées par défaut. La mesure utilise une entrée française synthétique et une sortie Chromium. Les téléphones physiques, la RTX et le trajet jusqu’au VPS restent à qualifier.
+**Objectif de 95 % sous 800 ms non atteint.** Sur 25 tours français avec voix d’entrée synthétique, la V21 donne 21 réponses justes, dont 4 sous 800 ms. Le témoin en donne respectivement 17 et 4. La médiane V21 atteint 1 061 ms et le P95 2 062 ms. Les options de dialogue et d’intonation restent désactivées par défaut. Les téléphones physiques, la RTX et le trajet jusqu’au VPS restent à qualifier.
 
 ## V20 en qualification
 

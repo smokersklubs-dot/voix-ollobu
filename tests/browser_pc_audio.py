@@ -101,6 +101,8 @@ async def replay(page, key, url, audio, clip):
                     not row.get("answer")
                     or not row.get("onsetMs")
                     or not row.get("drainedMs")
+                    or row.get("renderConfirmed") is not True
+                    or row.get("complete") is not True
                 ):
                     raise AssertionError("Incomplete turn")
                 if label == "text-only" and ("pcSTT" in row or "pcTTS" in row):
@@ -110,7 +112,7 @@ async def replay(page, key, url, audio, clip):
                     "offline",
                 ):
                     raise AssertionError("Incorrect offline route")
-                rows.append(dict(mode=label, renderConfirmed=True, **row))
+                rows.append(dict(mode=label, **row))
                 print(
                     label,
                     row.get("pcSTT"),

@@ -1,0 +1,103 @@
+{
+  "browser": "149.0.7827.0",
+  "model": "Qwen3 1.7B Q4_K_M",
+  "backend": {
+    "requested": "auto",
+    "backend": "cpu",
+    "offloadedLayers": 0,
+    "totalLayers": 29,
+    "fallback": "cuda_unavailable",
+    "profile": "qwen3:1.7b",
+    "sha256": "3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6"
+  },
+  "localTools": true,
+  "quickFacts": false,
+  "lowLatency": true,
+  "optimizations": {
+    "VOICE_WARM_PREFIXES": "stock",
+    "VOICE_QWEN_MMAP": "1",
+    "VOICE_QWEN_COMPACT": "0",
+    "VOICE_V19_ASR": "0",
+    "VOICE_V19_DIALOGUE": "0",
+    "VOICE_V20_DIRECT": "0",
+    "VOICE_V21_CALL": "1",
+    "VOICE_V19_TURN": "0",
+    "VOICE_V17_DRAFT": "1",
+    "VOICE_V17_PICO": "1",
+    "VOICE_V11_ENDPOINT": "0",
+    "VOICE_PARTIALS": "1",
+    "VOICE_V21_EMOTION": "1"
+  },
+  "threads": {
+    "WHISPER_THREADS": "6",
+    "VOICE_LLM_THREADS": "6",
+    "MODEL_THREADS": "3"
+  },
+  "input": "synthetic ff_siwis",
+  "runs": [
+    {
+      "vadMs": 684,
+      "sttMs": 16405,
+      "recognized": "En continue.",
+      "failed": true,
+      "question": "On continue ?",
+      "sha256": "257018e9bf2a646682d682eed00010cf0a25be65fd974a04ceee44614947c4b2",
+      "voice": "ff_amelie",
+      "call": 1,
+      "turn": 1
+    },
+    {
+      "vadMs": 528,
+      "failed": true,
+      "question": "Je suis très inquiète, on continue ?",
+      "sha256": "a7c4d488c62feddb39d037d039817ba853a649443a1ba5071e51e2f29e726e78",
+      "voice": "fm_theo",
+      "call": 2,
+      "turn": 1
+    },
+    {
+      "vadMs": 556,
+      "failed": true,
+      "question": "Je n’y arrive pas, on continue ?",
+      "sha256": "80b73f3a70f553f20e854cdc42a2cc56c97f0a2aaadf8d5d163e994d5aa08e68",
+      "voice": "ff_amelie",
+      "call": 3,
+      "turn": 1
+    },
+    {
+      "vadMs": 542,
+      "sttMs": 3166,
+      "recognized": "Mon paiement a échoué, on continue.",
+      "llmProfile": "qwen3:1.7b",
+      "llmBackend": "cpu",
+      "llmFallback": "cuda_unavailable",
+      "pauseMs": 500,
+      "sttWorkMs": 3072.3,
+      "sttComputeMs": 3037.9,
+      "sttQueueMs": 3.1,
+      "firstTokenMs": 3293.5,
+      "styles": [
+        "neutral",
+        "neutral"
+      ],
+      "firstClause": "Le paiement a échoué,",
+      "source": "llm",
+      "replyMs": 5023,
+      "answer": "Le paiement a échoué, on peut continuer.",
+      "signalMs": 5523,
+      "replyToAudioMs": 493,
+      "onsetMs": 5564,
+      "lastActiveMs": 7680,
+      "drainedMs": 7840,
+      "renderConfirmed": true,
+      "complete": true,
+      "question": "Mon paiement a échoué, on continue ?",
+      "sha256": "4ce02c6f6761e57338822f4c8d418eac5bc64974bed545cd119c0764f52b4a47",
+      "voice": "fm_theo",
+      "call": 4,
+      "turn": 1
+    }
+  ],
+  "physical": false,
+  "requestedStyle": "lively"
+}

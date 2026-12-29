@@ -12,6 +12,8 @@ from contextlib import ExitStack
 from pathlib import Path
 from urllib.request import ProxyHandler, Request, build_opener
 
+from engine.qwen_profiles import PROFILES, check_dialogue, selected
+
 http = build_opener(ProxyHandler({}))
 
 
@@ -83,7 +85,14 @@ def main():
         VOICE_TEST_KEY=key,
     )
     results = {
-        "protocol": "small q5 fr 1.6–8s + base / Qwen3 0.6B Q8 / Siwis FR input / 3 threads except whisperThreads / warm / partials",
+        "protocol": f"Whisper / {PROFILES[selected()].label} / Siwis FR input / warm / partials",
+        "physical": False,
+        "llmThreads": int(env.get("VOICE_LLM_THREADS", env["MODEL_THREADS"])),
+        "modelThreads": int(env["MODEL_THREADS"]),
+        "options": {k: env.get(k, "0") for k in (
+            "WHISPER_FR_SMALL", "WHISPER_ADAPT", "VOICE_V21_CALL", "VOICE_V21_EMOTION",
+            "VOICE_LOW_LATENCY", "VOICE_V17_DRAFT", "VOICE_V17_PICO",
+        )},
         "clock": "Client VAD end to signal. inputToSignalMs starts at last active mic frame. Synthetic microphone.",
         "frOutput": "KittenTTS 2 Pico" if args.pico else "Kokoro",
         "whisperThreads": args.whisper_threads,
@@ -92,6 +101,9 @@ def main():
     with ExitStack() as stack:
         folder = Path(stack.enter_context(tempfile.TemporaryDirectory()))
         launch(stack, "engine.inference", env, url + "/health")
+        health = json.loads(request(url + "/health"))
+        check_dialogue(health)
+        results["dialogue"] = health["dialogue"]
         launch(stack, "engine.server", env, studio + "/healthz")
 
         def sample(voice, phrase, name):

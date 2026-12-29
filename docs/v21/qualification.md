@@ -4,18 +4,34 @@ Banc du 29 décembre 2026. **Profil expérimental désactivé par défaut.** Le 
 
 ## Résultat de la dernière passe
 
-| Profil | Justes | Utiles sous 800 ms | Médiane | P95 |
-|---|---:|---:|---:|---:|
-| Témoin · toutes les questions | 17/25 | 5/25 | 1 131 ms | 2 668 ms |
-| V21 · toutes les questions | 20/25 | 4/25 | 1 170 ms | 2 510 ms |
-| Témoin · Qwen seul | 13/19 | 2/19 | 1 380 ms | 3 440 ms |
-| V21 · Qwen seul | 16/19 | 1/19 | 1 479 ms | 2 510 ms |
+| Profil | Lectures confirmées | Justes | Utiles sous 800 ms | Médiane | P95 |
+|---|---:|---:|---:|---:|---:|
+| Témoin · ensemble | 24/25 | 17/25 | 4/25 | 1 105 ms | 2 580 ms |
+| V21 · ensemble | 25/25 | 21/25 | 4/25 | 1 061 ms | 2 062 ms |
+| Témoin · Qwen seul | 18/19 | 13/19 | 1/19 | 1 212 ms | 3 061 ms |
+| V21 · Qwen seul | 19/19 | 17/19 | 1/19 | 1 290 ms | 3 191 ms |
 
-[Mesures et avis](mesures/) · [Bilan calculé](mesures/bilan.json) · [Dix questions complémentaires](terrain.json) · [Essais mobiles](mobile.json) · [Mesures d’intonation](emotions.json)
+[Mesures et avis](mesures/) · [Bilan calculé](mesures/bilan.json) · [Dix questions métier](terrain-final.json) · [Profils mobiles](mobile-reprises.json) · [Intonation et contexte](emotions.md)
 
-**16 % des réponses sont utiles sous 800 ms.** Il faudrait au moins 24 succès sur 25 et un taux de 95 % sur les seuls tours Qwen. La dernière version obtient 20 réponses justes, 3 erreurs et 2 demandes de précision. Le témoin en obtient 17 de justes. Les 17 paires utiles des deux côtés se répartissent en 10 tours plus rapides et 7 plus lents pour la V21. Écart médian sur ces paires, -23 ms (V21 moins témoin).
+**4 réponses utiles sur 25 passent sous 800 ms, soit 16 %.** Il en faut au moins 24 sur 25, dont 19 sur 19 pour le modèle seul. Il faut aussi confirmer l’intégralité des lectures des deux profils. Le dernier tour du témoin n’a pas fini sa lecture dans le délai. Il reste dans le dénominateur, sans entrer dans les centiles. Les 19 parcours Qwen sont conservés. Sur les 17 paires utiles des deux côtés, la V21 a été plus rapide 10 fois et plus lente 7 fois. L’écart médian est de −60 ms.
 
-Pour la V21, les durées moyennes des étapes sont de 598,7 ms entre la fin de parole et la transcription, 669,1 ms de plus pour la première proposition et 286,1 ms jusqu’au signal rendu. La réduction du délai sur le premier tour de référence de 1 163 à 780 ms après préchauffage ne se généralise pas aux autres réponses.
+### Où les 21 dépassements apparaissent
+
+| Premier événement arrivé à 800 ms ou après | Tours V21 | Délai moyen de l’étape sur les 25 tours |
+|---|---:|---:|
+| Transcription finale, silence de fin de parole inclus | 5 | 589,6 ms |
+| Première proposition, après réception du texte | 7 | 506,5 ms |
+| Premier son rendu, après réception de la proposition | 9 | 268,7 ms |
+
+Chaque tour est compté une seule fois, à la première étape où son budget de 800 ms est épuisé. Les durées sont des écarts entre événements du navigateur. Les calculs peuvent se chevaucher côté serveur. Les trois moyennes portent sur l’ensemble de la série. Même avec une génération de texte et un rendu audio instantanés après la transcription, les cinq premiers dépassements empêcheraient de tenir 95 % sur cette passe.
+
+Les quatre réponses rapides viennent d’une traduction, d’une addition et de deux demandes de langue officielle. Le modèle a bien répondu sur Victor Hugo et sur la photosynthèse. La consigne « Cite une couleur chaude » a été transcrite comme une affirmation et a reçu une réponse incohérente. La reconnaissance de « plat typique » en un seul mot reste comptée comme erreur, malgré une suggestion italienne pertinente. Les questions sur le bébé du chat et le code-barres ont entraîné des demandes de précision. Des réponses jugées justes restent maladroites à l’oral.
+
+### Corrections de dialogue
+
+Une correction de pays, une relance par pronom ou une nouvelle traduction se fondent sur le dernier échange entendu. Une demande de précision interrompt la reprise du sujet. Le moteur peut préparer une réponse pendant une pause, puis annuler cette préparation si la voix reprend. Pour une relance très brève, seule une référence publique à un pays compatible avec la question précédente peut réutiliser la transcription courte. Les autres passent par la lecture ordinaire. Une relance garde la marge de silence prévue pour ne pas couper la personne qui parle.
+
+Le nettoyage des marques d’emphase s’applique à la prose du modèle local en français neutre. Il préserve notamment la dictée, les traductions, le code et les demandes de calcul reconnues. Les signaux explicites d’inquiétude ou de découragement peuvent infléchir une voix expressive. Les préférences et la voix neutre choisies ne changent pas après l’appel.
 
 ### Comment interpréter le résultat
 
@@ -27,17 +43,25 @@ Pour la V21, les durées moyennes des étapes sont de 598,7 ms entre la fin de p
 
 ## Essais conservés
 
-Un seul témoin de 25 tours sert aux trois passages du candidat. Les dossiers reprennent ses mêmes fichiers pour rendre chaque bilan vérifiable séparément. Ordre des passages sur le banc, témoin puis témoin complémentaire, ensuite complément puis référence pour chaque candidat. Les tests de réglage sont distincts des nouvelles questions métier. Les consignes expérimentales précédentes ne sont plus actives.
+Les trois premiers candidats partagent le même témoin. Les deux derniers sont appariés à un second témoin de 25 tours, exécuté sur la version de départ avec le correctif d’import du banc. Ces deux campagnes ont repris les mêmes WAV. Les mesures d’une ligne à l’autre ne sont pas indépendantes. Les fichiers d’origine sont conservés pour permettre le recalcul.
 
 | Passage | Justes | Utiles sous 800 ms | Médiane | P95 |
 |---|---:|---:|---:|---:|
 | [Première consigne](initial/bilan.json) | 18/25 | 5/25 | 1 260 ms | 2 111 ms |
 | [Consigne simplifiée](intermediaire/bilan.json) | 19/25 | 4/25 | 1 163 ms | 2 461 ms |
-| [Dernier passage](mesures/bilan.json) | 20/25 | 4/25 | 1 170 ms | 2 510 ms |
+| [Préchauffage](prechauffage/bilan.json) | 20/25 | 4/25 | 1 170 ms | 2 510 ms |
+| [Reprises et première proposition](reprises/bilan.json) | 19/25 | 3/25 | 1 140 ms | 2 149 ms |
+| [Relances courtes et dialogue](mesures/bilan.json) | 21/25 | 4/25 | 1 061 ms | 2 062 ms |
 
-La première consigne ajoutait parfois une justification à une demande de slogan et une répétition à une définition. L’itération suivante demande une phrase courte. Les questions d’attribution gardent leur instruction spécialisée. Le dernier passage précharge la consigne publique au démarrage. Il inclut aussi les garde-fous du banc métier ci-dessous. La transcription de certaines phrases varie d’un passage à l’autre.
+La première consigne ajoutait parfois une justification à une demande de slogan et une répétition à une définition. L’itération suivante demande une phrase courte. Les questions d’attribution gardent leur instruction spécialisée. Le troisième passage précharge la consigne publique au démarrage. Il inclut aussi les garde-fous du banc métier ci-dessous. La transcription de certaines phrases varie d’un passage à l’autre.
 
 ## Essais métier et relances
+
+Le [troisième essai](terrain-reprises.json) et le [quatrième essai](terrain-dialogue.json) confirment chacun dix lectures. Avec le quatrième réglage, la demande sur la commande explique en 979 ms que le suivi est inaccessible. La relance sur la Grèce donne Athènes, puis le grec en 700 ms. Le modèle suggère à tort un casque pour protéger une bouteille et répète un mot dans la recette. Ces essais sont distincts du score chronométré. Aucun suivi de commande n’a été interrogé.
+
+Cette consigne courte a été retirée pour les conseils pratiques. Le [cinquième essai](terrain-final.json) a confirmé les dix lectures après ce retrait. La réponse propose un emballage adapté, mais manque encore de précisions. La relance sur la langue retrouve le grec en 750 ms. La recette reste maladroite. Ce retrait ne concerne aucune des 25 questions du comparatif.
+
+### Historique des deux premières passes
 
 Les [dix questions supplémentaires](../../scripts/field_v21.py) ont été fixées après le premier comparatif. Le second passage reprend les dix mêmes WAV. Les deux fichiers [avant](terrain-initial.json) et [après](terrain.json) précèdent le dernier changement de préchauffage. Les 20 essais sont séparés du score ci-dessus.
 
@@ -66,6 +90,7 @@ Le réglage de conversation réemploie le détecteur de fin de tour des question
 
 ```bash
 python -m scripts.score_v21
+python -m scripts.score_v21 --budget
 python -m scripts.score_v21 --require-95
 ```
 
@@ -78,23 +103,44 @@ python -m scripts.bench_v21 "$d/essai" --device auto-llm
 # Compléter les avis pending du formulaire mesures/avis.json après lecture.
 python -m scripts.score_v21 "$d/essai/mesures" --require-95
 python -m scripts.field_v21 "$d/metier"
+python -m scripts.call_emotions_v21 "$d/intonation"
 python -m scripts.atelier_samples "$d/extraits"
 VOICE_KITTEN_FR=pico VOICE_LOW_LATENCY=1 VOICE_V17_PICO=1 \
   python -m scripts.atelier "$d/extraits" "$d/Atelier-Ollobu-V21.html" --replays-v21 --emotions
 ```
 
-La commande de fabrication utilise les résultats publiés du dépôt. Le fichier privé contient les écoutes des deux profils sur les 25 tours et six paires de voix. Les réponses sont resynthétisées à partir du texte produit. Leurs délais affichés proviennent du banc. Les préférences sont temporaires et locales. [Détails sur les émotions](emotions.md).
+La commande de fabrication utilise les résultats publiés du dépôt. Le fichier privé contient les écoutes des deux profils sur les 25 tours et quatorze comparaisons de voix. Une réponse sans fin de lecture confirmée ne reçoit pas de piste d’écoute. Les réponses sont resynthétisées à partir du texte produit. Leurs délais affichés proviennent du banc. Les préférences sont temporaires et locales. [Détails sur les émotions](emotions.md).
 
 ## Matériel restant
+
+La [nouvelle simulation](mobile-reprises.json) donne 995 ms sur le profil iPhone 13 et 1 478 ms sur le profil Galaxy S24. Deux appels confirmés, une dictée par profil, trois visèmes distincts et révocation des deux sessions. Le navigateur a utilisé les modèles locaux sur CPU. Les microphones simulés et les rapports exclus de la qualification physique sont indiqués dans le fichier.
+
+### Simulation antérieure
 
 Chromium a vérifié deux profils mobiles en HTTPS local avec des entrées synthétiques et les modèles réels. Premier signal à 1 290 ms sur le profil iPhone 13 et à 941 ms sur le profil Galaxy S24. Une dictée par profil, révocation du cookie, trois visèmes distincts et retour au repos. Les repères phonétiques sont prédits. Les deux rapports ont `hardwareVerified=false`. Ces essais ont précédé le dernier préchauffage.
 
 Pour tester le processeur graphique local du banc Linux, employer `--device cuda-llm` sur une machine équipée, avec la variante CUDA de llama.cpp. Pour un PC Windows associé au VPS, le [diagnostic RTX](../v20/windows.md) contrôle séparément le dialogue Ollama. Il faut ensuite chronométrer de vrais appels avec le PC allumé et éteint. Restent les [téléphones physiques](../v13/mobile.md), Bluetooth, l’écho, les interruptions en double parole, le réseau mobile et les écoutes humaines. Aucune conclusion de disponibilité commerciale ne découle de ce banc.
 
-## Vérifications d’ingénierie
+## Comparaison des modèles sur Windows
 
-Sur Linux avec les modèles locaux activés, 519 tests Python ont réussi, y compris les vérifications du registre et du calcul des scores. Les 151 tests JavaScript du SDK ont réussi sans omission. Le processus Python a émis en sortie deux avertissements de fermeture de fichiers `/dev/null` ouverts par la dépendance llama-cpp-python. Le code de sortie des tests était 0. Le contrôle `--require-95` a bien renvoyé 2 et le même JSON que le bilan publié.
+Les [27 sorties de texte](windows-qwen.json) proviennent du [banc Windows sur GitHub](https://github.com/smokersklubs-dot/voix-ollobu/actions/runs/52503758855/job/162431986240). Chaque modèle Q4_K_M a reçu les mêmes neuf demandes en français, anglais et chinois sur quatre fils CPU. Le premier fragment non vide ne donne aucune mesure du délai vocal.
 
-La dernière paire de séries améliore notamment la suggestion de cadeau, le petit déjeuner et la définition de « fragile ». Les trois erreurs concernent la photosynthèse, la couleur chaude et le plat typique. La confusion « platypique » déclenche un récit inventé. Les questions sur le bébé du chat et le code-barres aboutissent à des demandes de précision. Aucun de ces cinq tours ne compte comme succès.
+| Qwen3 | Format exact | Réponses reconnues, équivalents inclus | Premier fragment médian | Fin médiane |
+|---|---:|---:|---:|---:|
+| 0,6B | 1/9 | 5/9 | 286 ms | 402 ms |
+| 1,7B | 6/9 | 6/9 | 800 ms | 1 114 ms |
+| 4B Instruct | 8/9 | 8/9 | 1 793 ms | 1 977 ms |
 
-À l’écoute des six paires de synthèse par l’assistant, les timbres sont distincts et les phrases intelligibles. Le calme se perçoit surtout par le ralentissement. L’enthousiasme reste discret et la diction est parfois saccadée. Il s’agit d’une appréciation qualitative de ces extraits, sans notation humaine ni mesure acoustique sur appareil.
+Cette épreuve mesure aussi le respect du format. La V21 garde le profil local 1,7B pour les comparaisons vocales. Le 0,6B Q4 testé ici diffère de la version Q8 du studio de base.
+
+## Dialogues expressifs et charge CPU
+
+Avec le même corpus de quatre questions et les deux options V21 activées, la [première passe sous charge](appels-emotions-charge.json) a confirmé une seule lecture. Le banc lançait simultanément d’autres modèles, des synthèses et des tests. Le démarrage d’un autre studio a dépassé son délai de préchauffage. Ces conditions ne permettent pas d’estimer une capacité en appels simultanés.
+
+La [relance sans autres inférences en parallèle](appels-emotions.json) a confirmé les quatre lectures. Les quatre styles attendus sont présents sur toutes les propositions de chaque réponse. « On continue ? » est mal transcrit en « En continue. » et reçoit une réponse générique. L’intonation correcte ne suffit pas pour valider la pertinence. Le délai jusqu’au premier son varie ici de 1 393 à 5 035 ms. Ces quatre appels expressifs sont distincts des 25 tours neutres.
+
+### Déconnexion et retour de l’agent PC
+
+Le [scénario de bascule](agent-bascule.json) simule le générateur du poste. La coupure et le délai dépassé déclenchent un vrai calcul Qwen3 1,7B local. Le serveur annule le travail lent et l’agent répond au tour suivant.
+
+Un autre essai utilise Whisper et Kokoro sur un agent et un serveur Linux locaux, avec Qwen3 0,6B sur le serveur. Dans les deux séries, les quatre lectures sont complètes. [Sous charge](agent-audio-charge.json), le serveur termine la synthèse avant l’agent au deuxième tour. Lors du [second passage](agent-audio.json), le client autorise l’audio et l’agent fournit transcription et synthèse. Après déconnexion le serveur reprend les deux. Au retour, l’agent fournit la synthèse, la transcription est marquée indisponible et le serveur prend le relais. Ce dernier parcours reste partiellement déporté. Aucun résultat ne valide une RTX ni une liaison distante.

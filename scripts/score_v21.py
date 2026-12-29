@@ -147,6 +147,26 @@ def _comparison(rows):
     )
 
 
+def budget(root=DEFAULT):
+    """Compte chaque essai au premier seuil manqué, y compris les échecs."""
+    series, _, _ = _reviewed(root)
+    result = {}
+    for side, rows in _combine(series).items():
+        totals = dict(failed=0, stt=0, reply=0, audio=0, notUseful=0, usefulBelow800=0)
+        for row, grade in rows:
+            if grade == "failed":
+                totals["failed"] += 1
+                continue
+            for event, stage in (("sttMs", "stt"), ("replyMs", "reply"), ("onsetMs", "audio")):
+                if row[event] >= score_v18.BUDGET:
+                    totals[stage] += 1
+                    break
+            else:
+                totals["usefulBelow800" if grade == "correct" else "notUseful"] += 1
+        result[side] = totals
+    return result
+
+
 def campaign(root=DEFAULT):
     series, flags, backend = _reviewed(root)
     rows = _combine(series)
@@ -190,9 +210,11 @@ if __name__ == "__main__":
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--review-template", action="store_true")
     mode.add_argument("--require-95", action="store_true")
+    mode.add_argument("--budget", action="store_true", help=budget.__doc__)
     args = cli.parse_args()
     try:
-        report = review_form(args.root) if args.review_template else campaign(args.root)
+        command = review_form if args.review_template else budget if args.budget else campaign
+        report = command(args.root)
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         print(json.dumps({"error": "Données incompatibles", "require95Met": False}))
         raise SystemExit(1) from exc
