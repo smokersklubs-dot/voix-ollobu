@@ -72,6 +72,13 @@ def whisper_probabilities(recognizer):
     ]
 
 
+def _refined_transcript(text, lang, probs):
+    uncertain = not probs or (
+        sum(probs) / len(probs) < 0.67 and min(probs) < 0.14
+    )
+    return {"text": text, "language": lang, "uncertain": uncertain}
+
+
 def balanced_turn(text, probs, samples):
     """Allow a middling mean only with several words and no weak token."""
     return (
@@ -131,6 +138,7 @@ class Models:
         short_read=False,
         conversational=False,
         refine=False,
+        accept_refined=False,
     ):
         # Previews are disposable. Do not feed stale work to the single native
         # context while another client is already waiting for a final result.
@@ -145,6 +153,8 @@ class Models:
                 kwargs["conversational"] = True
             if refine:
                 kwargs["refine"] = True
+            if accept_refined:
+                kwargs["accept_refined"] = True
             if short_read:
                 kwargs["short_read"] = True
             # Cancelling the HTTP task cannot stop native whisper.cpp.
@@ -175,6 +185,7 @@ class Models:
         short_read=False,
         conversational=False,
         refine=False,
+        accept_refined=False,
     ):
         hint = prompt(glossary, lang)
         short_read = (
@@ -248,7 +259,8 @@ class Models:
             ctx = 160 if len(x) <= 40960 else 224 if len(x) <= 57600 else 288
         if french_final:
             ctx = 192 if len(x) <= 54400 else 256 if len(x) <= 71200 else 512
-        compact = refine and french_final and not hint and len(x) <= 40960
+        compact_window = french_final and not hint and len(x) <= 40960
+        compact = refine and compact_window
         balanced = os.getenv("VOICE_V19_ASR") == "1"
         conversation = os.getenv("VOICE_V21_CALL") == "1"
         if compact:
@@ -264,10 +276,7 @@ class Models:
         if (conversational or (refine and french_final and not hint)) and with_language:
             probs = whisper_probabilities(recognizer)
             if not conversational:
-                uncertain = not probs or (
-                    sum(probs) / len(probs) < 0.67 and min(probs) < 0.14
-                )
-                return {"text": text, "language": lang, "uncertain": uncertain}
+                return _refined_transcript(text, lang, probs)
             direct = conversation and direct_request(text)
             # Very short requests have little redundancy. One merged
             # word can change the whole subject despite a decent mean.
@@ -284,6 +293,11 @@ class Models:
                 or "[" in text
                 or "♪" in text
             ):
+                if small_first and accept_refined and not compact_window:
+                    # Beyond the compact window a second Small pass would use
+                    # the same PCM, model and context. Apply the normal final
+                    # confidence rule here, without granting draft privileges.
+                    return _refined_transcript(text, lang, probs)
                 # Defer the second decode to the still-connected caller. A
                 # cancelled pause must not monopolize the native STT lane.
                 return {"text": "", "language": lang, "refine": True}
@@ -411,6 +425,8 @@ def create(*, models=None):
             and r.headers.get("X-Ollobu-Conversation") == "1"
         ):
             options["conversational"] = True
+            if r.headers.get("X-Ollobu-Accept-Refined") == "1":
+                options["accept_refined"] = True
         elif (
             os.getenv("VOICE_LOW_LATENCY") == "1"
             and os.getenv("VOICE_QWEN") == "1"

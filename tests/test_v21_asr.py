@@ -112,6 +112,54 @@ class NativeLane(unittest.IsolatedAsyncioTestCase):
                     self.model.decode(pcm, "fr", True, conversational=True)
                     self.assertIs(read.call_args.args[0], self.model.asr)
 
+    async def test_v22_reuses_only_an_identical_small_refinement(self):
+        from aiohttp.test_utils import TestServer
+        from engine.inference import create
+        from engine.providers import Providers
+
+        self.enterContext(patch.dict(os.environ, {
+            "VOICE_QWEN": "1", "VOICE_LOW_LATENCY": "1", "VOICE_V21_CALL": "1",
+            "VOICE_V22_ASR_SMALL_FIRST": "1", "WHISPER_FR_SMALL": "1",
+        }, clear=True))
+        self.model.asr, self.model.fr_asr = object(), object()
+        read = self.enterContext(patch(
+            "engine.inference.whisper_text", return_value="Ouvre le nouveau dossier."
+        ))
+        scores = self.enterContext(patch("engine.inference.whisper_probabilities"))
+
+        async with TestServer(create(models=self.model)) as server:
+            url = str(server.make_url("/")).rstrip("/")
+            os.environ.update(VOICE_STT_URL=url, VOICE_LLM_URL=url)
+            provider = Providers()
+
+            async def transcribe(samples, contexts, **options):
+                read.reset_mock()
+                result = await provider.transcribe(
+                    bytes(2 * samples), "fr", conversational=True, **options
+                )
+                self.assertEqual([c.args[3] for c in read.call_args_list], contexts)
+                self.assertEqual(result, ("Ouvre le nouveau dossier.", "fr"))
+                return result
+
+            for probs, uncertain in (([], True), ([0.1] * 5, True), ([0.7] * 5, False)):
+                scores.return_value = probs
+                for length, context in ((40961, 192), (54401, 256), (76800, 512)):
+                    result = await transcribe(length, [context])
+                    self.assertIs(read.call_args.args[0], self.model.fr_asr)
+                    self.assertFalse(result.local_draft)
+                    self.assertEqual(result.uncertain, uncertain)
+                    self.assertEqual(result.refined, not uncertain)
+
+            scores.return_value = [0.9] * 5
+            self.assertTrue((await transcribe(48000, [192])).local_draft)
+            scores.return_value = [0.1] * 5
+            self.assertTrue((await transcribe(40960, [192, 160])).uncertain)
+            reference = await transcribe(48000, [192, 192], reference=True)
+            self.assertFalse(reference.uncertain or reference.refined or reference.local_draft)
+            with patch.dict(os.environ, VOICE_V22_ASR_SMALL_FIRST="0"):
+                self.assertTrue((await transcribe(48000, [224, 192])).uncertain)
+                self.assertIs(read.call_args_list[0].args[0], self.model.asr)
+
     async def test_cancelled_native_decode_still_blocks_disposable_previews(self):
         entered, release = asyncio.Event(), threading.Event()
         loop = asyncio.get_running_loop()

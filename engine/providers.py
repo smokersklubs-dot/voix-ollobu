@@ -202,6 +202,10 @@ class Providers:
         headers = {"X-Ollobu-Partial": "1"} if preview else {}
         if conversational and self.low_latency and not preview and not glossary:
             headers["X-Ollobu-Conversation"] = "1"
+            if not reference and lang == "fr" and os.getenv("VOICE_V22_ASR_SMALL_FIRST") == "1":
+                # A reference always requires a regular read on rejection.
+                # Other callers already request a refined transcript on retry.
+                headers["X-Ollobu-Accept-Refined"] = "1"
         elif (
             refine
             and self.low_latency
