@@ -39,12 +39,20 @@ jobs:
           python -m scripts.kitten_fr --pack pico
           python -m playwright install --with-deps --only-shell chromium
       - name: Mesurer 25 tours du témoin et 25 du candidat avec Chromium
+        env:
+          SMALL_EXPERIMENT: ${{ contains(github.event.head_commit.message, '[banc-voix-v22]') }}
         run: |
-          python -m scripts.bench_v21 "$RUNNER_TEMP/voice-v21" --device cpu
+          args=()
+          if [[ "$SMALL_EXPERIMENT" == "true" ]]; then args=(--threads 3,3,2); fi
+          python -m scripts.bench_v21 "$RUNNER_TEMP/voice-v21" --device cpu "${args[@]}"
       - name: Comparer un budget CPU plus sobre sur le même runner
         if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(github.event.head_commit.message, '[banc-voix-tune]') }}
         run: |
           python -m scripts.bench_v21 "$RUNNER_TEMP/voice-v21-tuned" --device cpu --threads 3,3,2
+      - name: Comparer Small en première lecture sur le même runner
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(github.event.head_commit.message, '[banc-voix-v22]') }}
+        run: |
+          python -m scripts.bench_v21 "$RUNNER_TEMP/voice-v21-small" --device cpu --threads 3,3,2 --small-first
       - name: Comparer les temps bruts sans valider la justesse
         if: always()
         run: |
@@ -52,14 +60,19 @@ jobs:
           import json, os, statistics
           from pathlib import Path
           base = Path(os.environ["RUNNER_TEMP"])
-          if not (base / "voice-v21-tuned").exists():
+          if (base / "voice-v21-small").exists():
+              variant = "-small"
+              print("### Comparaison Base/Small contre Small-first, CPU 3/3/2")
+          elif (base / "voice-v21-tuned").exists():
+              variant = "-tuned"
+              print("### Comparaison CPU 6/6/3 et 3/3/2")
+          else:
               raise SystemExit(0)
-          print("### Comparaison CPU 6/6/3 et 3/3/2")
           print("Temps du premier son, sans verdict de pertinence. Les échecs restent comptés sur 25.")
           for profile in ("temoin", "candidat"):
               pairs = []
               for suffix, count in (("", 16), ("-extra", 9)):
-                  paths = [(base / f"voice-v21{tag}" / "mesures" / f"{profile}{suffix}.json") for tag in ("", "-tuned")]
+                  paths = [(base / f"voice-v21{tag}" / "mesures" / f"{profile}{suffix}.json") for tag in ("", variant)]
                   if not all(p.is_file() for p in paths):
                       continue
                   left, right = [json.loads(p.read_text())["runs"] for p in paths]
