@@ -20,9 +20,18 @@ from .dialogue import (
     unfinished,
 )
 from .host import FinalTurn, VoiceHost
+from .prosody import call_style, emotion_enabled
 from .providers import LocalPiece, Transcript, sentences
 from .service_intents import consultation, tracking_question
 from .tts import STYLES, synthesize, voices
+
+
+def needs_subject(text):
+    """Elliptical French questions after a lost topic, never a new standalone request."""
+    return bool(re.fullmatch(
+        r"et (?:celui|celle|ceux|celles|en|pour) [\w'’ -]{1,60}[?.]?",
+        text.strip(), re.I,
+    ))
 
 
 def catalog():
@@ -209,8 +218,19 @@ class Session:
             previous = self.history[-1] if self.history else None
             self.delivery.remember(self.history)
             if self.history and self.history[-1] is not previous:
+                if self.unclear_topic and getattr(self.providers, "conversation", False) is True:
+                    # Only the first audible answer after a clarification can
+                    # establish a new topic. Do not resurrect older pairs.
+                    del self.history[:-2]
                 self.unclear_topic = False
             self.delivery = None
+
+    def dialogue_history(self):
+        # Repeat still refers to the last played reply. The inference paths
+        # must agree on what can supply context after an uncertain turn.
+        if self.unclear_topic and getattr(self.providers, "conversation", False) is True:
+            return []
+        return list(self.history)
 
     def _glossary(self, lang):
         if self.book and getattr(self.providers, "supports_glossary", False):
@@ -395,7 +415,10 @@ class Session:
             if self.unclear_topic and local_answers.asks_about_last_place(text):
                 return ("clarification", "De quel pays parles-tu ?")
             if getattr(self.providers, "conversation", False) is True:
-                return local_answers.resolve(*local_answers.place_turn(text, self.history))
+                if self.unclear_topic and needs_subject(text):
+                    return ("clarification", "De quel sujet parles-tu ?")
+                history = [] if self.unclear_topic else self.history
+                return local_answers.resolve(*local_answers.place_turn(text, history))
             return local_answers.resolve(text, self.history)
         return None
 
@@ -426,7 +449,7 @@ class Session:
             self.providers.answer(
                 text,
                 language,
-                list(self.history),
+                self.dialogue_history(),
                 style=persona(self.capture_opts),
                 draft=True,
                 **({"pc": self.pc} if self.pc else {}),
@@ -436,7 +459,7 @@ class Session:
             self.pc is None and getattr(self.vad, "fast_turns", False)
             and self.vad.attempts == 1 and not self.vad.extra
             and (ordinary or followup)
-            and clear_question(text, self.history, short=self.vad.voiced < 55)
+            and clear_question(text, self.dialogue_history(), short=self.vad.voiced < 55)
         ):
             self.vad.question_ready = True
         self.private_tasks.add(self.draft.task)
@@ -611,7 +634,10 @@ class Session:
                     voice=voice,
                 )
             hints = self._glossary(lang) if opts["lang"] == lang else {}
-            key = (voice, opts["style"], opts["speed"], text, hints.get("glossary"))
+            style = opts["style"]
+            if voice != pref and "base_style" in opts and not emotion_enabled(voice):
+                style = opts["base_style"]
+            key = (voice, style, opts["speed"], text, hints.get("glossary"))
             chunks = []
             size = 0
 
@@ -636,7 +662,7 @@ class Session:
                 return
             try:
                 async with contextlib.aclosing(
-                    synthesize(text, voice, opts["speed"], opts["style"], **hints)
+                    synthesize(text, voice, opts["speed"], style, **hints)
                 ) as stream:
                     async for w in stream:
                         await send(w)
@@ -816,7 +842,7 @@ class Session:
                             if self.pc:
                                 kwargs["pc"] = self.pc
                             return self.providers.answer(
-                                text, lang, list(self.history), **kwargs
+                                text, lang, self.dialogue_history(), **kwargs
                             )
 
                         draft = self.draft
@@ -864,6 +890,10 @@ class Session:
                             and not intent
                             and not local,
                             question=text,
+                            quick_end=(
+                                self.vad.accelerate and source == "llm" and self.pc is None
+                                and getattr(self.providers, "conversation", False) is True
+                            ),
                         ):
                             if epoch != self.turn:
                                 return
@@ -881,7 +911,7 @@ class Session:
                                     and self.pc is None
                                     and getattr(self.providers, "extra_drafts", False) is True
                                 ):
-                                    question = follow_up(text, self.history) or text
+                                    question = follow_up(text, self.dialogue_history()) or text
                                 part = lead_with_result(question, part)
                             if source == "llm" and not parts and input_echo(text, part):
                                 part = "Peux-tu préciser ta demande ?"
@@ -889,15 +919,26 @@ class Session:
                                 self.unclear_topic = True
                                 self.delivery = None
                             parts.append(part)
+                            # Adapt only this clause. Keep preferences and the
+                            # language model untouched on this and future turns.
+                            spoken = opts
+                            if lang == "fr" and not intent:
+                                style = call_style(
+                                    text, part, opts["style"], opts["voice"]
+                                )
+                                if style != opts["style"]:
+                                    spoken = {
+                                        **opts, "style": style, "base_style": opts["style"]
+                                    }
                             await self.emit(
                                 "reply",
                                 text=part,
                                 lang=lang,
-                                style=opts["style"],
+                                style=spoken["style"],
                                 **({"source": source} if source else {}),
                             )
                             stage = "call.ttsFailed"
-                            await self.speak(epoch, part, lang, opts)
+                            await self.speak(epoch, part, lang, spoken)
                             if epoch != self.turn:
                                 return
                             if self.delivery:

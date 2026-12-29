@@ -116,6 +116,7 @@ class Models:
         self.fr_asr = self.asr = self.synth = self.chat = None
         self.limit = asyncio.Semaphore(6)
         self.recognitions = 0
+        self.stt_active = threading.Event()
         self.fixed = {}  # Only stock phrases, never dynamically populated by a request.
 
     async def recognize(
@@ -131,7 +132,7 @@ class Models:
     ):
         # Previews are disposable. Do not feed stale work to the single native
         # context while another client is already waiting for a final result.
-        if preview and self.recognitions:
+        if preview and (self.recognitions or self.stt_active.is_set()):
             return {"text": "", "language": lang, "partialSkipped": True}
         queued = time.monotonic()
 
@@ -144,7 +145,13 @@ class Models:
                 kwargs["refine"] = True
             if short_read:
                 kwargs["short_read"] = True
-            result = self.decode(raw, lang, True, preview, **kwargs)
+            # Cancelling the HTTP task cannot stop native whisper.cpp.
+            # Keep previews off its single lane until it really returns.
+            self.stt_active.set()
+            try:
+                result = self.decode(raw, lang, True, preview, **kwargs)
+            finally:
+                self.stt_active.clear()
             result["queueMs"] = round(1000 * (begin - queued), 1)
             result["computeMs"] = round(1000 * (time.monotonic() - begin), 1)
             return result
@@ -252,12 +259,16 @@ class Models:
                     sum(probs) / len(probs) < 0.67 and min(probs) < 0.14
                 )
                 return {"text": text, "language": lang, "uncertain": uncertain}
+            direct = conversation and direct_request(text)
+            # Very short requests have little redundancy. One merged
+            # word can change the whole subject despite a decent mean.
+            sparse = direct and len(text.rstrip(" .!?").split()) <= 3
             if (
                 not text
                 or not probs
                 or not (
-                    sum(probs) / len(probs) >= 0.74
-                    or ((balanced or (conversation and direct_request(text)))
+                    sum(probs) / len(probs) >= (0.80 if sparse else 0.74)
+                    or ((balanced or direct)
                         and balanced_turn(text, probs, len(x)))
                 )
                 or min(probs) < 0.105

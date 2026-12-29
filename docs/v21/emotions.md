@@ -77,3 +77,49 @@ VOICE_KITTEN_FR=pico VOICE_LOW_LATENCY=1 VOICE_V17_PICO=1 \
 ```
 
 Le signal d’une nouvelle inférence peut varier. Le contrôle porte sur les paires d’un même essai. Les empreintes PCM publiées identifient les rendus mesurés pendant ce passage.
+
+## Adapter le ton pendant un appel
+
+En français, avec Amélie ou Théo et `VOICE_V21_EMOTION=1`, le studio prend
+en compte la transcription finale du tour en cours et chaque proposition
+à prononcer. Il conserve le style neutre si tu l’as choisi. En style expressif,
+« je suis très inquiète » ou « parle plus doucement » déclenche un ton calme.
+« Je n’y arrive pas » adoucit une voix enjouée. Une demande sur un paiement,
+une urgence ou un deuil fait repasser la voix au neutre. Un « Bravo ! » ne
+réaccélère plus le débit en mode calme.
+
+Le réglage s’arrête à la fin du tour. Il ne modifie ni la consigne du modèle,
+ni le profil de l’appelant, ni ses préférences. L’événement `reply.style`
+indique le style retenu pour la voix demandée. Le cache audio distingue les
+rendus par style. Si une autre voix hors de ce duo doit prendre le relais,
+elle reprend le réglage de départ. Le mécanisme repose sur des formulations
+explicites. Une citation peut déclencher une adaptation et une expression
+inhabituelle peut lui échapper. Aucune analyse émotionnelle du micro.
+
+### Mesures sur une même réponse
+
+Le [banc de contexte](emotions-contexte.json) demande initialement le style
+enjoué et fait prononcer « On reprend ensemble, étape par étape. » à chaque
+voix. Les valeurs sont des **durées de lecture** de la phrase entière.
+
+| Question fournie | Style retenu | Amélie | Théo |
+|---|---|---:|---:|
+| On continue ? | Enjoué | 2,12 s | 2,20 s |
+| Je suis très inquiète, on continue ? | Calme | 2,62 s | 2,82 s |
+| Je n’y arrive pas, on continue ? | Chaleureux | 2,35 s | 2,55 s |
+| Mon paiement a échoué, on continue ? | Neutre | 2,20 s | 2,33 s |
+
+Les huit synthèses ont des repères phonétiques prédits et aucun écrêtage
+détecté. Sur chaque voix, le cas du paiement restitue exactement le signal
+neutre de référence à prise neuronale identique. Les textes d’entrée sont
+fournis au sélecteur de style. Ce banc mesure la synthèse Kitten Pico en flux
+HTTP local à 24 kHz. Il ne chronomètre pas la reconnaissance ou le dialogue
+et ne donne pas d’avis humain sur le naturel. Un test WebSocket distinct
+utilise des moteurs simulés pour vérifier les changements de ton entre
+trois tours et le repli en cas d’indisponibilité.
+
+```bash
+VOICE_KITTEN_FR=pico VOICE_LOW_LATENCY=1 VOICE_V17_PICO=1 \
+  python -m scripts.emotion_context_v21
+python -W error -m unittest -v tests.test_v21_emotion_context
+```

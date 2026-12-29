@@ -30,16 +30,26 @@ def consultation(text, lang):
     return candidate in QUERIES.get(lang, ())
 
 
+_SHIPMENT = r"(?:ma commande|mon colis|ma livraison|mon envoi)(?: (?:(?:n|numéro) )?\d{1,20})?"
+_ASK = r"(?:(?:peux tu|tu peux|pouvez vous) (?:me )?(?:dire|confirmer) |tu sais )?"
+_TRACKING = re.compile(
+    _ASK + r"(?:"
+    r"(?:(?:est ce que|si) )?" + _SHIPMENT + r" (?:"
+    r"(?:est|a)(?: elle| il| t il| t elle)? (?:déjà )?(?:été )?"
+    r"(?:(?:parti|expédié|envoyé|livré|arrivé|validé|préparé)e?|en route|en retard|en transit|ou|où)"
+    r"|(?:arrive|sera livré[e]?) quand)"
+    r"|(?:ou|où) (?:est|en est|se trouve) " + _SHIPMENT +
+    r"|(?:quel est )?(?:le statut|le suivi|la date de livraison) de " + _SHIPMENT +
+    r"|(?:quand|à quelle heure) (?:arrive |va arriver |vais je recevoir |je vais recevoir |"
+    r"sera livrée? )" + _SHIPMENT +
+    r"|(?:quand|à quelle heure) " + _SHIPMENT + r" (?:arrive|va arriver|sera livrée?)"
+    r")(?: s il (?:te|vous) plaît)?"
+)
+
+
 def tracking_question(text):
-    """Recognize common French status questions without enabling host actions."""
+    """Unconnected fallback only. Never expand the host permission vocabulary."""
     question = normalize(text)
-    if len(question) > 160:
-        return False
-    return consultation(text, "fr") or bool(re.fullmatch(
-        r"(?:(?:est ce que |peux tu (?:me )?(?:dire|confirmer) si )?"
-        r"(?:ma commande|mon colis|ma livraison|mon envoi) "
-        r"(?:(?:est|a)(?: elle| il| t il| t elle)? (?:déjà )?(?:été )?"
-        r"(?:parti|expédié|envoyé|livré|arrivé|validé|préparé)e?)"
-        r"|(?:ou|où) (?:est|en est|se trouve) (?:mon colis|ma livraison|mon envoi))"
-        r"(?: s il (?:te|vous) plaît)?", question,
-    ))
+    return len(question) <= 160 and (
+        consultation(text, "fr") or bool(_TRACKING.fullmatch(question))
+    )

@@ -1,0 +1,162 @@
+{
+  "sampleRate": 24000,
+  "reply": "On reprend ensemble, étape par étape.",
+  "requestedStyle": "lively",
+  "physical": false,
+  "humanReview": false,
+  "sharedRawTakePerTempo": true,
+  "results": [
+    {
+      "voice": "ff_amelie",
+      "question": "On continue ?",
+      "selectedStyle": "lively",
+      "matchesNeutral": false,
+      "samples": 50933,
+      "durationMs": 2122.2,
+      "peakDbfs": -7.7,
+      "rmsDbfs": -23.67,
+      "pitchHzP10P50P90": [
+        157.0,
+        200.0,
+        239.9
+      ],
+      "predictedMarkers": 31,
+      "pcmSha256": "b5d192953d67e16565d3843cc7cd80c6ad5c4ddf3a53796af53719e2f150d8df",
+      "speechSamples": 50933,
+      "alignmentSha256": "7d9496bf12f4fc7c4a0979fc15c9ff0906df1e406fece661aa795f3edd93aa90"
+    },
+    {
+      "voice": "ff_amelie",
+      "question": "Je suis très inquiète, on continue ?",
+      "selectedStyle": "calm",
+      "matchesNeutral": false,
+      "samples": 62839,
+      "durationMs": 2618.3,
+      "peakDbfs": -8.75,
+      "rmsDbfs": -25.3,
+      "pitchHzP10P50P90": [
+        150.8,
+        188.6,
+        220.7
+      ],
+      "predictedMarkers": 33,
+      "pcmSha256": "78ad3d7cd090b11d457f0502dd2ebdd5e1dcbf6bacb7fa4412157388f2bcdb60",
+      "speechSamples": 61296,
+      "alignmentSha256": "2b22c113c59d279c136a010772eae97b991b3312e9a0454c65795cf9b94335fe"
+    },
+    {
+      "voice": "ff_amelie",
+      "question": "Je n’y arrive pas, on continue ?",
+      "selectedStyle": "warm",
+      "matchesNeutral": false,
+      "samples": 56352,
+      "durationMs": 2348.0,
+      "peakDbfs": -7.85,
+      "rmsDbfs": -23.81,
+      "pitchHzP10P50P90": [
+        153.6,
+        195.9,
+        223.3
+      ],
+      "predictedMarkers": 33,
+      "pcmSha256": "379a6f8bb532d9ca259e8c059c8542db6879639b736b44eb3027c5227fe5fcc9",
+      "speechSamples": 55888,
+      "alignmentSha256": "798e446b23af6a69bf799e6340518463c3ff5ab4a1319759e56caa98639d21ea"
+    },
+    {
+      "voice": "ff_amelie",
+      "question": "Mon paiement a échoué, on continue ?",
+      "selectedStyle": "neutral",
+      "matchesNeutral": true,
+      "samples": 52837,
+      "durationMs": 2201.5,
+      "peakDbfs": -8.08,
+      "rmsDbfs": -23.93,
+      "pitchHzP10P50P90": [
+        153.1,
+        198.1,
+        226.6
+      ],
+      "predictedMarkers": 31,
+      "pcmSha256": "c8ea3ceb817475c7a43ef8aee6025d4ef615881f24cff0626147ceb5926cb9ed",
+      "speechSamples": 52837,
+      "alignmentSha256": "d0920bd5631bcdc9b0dbb0a1f8d9f20c8eea38a3707edc85e011d5273aa37398"
+    },
+    {
+      "voice": "fm_theo",
+      "question": "On continue ?",
+      "selectedStyle": "lively",
+      "matchesNeutral": false,
+      "samples": 52720,
+      "durationMs": 2196.7,
+      "peakDbfs": -5.17,
+      "rmsDbfs": -24.91,
+      "pitchHzP10P50P90": [
+        104.5,
+        118.9,
+        146.8
+      ],
+      "predictedMarkers": 33,
+      "pcmSha256": "91c66303aeae6849f4e5e3bbc60e7e7086736e09a03734935b510b37c0401115",
+      "speechSamples": 52720,
+      "alignmentSha256": "eb059df00fd41a8e125280536a0d66b7d1f6e16c6187cf2cc4428ad709e41773"
+    },
+    {
+      "voice": "fm_theo",
+      "question": "Je suis très inquiète, on continue ?",
+      "selectedStyle": "calm",
+      "matchesNeutral": false,
+      "samples": 67725,
+      "durationMs": 2821.9,
+      "peakDbfs": -6.2,
+      "rmsDbfs": -26.46,
+      "pitchHzP10P50P90": [
+        101.2,
+        112.5,
+        141.1
+      ],
+      "predictedMarkers": 33,
+      "pcmSha256": "e99d05d27bac8618bc5b516d124c81b8965a13dd58043875a144eea9020ebd64",
+      "speechSamples": 66207,
+      "alignmentSha256": "ffffc582e37cf0a910231e5cb3ce29002ffc63735ead3739e99d1fd4d73c9c2b"
+    },
+    {
+      "voice": "fm_theo",
+      "question": "Je n’y arrive pas, on continue ?",
+      "selectedStyle": "warm",
+      "matchesNeutral": false,
+      "samples": 61281,
+      "durationMs": 2553.4,
+      "peakDbfs": -5.22,
+      "rmsDbfs": -24.66,
+      "pitchHzP10P50P90": [
+        104.2,
+        114.4,
+        142.9
+      ],
+      "predictedMarkers": 33,
+      "pcmSha256": "b3f5638ce8f5544f640d937f4259a8bbb6a3c1769c4812482bb21d50c394e2e0",
+      "speechSamples": 60592,
+      "alignmentSha256": "2ec3baf140631392f68f6a4d3cefc41821cb628ad61f738be915cb8be85e1e63"
+    },
+    {
+      "voice": "fm_theo",
+      "question": "Mon paiement a échoué, on continue ?",
+      "selectedStyle": "neutral",
+      "matchesNeutral": true,
+      "samples": 55803,
+      "durationMs": 2325.1,
+      "peakDbfs": -6.31,
+      "rmsDbfs": -24.74,
+      "pitchHzP10P50P90": [
+        99.9,
+        112.0,
+        139.8
+      ],
+      "predictedMarkers": 34,
+      "pcmSha256": "c82ac02e6d15666170de1b7d49637d7b2ef158920dac1c842bf0f336f320af5b",
+      "speechSamples": 55803,
+      "alignmentSha256": "ebe7b094075cf381ab46972be40d42f51a49eac46c62d57833f0f877cd30b6d5"
+    }
+  ]
+}

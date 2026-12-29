@@ -56,9 +56,8 @@ class Endpoint:
     def __init__(self, early=False, *, short_reads=False):
         self.accelerate = False
         self.v11 = os.getenv("VOICE_V11_ENDPOINT") == "1"
-        self.fast_turns = (
-            os.getenv("VOICE_V19_TURN") == "1" or os.getenv("VOICE_V21_CALL") == "1"
-        )
+        self.v21 = os.getenv("VOICE_V21_CALL") == "1"
+        self.fast_turns = os.getenv("VOICE_V19_TURN") == "1" or self.v21
         self.question_ready = False
         self.live_previews = self._EXPERIMENT if self.v11 or self.fast_turns else self._LIVE
         self.short_reads = early and short_reads
@@ -134,13 +133,16 @@ class Endpoint:
                     # A near-silent drop can start a private decode sooner. A
                     # quieter consonant still invalidates it on the next frame.
                     wait = 2 if rms < max(100, self.noise) and n >= 56 else 4
-                if (
-                    (
-                        self.quiet >= wait
-                        and self.quiet <= (4 if self.accelerate else wait)
-                        and not self.preparing
-                    )
-                    or (self.accelerate and self.quiet == 8 and not self.preparing)
+                if self.v21 and self.accelerate and n >= 56:
+                    # Inside a word, a low-energy consonant can occupy the
+                    # decoder past the real pause. Let the level settle before
+                    # issuing speculative work. Silence still starts at 40 ms.
+                    settled = rms < max(24, min(100, self.noise * 0.5))
+                    probe = 2 <= self.quiet <= 6 and settled
+                else:
+                    probe = wait <= self.quiet <= (4 if self.accelerate else wait)
+                if not self.preparing and (
+                    probe or (self.accelerate and self.quiet == 8)
                 ) and self.voiced >= 9:
                     if self.voiced <= self.hint_voiced:
                         self.extra = 18
@@ -164,6 +166,7 @@ class Endpoint:
             elif (
                 n in (self.live_previews if self.accelerate else self._REGULAR)
                 and self.quiet < 5
+                and not (self.v21 and self.accelerate and self.quiet)
                 and not ((self.v11 or self.fast_turns) and self.accelerate and self.preparing)
             ):
                 yield "partial", b"".join(self.frames)

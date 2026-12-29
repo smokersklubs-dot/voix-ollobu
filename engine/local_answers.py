@@ -139,20 +139,100 @@ def _last_place(history):
 
 
 def place_turn(text, history):
-    """Repair a silent final e in the decoder view only, with a CLDR match."""
+    """Project unambiguous French place corrections, without changing heard text."""
     def label(query):
         match = re.fullmatch(r"quelle est la capital (.+)", _normalize(query))
         if not match or not (place := _place(match[1])):
             return query
         return "Quelle est la capitale " + place[1] + " ?"
 
+    def project(query, heard):
+        # "Et pour la Finlande ?", "Non, je voulais dire le Canada."
+        # Reuse only a closed topic and a public name, never assistant prose.
+        match = re.fullmatch(
+            r"(?:et pour |(?:non,? )?je (?:voulais dire|parlais de) |non,? )"
+            r"(la |le |les |l')(.+)", _normalize(query),
+        )
+        if not match:
+            return label(query)
+        previous = _question(heard[-2:])
+        if not _last_place(heard):
+            return query
+        prefix = {"la ": "de la ", "le ": "du ", "les ": "des ", "l'": "de l'"}[match[1]]
+        place = _place(prefix + match[2])
+        if not place:
+            return query
+        if topic := _TOPIC.fullmatch(previous):
+            stem = previous[:topic.start(1)]
+            return stem.capitalize() + place[1] + " ?"
+        if _LANGUAGE.fullmatch(previous):
+            return "Quelles sont les langues officielles " + place[1] + " ?"
+        return query
+
     # Preserve the SDK transcript and the heard history. A financial question
     # about capital, an unknown name or an assistant message is never changed.
-    return label(text), [
-        dict(turn, content=label(turn["content"]))
-        if turn.get("role") == "user" and isinstance(turn.get("content"), str)
-        else turn for turn in history
-    ]
+    projected = []
+    for turn in history:
+        if turn.get("role") == "user" and isinstance(turn.get("content"), str):
+            turn = dict(turn, content=project(turn["content"], projected))
+        projected.append(turn)
+    return project(text, projected), projected
+
+
+@lru_cache(maxsize=1)
+def _language_names():
+    return frozenset(_normalize(name) for name in _catalogue()[1].values())
+
+
+def translation_followup(text, history):
+    """Resolve a change of target language after an explicit short translation."""
+    follow = re.fullmatch(r"et en ([a-zà-ÿ-]+)", _normalize(text))
+    if not follow or follow[1] not in _language_names():
+        return None
+    # Look back only through contiguous, played changes of target language.
+    while history:
+        query = _question(history[-2:])
+        if other := re.fullmatch(r"et en ([a-zà-ÿ-]+)", query):
+            if other[1] not in _language_names():
+                return None
+            history = history[:-2]
+            continue
+        if not query:
+            return None
+        # Keep spelling and capitalization of the user's own expression.
+        original = " ".join(history[-2]["content"].split())
+        source = re.fullmatch(
+            r"tradui[st] ([a-zà-ÿ'’-]+(?: [a-zà-ÿ'’-]+){0,4}) en ([a-zà-ÿ-]+) ?[?.]?",
+            original, re.I,
+        )
+        if not source or _normalize(source[2]) not in _language_names():
+            return None
+        return f"Traduis « {source[1]} » en {follow[1]}."
+    return None
+
+
+def public_topic(text):
+    match = _TOPIC.fullmatch(_normalize(text))
+    return bool(match and _place(match[1]))
+
+
+def _suggestions():
+    """Closed spoken grammar. A repeated boundary sound may merge in ASR."""
+    pairs = {}
+    for noun in ("plat", "recette", "spécialité", "monument", "ville", "lieu",
+                 "dessert", "boisson", "sport", "festival"):
+        for modifier in ("typique", "local", "locale", "du pays", "de ce pays",
+                         "de ce territoire", "là-bas"):
+            phrase = f"{noun} {modifier}"
+            pairs[phrase] = phrase
+            if " " not in modifier:
+                pairs[noun + modifier] = phrase
+                if noun[-1] == modifier[0]:
+                    pairs[noun + modifier[1:]] = phrase
+    return pairs
+
+
+_SUGGESTIONS = _suggestions()
 
 
 def contextual_request(text, history):
@@ -163,12 +243,13 @@ def contextual_request(text, history):
     from assistant text, which can contain invented or unrelated countries.
     """
     query = _normalize(text)
-    if not re.fullmatch(
-        r"(?:propose|suggère|donne|cite)(?:-moi)? (?:un|une) "
-        r"(?:plat|recette|spécialité|monument|ville|lieu|dessert|boisson|sport|festival) "
-        r"(?:typique|local|locale|du pays|de ce pays|de ce territoire|là-bas)", query,
-    ):
+    request = re.fullmatch(
+        r"((?:propose|suggère|donne|cite)(?:-moi)? (?:un|une) )(.+)", query,
+    )
+    if not request or not (phrase := _SUGGESTIONS.get(request[2])):
         return None
+    if phrase != request[2]:
+        text = request[1] + phrase
     if asks_about_last_place(_question(history[-2:])):
         history = history[:-2]
     place = _last_place(history)

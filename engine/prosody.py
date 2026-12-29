@@ -228,6 +228,9 @@ _CAUTION = re.compile(
     r"paiements?|virements?|factures?|devis|erreurs?|échecs?|échou\w*|refus\w*|"
     r"annul\w*|impossible|problèmes?|retards?|indisponible|perdu\w*|"
     r"malheureusement|mauvaise nouvelle|pannes?|introuvable|invalide|"
+    r"accidents?|urgences?|danger|décès|deuil|hospitalisé\w*|blessé\w*|"
+    r"condoléances|remboursements?|fraude|prélevé\w*|prélèvements?|"
+    r"pas (?:du tout |vraiment )?(?:bravo|bien joué|terrible|formidable)|"
     r"pas (?:\w+ ){0,3}(?:bonne|super|réussi|excellente|gagné|génial))\b",
     re.IGNORECASE,
 )
@@ -264,8 +267,51 @@ def delivery_style(text, style, voice):
     return style
 
 
-def contextual_rate(text, speed, style):
+# Only respond to explicit cues in this turn. Never score a caller, infer
+# affect from their audio or attach a label to their history.
+_SLOW_DOWN = re.compile(
+    r"\b(?:je (?:suis|me sens) (?:très |un peu |vraiment )?"
+    r"(?:stressé[e]?|angoissé[e]?|triste|inqui(?:et|ète)|débordé[e]?|en colère)|"
+    r"j'ai peur|je panique|je n'en peux plus|ça (?:me stresse|m'inquiète)|"
+    r"(?:parle|explique)[rz]?(?:-moi)? (?:plus )?(?:doucement|calmement|lentement))\b"
+)
+_PATIENCE = re.compile(
+    r"\b(?:je (?:ne )?comprends (?:toujours )?(?:pas|plus|rien)|"
+    r"je (?:ne )?sais (?:toujours )?pas (?:comment|par où)|"
+    r"je n'y arrive pas|ça (?:ne )?marche (?:toujours )?pas|"
+    r"j'ai du mal|aide[z]?-moi (?:pas à pas|à comprendre))\b"
+)
+
+
+def call_style(question, reply, style, voice):
+    """Select a temporary delivery style, never a new persona or preference."""
+    if style == "neutral" or not emotion_enabled(voice):
+        return style
+    line = " ".join(question.casefold().replace("’", "'").split())
+    style = delivery_style(reply, style, voice)
+    if style == "neutral" or _CAUTION.search(line):
+        return "neutral"
+    if _SLOW_DOWN.search(line):
+        return "calm"
+    if _PATIENCE.search(line):
+        if _emotion_kind(reply) == "celebrate":
+            return "calm"
+        if style == "lively":
+            return "warm"
+    return style
+
+
+def _delivery_kind(text, style, voice):
     kind = intent(text)
+    # A calm request must also suppress the automatic bright filter and
+    # acceleration on a congratulation, including on an unaligned fallback.
+    if kind == "celebrate" and style == "calm" and emotion_enabled(voice):
+        return "statement"
+    return kind
+
+
+def contextual_rate(text, speed, style, *, voice=None):
+    kind = _delivery_kind(text, style, voice)
     factor = {
         "reassure": 0.94,
         "celebrate": 1.045,
@@ -281,12 +327,14 @@ def contextual_rate(text, speed, style):
 class ConversationDelivery(FrenchDelivery):
     """Streaming DSP on neural speech, local to the current utterance."""
 
-    def __init__(self, text, style, hz, *, breathe=False, tapered_air=False):
+    def __init__(
+        self, text, style, hz, *, breathe=False, tapered_air=False, voice=None
+    ):
         super().__init__(
             text.translate(str.maketrans("。？！：；，、", ".?!:;,,")), style, hz
         )
         self.tapered_air = tapered_air
-        self.kind = intent(text)
+        self.kind = _delivery_kind(text, style, voice)
         self.hz = hz
         if self.kind == "reassure":
             self.memory = min(0.24, self.memory + 0.05)
@@ -440,8 +488,8 @@ class FrenchContour:
         return bytes(pcm[: 2 * split]) + np.rint(y).astype("<i2").tobytes()
 
 
-def contour_for(text, style, hz, speed):
-    kind = intent(text)
+def contour_for(text, style, hz, speed, *, voice=None):
+    kind = _delivery_kind(text, style, voice)
     if style == "neutral" and kind not in {"celebrate", "reassure"}:
         return None
     return FrenchContour(kind, style, hz, speed)

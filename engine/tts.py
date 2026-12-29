@@ -540,7 +540,7 @@ async def synthesize(
         budget = MAX_PCM
         trim = voice_gain(voice) if profile["provider"] == "kitten" else None
         for index, phrase in enumerate(phrases):
-            chosen = contextual_rate(phrase, rate, style)
+            chosen = contextual_rate(phrase, rate, style, voice=voice)
             async with _select_speech(phrase, voice, chosen, style, pc, trace) as (
                 stream,
                 hz,
@@ -551,12 +551,13 @@ async def synthesize(
                     hz,
                     breathe=os.getenv("VOICE_BREATH") == "1",
                     tapered_air=french_voice,
+                    voice=voice,
                 )
                 if index + 1 < len(phrases):
                     gap_ms = {"lively": 195, "neutral": 240, "warm": 285, "calm": 330}
                     delivery.pause = round(hz * gap_ms[style] / 1000)
                 contour = (
-                    contour_for(phrase, style, hz, chosen)
+                    contour_for(phrase, style, hz, chosen, voice=voice)
                     if french_voice and not getattr(stream, "contour", False)
                     else None
                 )

@@ -274,6 +274,12 @@ class Providers:
         if live:
             if self.conversation and pc is None and style == "neutral":
                 text, history = local_answers.place_turn(text, history)
+                translation = local_answers.translation_followup(text, history)
+                if translation:
+                    text, history = translation, []
+                elif text != original_text and local_answers.public_topic(text):
+                    # The correction names a public place and one explicit topic.
+                    history = []
             text, history = model_turn(text, history)
             # Keep explanatory questions on the fuller instruction.
             if re.match(
@@ -327,7 +333,13 @@ class Providers:
                 not history and direct_request(text)
                 and not re.match(r"^qui\b", text, re.I)
             ):
-                system = CALL_FR
+                # The conversational prompt is useful for creative requests.
+                # Preserve the short explanatory instruction for factual ones.
+                system = (
+                    EXPLAIN_FR if local_answers.public_topic(text)
+                    or re.match(r"^(?:pourquoi|explique)\b", text, re.I)
+                    else CALL_FR
+                )
         messages = [
             {
                 "role": "system",
@@ -424,7 +436,31 @@ def onset_cut(buf):
     return None
 
 
-async def sentences(tokens, *, live=False, question=None):
+def short_answer_end(question, buf):
+    """Release a complete short French answer while Qwen finishes its stream.
+
+    Restrict early punctuation to simple replies. In particular never split
+    decimals, initials, quotes, addresses, lists or a likely abbreviation.
+    A later transport failure still aborts delivery and cannot be remembered.
+    """
+    if not question or len(buf) > 100 or not buf.endswith("."):
+        return False
+    if not re.fullmatch(r"[A-Za-zÀ-ÖØ-öø-ÿŒœ'’ -]{4,99}\.", buf):
+        return False
+    if not re.match(
+        r"^(?:quel(?:le)? est|comment (?:appelle|nomme)|que (?:signifie|veut dire)"
+        r"|qui a |tradui[st] |cite |nomme |et (?:celui|celle) )", question, re.I,
+    ) or re.search(
+        r"\b(?:site|url|lien|adresse|internet|courriel|mail|domaine|fichier|"
+        r"commande|prix|devis|montant|téléphone|numéro|version|code)\b|[0-9:@/]", question, re.I,
+    ):
+        return False
+    word = buf[:-1].rpartition(" ")[-1]
+    return (len(word) >= 4 and word.isalpha() and not word.isupper()
+            and word.lower() not in {"prof", "doct", "excl", "env", "approx", "tél", "www"})
+
+
+async def sentences(tokens, *, live=False, question=None, quick_end=False):
     # Don't count a repeated premise as the first audible explanation.
     # Match the entire premise and a causal linker across token boundaries.
     cause = None
@@ -455,7 +491,10 @@ async def sentences(tokens, *, live=False, question=None):
                 r"[。！？]|(?<=...)[，；]|[.!?](?=\s)|\n|(?<=.{12})[,，；;](?=\s|[\u3400-\u9fff])",
                 buf,
             )
-            early = onset_cut(buf) if live and not m and not length else None
+            early = None
+            if live and not m and not length:
+                early = (len(buf) if quick_end and short_answer_end(question, buf)
+                         else onset_cut(buf))
             if not m and not early and len(buf) < 200:
                 break
             cut = m.end() if m else early or max(120, buf.rfind(" ", 120, 200))

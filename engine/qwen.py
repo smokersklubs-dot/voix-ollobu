@@ -125,14 +125,17 @@ def prompt_limits():
 
 _CALL_SYSTEM = "<|im_start|>system\n" + CALL_FR
 _CALL_HEADER = _CALL_SYSTEM + "<|im_end|>\n<|im_start|>user\n"
+_EXPLAIN_SYSTEM = "<|im_start|>system\n" + EXPLAIN_FR
+_EXPLAIN_HEADER = _EXPLAIN_SYSTEM + "<|im_end|>\n<|im_start|>user\n"
 _DIRECT_SYSTEM = "<|im_start|>system\n" + DIRECT_FR
 _DIRECT_HEADER = _DIRECT_SYSTEM + "<|im_end|>\n<|im_start|>user\n"
 
 
 def direct_header(chat, prompt):
     """Bound reuse to a token-identical, compiled-in header. Never include a user token."""
-    header = _CALL_HEADER if prompt.startswith(_CALL_HEADER) else _DIRECT_HEADER
-    if not prompt.startswith(header):
+    header = next((h for h in (_CALL_HEADER, _DIRECT_HEADER, _EXPLAIN_HEADER)
+                   if prompt.startswith(h)), None)
+    if header is None:
         chat.reset()
         return
     ids = chat.tokenize(header.encode(), add_bos=True, special=True)
@@ -148,6 +151,11 @@ def warm_prefix_mode():
     """Keep legacy stock matching, opt into snapshots or disable both."""
     mode = os.getenv("VOICE_WARM_PREFIXES", "stock")
     return mode if mode in {"1", "stock"} else "0"
+
+
+def snapshot_enabled(mode, conversation):
+    """V21 switches between public French instructions on one decoder."""
+    return mode == "1" or (mode == "stock" and conversation)
 
 
 def routes(app, models):
@@ -197,7 +205,7 @@ def routes(app, models):
             if (
                 os.getenv("MODEL_WARMUP") == "1"
                 and os.getenv("VOICE_LOW_LATENCY") == "1"
-                and reuse_prefix == "1"
+                and snapshot_enabled(reuse_prefix, conversation)
                 and all(
                     hasattr(llama, "llama_state_seq_" + k)
                     for k in ("get_size", "get_data", "set_data")
@@ -208,7 +216,7 @@ def routes(app, models):
         # prefix is shared between calls. llama.cpp checks matching tokens.
         system = prompt.partition("<|im_end|>")[0]
         concise = (direct and system == _DIRECT_SYSTEM) or (
-            conversation and system == _CALL_SYSTEM
+            conversation and system in (_CALL_SYSTEM, _EXPLAIN_SYSTEM)
         )
         if reuse_prefix == "0":
             models.chat.reset()
