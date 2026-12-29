@@ -9,7 +9,8 @@ param(
     [ValidateSet('qwen3:0.6b','qwen3:1.7b','qwen3:4b-instruct')]
     [string] $Model,
     [ValidateSet('off','on')]
-    [string] $Audio
+    [string] $Audio,
+    [switch] $ShowReport
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -65,6 +66,24 @@ function Invoke-OllobuControl {
     param([string] $Operation)
     & $Py -I $Control $Operation
     if ($LASTEXITCODE -ne 0) { throw 'Vérifiez le statut de l''agent avant de poursuivre.' }
+}
+
+function Show-OllobuReport {
+    param([string[]] $Names, [string[]] $Previous)
+    if ($Names.Count -ne 1 -or $Previous -contains $Names[0]) {
+        throw 'Aucun nouveau rapport GPU identifiable. Aucun ancien fichier ouvert.'
+    }
+    $Path = Join-Path $Base $Names[0]
+    if (-not [IO.File]::Exists($Path)) { throw 'Fichier du diagnostic GPU introuvable.' }
+    Assert-OllobuFolder $Path
+    Write-Host "Rapport enregistré dans $Path" -ForegroundColor Cyan
+    Write-Host 'Dans l''Atelier, ouvrez Performances (Mesures sur mobile) puis Importer le diagnostic RTX.'
+    Write-Host 'Sélectionnez uniquement ce fichier gpu-*.json. Gardez link.json privé.'
+    try {
+        Start-Process -FilePath (Join-Path $env:SystemRoot 'explorer.exe') -ArgumentList ('/select,"' + $Path + '"')
+    } catch {
+        Write-Warning 'Explorateur indisponible. Retrouvez le rapport au chemin affiché ci-dessus.'
+    }
 }
 
 function Install-OllobuRuntime {
@@ -146,6 +165,9 @@ function Invoke-OllobuAction {
     if ($Choice -eq 'Setup') { Invoke-OllobuSetup; return }
     if ($Choice -eq 'Diagnose') { Get-OllobuHardware; return }
     if ($Choice -eq 'Install') { Install-OllobuRuntime; return }
+    if ($Choice -eq 'Report' -and -not [IO.File]::Exists($Marker)) {
+        throw 'Agent Windows introuvable. Ouvrez Install-Ollobu.cmd dans le dossier extrait pour le préparer.'
+    }
     Assert-OllobuRuntime
     if ($Choice -in @('Compare','Report','Configure','AudioCPU','AudioCUDA')) {
         Assert-OllobuV16
@@ -169,11 +191,44 @@ function Invoke-OllobuAction {
             if (-not [IO.File]::Exists((Join-Path $App 'scripts\pc_report.py'))) {
                 $From = $Source
             }
+            if (-not [IO.File]::Exists((Join-Path $From 'scripts\pc_report.py'))) {
+                throw 'Module de diagnostic absent. Extrayez le ZIP complet.'
+            }
+            $Reveal = $ShowReport -or $Action -eq 'Menu'
+            if ($Reveal) {
+                Write-Host 'Test des modèles présents dans Ollama. Texte uniquement, sans micro ni téléchargement.'
+                $Previous = @([IO.Directory]::GetFiles($Base, 'gpu-*.json') | ForEach-Object { [IO.Path]::GetFileName($_) })
+                $Names = @()
+            }
             Push-Location -LiteralPath $From
             try {
-                & $Py -E -s -m scripts.pc_report
-                if ($LASTEXITCODE -eq 2) { throw 'Bilan incomplet. Vérifiez Ollama et la mémoire GPU.' }
-                if ($LASTEXITCODE -ne 0) { throw 'Diagnostic GPU interrompu.' }
+                if ($Reveal) {
+                    # Match the exact basename printed by this invocation, never the newest file by date.
+                    $Info = New-Object System.Diagnostics.ProcessStartInfo
+                    $Info.FileName = $Py
+                    $Info.Arguments = '-E -s -X utf8 -m scripts.pc_report'
+                    $Info.WorkingDirectory = $From
+                    $Info.UseShellExecute = $false
+                    $Info.RedirectStandardOutput = $true
+                    $Info.StandardOutputEncoding = [Text.Encoding]::UTF8
+                    $Process = [System.Diagnostics.Process]::Start($Info)
+                    try {
+                        while ($null -ne ($Line = $Process.StandardOutput.ReadLine())) {
+                            Write-Host $Line
+                            if ($Line -cmatch '%LOCALAPPDATA%\\Ollobu\\VoiceAgent\\(gpu-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\.json)$') {
+                                $Names += $Matches[1]
+                            }
+                        }
+                        $Process.WaitForExit()
+                        $Status = $Process.ExitCode
+                    } finally { $Process.Dispose() }
+                } else {
+                    & $Py -E -s -m scripts.pc_report
+                    $Status = $LASTEXITCODE
+                }
+                if ($Status -notin @(0,2)) { throw 'Diagnostic GPU interrompu.' }
+                if ($Reveal) { Show-OllobuReport -Names $Names -Previous $Previous }
+                if ($Status -eq 2) { throw 'Bilan incomplet. Vérifiez Ollama, les modèles locaux et la mémoire GPU.' }
             } finally { Pop-Location }
         }
         'Configure' {

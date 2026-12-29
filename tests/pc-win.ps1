@@ -44,6 +44,26 @@ try {
     if ([IO.Directory]::Exists($App) -or [IO.File]::Exists($Link)) { throw 'Diagnosis altered the profile' }
     $Top = Join-Path $PSScriptRoot '..\Install-Ollobu.cmd'
     if (-not [IO.File]::ReadAllText($Top).Contains('-Action Setup')) { throw 'Missing setup launcher' }
+    # Launch the ZIP entry point in a disposable profile with no installed agent.
+    $GpuLauncher = Join-Path $PSScriptRoot '..\Diagnostic-GPU.cmd'
+    if (-not [IO.File]::ReadAllText($GpuLauncher).Contains('-Action Report -ShowReport')) {
+        throw 'Missing local GPU launcher'
+    }
+    $Info = New-Object System.Diagnostics.ProcessStartInfo
+    $Info.FileName = $env:ComSpec
+    $Info.WorkingDirectory = [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($GpuLauncher))
+    $Info.Arguments = '/d /c Diagnostic-GPU.cmd'
+    $Info.UseShellExecute = $false
+    $Info.RedirectStandardInput = $true
+    $Proc = [System.Diagnostics.Process]::Start($Info)
+    try {
+        $Proc.StandardInput.WriteLine('x')
+        $Proc.StandardInput.Close()
+        if (-not $Proc.WaitForExit(20000)) { $Proc.Kill(); throw 'GPU launcher blocked' }
+        if ($Proc.ExitCode -eq 0 -or [IO.Directory]::Exists($App) -or [IO.File]::Exists($Link)) {
+            throw 'GPU launcher must report a missing installation without creating one'
+        }
+    } finally { $Proc.Dispose() }
     # Build genuine Forms controls without showing a dialog on the runner.
     . (Join-Path $PSScriptRoot '..\scripts\windows\agent\Setup.ps1')
     if (-not (Test-OllobuAddress 'https://voice.example.org:443' 'Bureau')) { throw 'HTTPS address rejected' }
@@ -157,6 +177,50 @@ Path('report-args').write_text(repr(sys.argv[1:]), encoding='ascii')
         }
         [IO.File]::WriteAllText($Reporter, 'raise SystemExit(2)')
         Assert-Refused Report
+        # A fake text provider keeps these tests independent of the installed
+        # models. Intercept Explorer requests in this scope only.
+        $Recorder = @'
+from pathlib import Path
+name, save, code = Path("report-args").read_text(encoding="ascii").split()
+if save == "create":
+    (Path.cwd().parent / name).write_bytes(b"{}")
+print("Report %LOCALAPPDATA%\\Ollobu\\VoiceAgent\\" + name)
+raise SystemExit(int(code))
+'@
+        [IO.File]::WriteAllText($Reporter, $Recorder)
+        $Before = [IO.File]::ReadAllText((Join-Path $App 'compute.json'))
+        & {
+            $ExplorerCalls = [Collections.Generic.List[string]]::new()
+            function Start-Process {
+                param([string] $FilePath, [string] $ArgumentList)
+                $ExplorerCalls.Add($FilePath)
+                $ExplorerCalls.Add($ArgumentList)
+            }
+            function Test-ReportSelection {
+                param([string] $Name, [string] $Save, [int] $Code, [bool] $ShouldReveal)
+                $ExplorerCalls.Clear()
+                [IO.File]::WriteAllText($Probe, "$Name $Save $Code")
+                $Failed = $false
+                try { & $Installer -Action Report -ShowReport } catch { $Failed = $true }
+                if ($Failed -ne ($Code -ne 0 -or -not $ShouldReveal)) { throw "Wrong result for $Name" }
+                if ($ShouldReveal) {
+                    if ($ExplorerCalls.Count -ne 2 -or $ExplorerCalls[0] -ne (Join-Path $env:SystemRoot 'explorer.exe') -or
+                        $ExplorerCalls[1] -ne ('/select,"' + (Join-Path $Base $Name) + '"')) {
+                        throw "Wrong Explorer selection for $Name"
+                    }
+                } elseif ($ExplorerCalls.Count) { throw 'Unexpected Explorer launch' }
+            }
+            Test-ReportSelection 'gpu-20261229-123456-abcd1234.json' create 0 $true
+            Test-ReportSelection 'gpu-20261229-123456-abcd1234.json' old 0 $false
+            Test-ReportSelection 'gpu-20261229-123456-1234abcd.json' create 2 $true
+            Test-ReportSelection 'gpu-20261229-123456-abcdefgh.json' create 0 $false
+            Test-ReportSelection 'gpu-20261229-123456-ffffffff.json' missing 0 $false
+            Test-ReportSelection 'gpu-20261229-123456-cccccccc.json' create 1 $false
+            Test-ReportSelection 'link.json' missing 0 $false
+        }
+        if ([IO.File]::ReadAllText((Join-Path $App 'compute.json')) -ne $Before -or [IO.File]::Exists($Link)) {
+            throw 'Diagnostic changed agent settings or credentials'
+        }
     } finally { [IO.File]::WriteAllBytes($Reporter, $SavedReporter) }
 
     # Route optional binary downloads to a local fixture. No weights or user profiles involved.
