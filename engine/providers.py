@@ -493,12 +493,19 @@ async def sentences(tokens, *, live=False, question=None, quick_end=False):
                 buf,
             )
             early = None
-            if live and not m and not length:
-                early = (len(buf) if quick_end and short_answer_end(question, buf)
-                         else onset_cut(buf))
+            if live and not length:
+                if not m and quick_end and short_answer_end(question, buf):
+                    early = len(buf)
+                else:
+                    # Transport may group multiple tokens in one packet. Apply
+                    # the same guarded onset policy before the first punctuation.
+                    early = onset_cut(buf[:m.end()] if m else buf)
             if not m and not early and len(buf) < 200:
                 break
-            cut = m.end() if m else early or max(120, buf.rfind(" ", 120, 200))
+            if m:
+                cut = min(m.end(), early) if early else m.end()
+            else:
+                cut = early or max(120, buf.rfind(" ", 120, 200))
             piece, buf = buf[:cut].strip(), buf[cut:].lstrip()
             cause = None
             if any(c.isalnum() for c in piece):
