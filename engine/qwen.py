@@ -186,10 +186,16 @@ def routes(app, models):
 
     def generate(prompt):
         nonlocal prefixes, context
-        # Qwen uses byte BPE. Reserve at least one token per UTF-8 byte,
-        # the 96 generated tokens, and room for control tokens. Promote once
-        # on the serial inference lane, preserving all history and stop rules.
-        if context < 4096 and len(prompt.encode("utf-8")) + 128 > context:
+        # Keep the conservative byte bound on a cold model. On a warm
+        # compact context, check the actual tokenizer before closing and
+        # rehashing/reloading the GGUF (particularly costly for UTF-8 text).
+        # Reserve the same 128 tokens for generation and control markers.
+        raw = prompt.encode("utf-8")
+        promote = context < 4096 and len(raw) + 128 > context
+        if promote and models.chat is not None:
+            actual = models.chat.tokenize(raw, add_bos=True, special=True)
+            promote = len(actual) + 128 > context
+        if promote:
             if models.chat is not None:
                 models.chat.close()
                 models.chat = None
