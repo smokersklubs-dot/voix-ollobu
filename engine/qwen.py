@@ -1,4 +1,4 @@
-"""Optional local Qwen3 adapter. The lab has no tool calls or write access."""
+"""Optional local text model adapter (Qwen3 or MiniCPM5). The lab has no tool calls or write access."""
 
 import asyncio
 import json
@@ -8,14 +8,14 @@ from pathlib import Path
 from aiohttp import web
 
 from .device import load_llm, policy
-from .qwen_profiles import PROFILES, selected
+from .qwen_profiles import CALL_PROFILES, PROFILES, selected
 from .dialogue import CALL_FR, DIRECT_FR, EXPLAIN_FR, VOICE_BRIEF, instruction, spoken_prefix
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("VOICE_LLM_THREADS", os.getenv("MODEL_THREADS", "3")))
 
 
-def prompt_for(messages, *, instruct=False):
+def prompt_for(messages, *, instruct=False, assistant_history_think=False):
     if not isinstance(messages, list) or not 1 <= len(messages) <= 8:
         raise ValueError("history")
     prompt = ""
@@ -29,6 +29,14 @@ def prompt_for(messages, *, instruct=False):
         ):
             raise ValueError("message")
         text = text.replace("<|", "").replace("|>", "")
+        if assistant_history_think:
+            # Closed text-only ChatML variant: do not accept embedded control
+            # or tool markers from user content or earlier model output.
+            for marker in ("<think>", "</think>", "<tool_response>", "</tool_response>",
+                           "<tool_def_sep>", "<function", "</function>", "<param", "</param>"):
+                text = text.replace(marker, "")
+            if role == "assistant":
+                text = "<think>\n\n</think>\n\n" + text.lstrip("\n")
         prompt += f"<|im_start|>{role}\n{text}<|im_end|>\n"
     prompt += "<|im_start|>assistant\n"
     return prompt if instruct else prompt + "<think>\n\n</think>\n\n"
@@ -177,7 +185,7 @@ def routes(app, models):
         and os.getenv("VOICE_LOW_LATENCY") == "1"
     )
     conversation = (
-        key == "qwen3:1.7b" and os.getenv("VOICE_V21_CALL") == "1"
+        key in CALL_PROFILES and os.getenv("VOICE_V21_CALL") == "1"
         and os.getenv("VOICE_LOW_LATENCY") == "1"
     )
     prefixes = None
@@ -276,7 +284,8 @@ def routes(app, models):
         messages = body["messages"]
         if body.get("model", key) != key:
             raise web.HTTPBadRequest(text="Profil différent du modèle chargé")
-        prompt = prompt_for(messages, instruct=profile.instruct)
+        prompt = prompt_for(messages, instruct=profile.instruct,
+                            assistant_history_think=profile.assistant_history_think)
         prefix = ""
         if (
             r.path == "/internal/draft"
@@ -345,6 +354,7 @@ def routes(app, models):
                         {"role": "user", "content": "Bonjour."},
                     ],
                     instruct=profile.instruct,
+                    assistant_history_think=profile.assistant_history_think,
                 )
             )
             try:

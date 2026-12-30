@@ -342,3 +342,7 @@ VOIX_NOM=...
 - Indiquer clairement quand le micro écoute
 
 </details>
+
+### V23 — comparaison expérimentale CPU
+
+[MiniCPM5 Q4/Q8, Qwen et recette VPS isolée de 150 tours](docs/v23-cpu-models.md). Aucun changement du modèle par défaut.

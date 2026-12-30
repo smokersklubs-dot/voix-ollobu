@@ -18,7 +18,7 @@ from .dialogue import (
 )
 from .glossary import HEADER, prompt
 from .local import local_url
-from .qwen_profiles import PROFILES, selected
+from .qwen_profiles import CALL_PROFILES, PROFILES, selected
 
 
 def language_of(text, hint):
@@ -156,7 +156,7 @@ class Providers:
             and os.getenv("VOICE_V20_DIRECT") == "1"
         )
         self.conversation = (
-            self.low_latency and self.model == "qwen3:1.7b"
+            self.low_latency and self.model in CALL_PROFILES
             and os.getenv("VOICE_V21_CALL") == "1"
         )
         self.parallel = asyncio.Semaphore(3)
