@@ -45,8 +45,10 @@ class Models:
 
 
 class ContextBudget(unittest.IsolatedAsyncioTestCase):
-    async def exercise(self, *, dense):
+    async def exercise(self, *, dense, tokenizer_available=True):
         backend = Backend(dense=dense)
+        if not tokenizer_available:
+            backend.tokenize = None
         replacement = Backend(dense=dense)
         models = Models(backend)
         messages = [{"role": "user", "content": "éducation " * 120}]
@@ -72,7 +74,7 @@ class ContextBudget(unittest.IsolatedAsyncioTestCase):
                     async with client.post("/v1/chat/completions", json={"messages": messages}) as r:
                         self.assertEqual(r.status, 200)
                         self.assertIn("data: [DONE]", await r.text())
-            if dense:
+            if dense or not tokenizer_available:
                 self.assertTrue(backend.closed)
                 self.assertEqual(loader.call_count, 1)
                 self.assertEqual(loader.call_args.kwargs["n_ctx"], 4096)
@@ -87,3 +89,7 @@ class ContextBudget(unittest.IsolatedAsyncioTestCase):
 
     async def test_warm_context_promotes_once_if_real_tokens_exceed_budget(self):
         await self.exercise(dense=True)
+
+
+    async def test_without_tokenizer_preserves_conservative_byte_budget(self):
+        await self.exercise(dense=False, tokenizer_available=False)

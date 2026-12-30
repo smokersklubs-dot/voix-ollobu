@@ -192,8 +192,9 @@ def routes(app, models):
         # Reserve the same 128 tokens for generation and control markers.
         raw = prompt.encode("utf-8")
         promote = context < 4096 and len(raw) + 128 > context
-        if promote and models.chat is not None:
-            actual = models.chat.tokenize(raw, add_bos=True, special=True)
+        tokenize = getattr(models.chat, "tokenize", None)
+        if promote and callable(tokenize):
+            actual = tokenize(raw, add_bos=True, special=True)
             promote = len(actual) + 128 > context
         if promote:
             if models.chat is not None:

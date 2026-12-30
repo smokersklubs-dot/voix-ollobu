@@ -113,14 +113,28 @@ class CompactPrompt(unittest.IsolatedAsyncioTestCase):
         routes(app, models)
         try:
             async with TestClient(TestServer(app)) as client:
-                for n, expected in [(1, 1024), (150, 4096), (1, 4096)]:
-                    messages = [
-                        {
-                            "role": "system",
-                            "content": "Réponds uniquement par le mot oui.",
-                        },
-                        {"role": "user", "content": "中国" * n},
-                    ]
+                system = {"role": "system", "content": "Réponds uniquement par le mot oui."}
+                short = [system, {"role": "user", "content": "中国"}]
+                unicode_turn = [system, {"role": "user", "content": "中国" * 150}]
+                long_turn = [
+                    system,
+                    *[
+                        {"role": role, "content": "Un chat. " * 150}
+                        for role in ("user", "assistant", "user", "assistant")
+                    ],
+                    {"role": "user", "content": "Réponds oui."},
+                ]
+                def budget(messages):
+                    return len(models.chat.tokenize(
+                        prompt_for(messages).encode(), add_bos=True, special=True
+                    )) + 128
+
+                self.assertGreater(len(prompt_for(unicode_turn).encode()) + 128, 1024)
+                self.assertLessEqual(await models.run("llm", budget, unicode_turn), 1024)
+                self.assertGreater(await models.run("llm", budget, long_turn), 1024)
+                self.assertLessEqual(await models.run("llm", budget, long_turn), 4096)
+                for messages, expected in [(short, 1024), (unicode_turn, 1024),
+                                           (long_turn, 4096), (short, 4096)]:
                     response = await client.post(
                         "/v1/chat/completions", json={"messages": messages}
                     )
