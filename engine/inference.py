@@ -1,6 +1,7 @@
 """Private on-host worker with Ollobu's existing whisper.cpp and Kokoro HTTP APIs."""
 
 import asyncio
+import hashlib
 import os
 import re
 import threading
@@ -35,6 +36,22 @@ THREADS = int(os.getenv("MODEL_THREADS", "3"))
 
 def fast_cpu_enabled():
     return os.getenv("VOICE_V24_CPU_FAST") == "1" and policy()["stt"] == "cpu"
+
+
+TINY_SHA256 = "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21"
+
+
+def v26_cpu_enabled():
+    return fast_cpu_enabled() and os.getenv("VOICE_V26_CPU_FAST") == "1"
+
+
+def tiny_confident(text, probs):
+    # Tiny is less accurate than Base. Only allow a high-confidence draft;
+    # all other turns retain the existing higher-capacity refinement path.
+    return (bool(text.strip()) and len(probs) >= 3
+            and min(probs) >= 0.25 and sum(probs) / len(probs) >= 0.88
+            and not any(c.isdigit() for c in text)
+            and "[" not in text and "♪" not in text)
 
 
 def cpu_audio_context(samples):
@@ -233,17 +250,23 @@ class Models:
             and os.getenv("WHISPER_FR_SMALL") == "1"
         )
         fast = conversational and fast_cpu_enabled() and not small_first and not refine
+        tiny = fast and v26_cpu_enabled()
         recognizer = self.fast_asr if fast else self.fr_asr if french_final else self.asr
         if recognizer is None:
             from pywhispercpp.model import Model
 
             model = BASE / (
-                "ggml-base-q5_1.bin" if fast else "ggml-small-q5_1.bin"
+                "ggml-tiny.bin" if tiny else "ggml-base-q5_1.bin" if fast else "ggml-small-q5_1.bin"
                 if french_final
                 else os.getenv("WHISPER_FILE", "ggml-base.bin")
             )
             if not model.is_file():
                 raise RuntimeError("model missing")
+            if tiny:
+                with model.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                if digest != TINY_SHA256:
+                    raise RuntimeError("Whisper Tiny SHA256 incorrect")
             recognizer, proof = load_whisper(
                 Model, str(model.resolve()),
                 n_threads=int(os.getenv("WHISPER_THREADS", str(THREADS))),
@@ -252,6 +275,8 @@ class Models:
                 print_timestamps=False,
                 no_context=True,
             )
+            if tiny:
+                proof = dict(proof, model=model.name, sha256=digest)
             self.stt_status["fast" if fast else "small" if french_final else "base"] = proof
             if fast:
                 self.fast_asr = recognizer
@@ -302,7 +327,8 @@ class Models:
             # word can change the whole subject despite a decent mean.
             sparse = direct and len(text.rstrip(" .!?").split()) <= 3
             if (
-                not text
+                (tiny and not tiny_confident(text, probs))
+                or not text
                 or not probs
                 or not (
                     sum(probs) / len(probs) >= (0.80 if sparse else 0.74)

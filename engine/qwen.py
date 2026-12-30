@@ -140,6 +140,10 @@ def prompt_limits():
     ):
         # llama-cpp-python allocates a float32 score matrix with n_batch
         # vocabulary rows. Split longer prompts internally; never truncate.
+        if (os.getenv("VOICE_V26_CPU_FAST") == "1"
+                and os.getenv("VOICE_V24_CPU_FAST") == "1"
+                and selected() in ("minicpm5:2b-q4", "lfm2.5:2.6b-q4")):
+            return 256, 128, 1024
         return 64, 64, 1024
     return 256, 128, 4096
 

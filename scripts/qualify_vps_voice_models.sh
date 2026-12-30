@@ -3,7 +3,7 @@
 # production configuration, an existing runner or a paid service.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-usage() { echo "Usage: bash scripts/qualify_vps_voice_models.sh check|prepare|run|confirm|prepare-fast|upgrade-fast|pair|confirm-fast ABSOLUTE_WORK_DIR [STT,LLM,TTS] [FINALIST]"; exit 2; }
+usage() { echo "Usage: bash scripts/qualify_vps_voice_models.sh check|prepare|run|confirm|prepare-fast|prepare-v26|upgrade-fast|pair|pair-v26|confirm-fast|confirm-v26 ABSOLUTE_WORK_DIR [STT,LLM,TTS] [FINALIST]"; exit 2; }
 [[ $# -ge 2 && $# -le 4 && "$2" == /* ]] || usage
 mode="$1"; work="$2"; threads="${3:-3,3,2}"
 [[ "$threads" =~ ^[1-9][0-9]?,[1-9][0-9]?,[1-9][0-9]?$ ]] || usage
@@ -83,34 +83,40 @@ PYCODE
     python -m pip check
     python -c 'from importlib.metadata import version; assert version("llama-cpp-python") == "0.3.38"'
     ;;
-  prepare-fast)
+  prepare-fast|prepare-v26)
     preflight
     [[ -x "$work/venv/bin/python" && -f "$work/checkout.txt" && "$(cat "$work/checkout.txt")" == "$root" ]] || usage
     source "$work/venv/bin/activate"
     python -m pip check
+    extra=()
+    if [[ "$mode" == prepare-v26 ]]; then extra=(--benchmark); fi
     for model in minicpm5:2b-q4 lfm2.5:2.6b-q4; do
-        nice -n 10 python -m scripts.models --fast-cpu --profile "$model"
+        nice -n 10 python -m scripts.models --fast-cpu "${extra[@]}" --profile "$model"
     done
     ;;
-  run|confirm|pair|confirm-fast)
+  run|confirm|pair|confirm-fast|pair-v26|confirm-v26)
     preflight
     [[ -x "$work/venv/bin/python" && -f "$work/checkout.txt" && "$(cat "$work/checkout.txt")" == "$root" ]] || usage
     source "$work/venv/bin/activate"
     python -m pip check
     args=()
     model_args=()
-    if [[ "$mode" == pair || "$mode" == confirm-fast ]]; then
+    if [[ "$mode" == pair || "$mode" == confirm-fast || "$mode" == pair-v26 || "$mode" == confirm-v26 ]]; then
         model_args=(--fast-cpu)
         args=(--fast-cpu)
         python -c 'from importlib.metadata import version; assert version("llama-cpp-python") == "0.3.38" and version("pywhispercpp") == "1.4.0"'
     fi
-    if [[ "$mode" == confirm || "$mode" == confirm-fast ]]; then
+    if [[ "$mode" == pair-v26 || "$mode" == confirm-v26 ]]; then
+        args+=(--v26-cpu)
+        model_args+=(--benchmark)
+    fi
+    if [[ "$mode" == confirm || "$mode" == confirm-fast || "$mode" == confirm-v26 ]]; then
         [[ $# == 4 ]] || usage
         case "$4" in qwen3:1.7b|minicpm5:2b-q4|minicpm5:2b-q8|lfm2.5:2.6b-q4) profiles=("$4");; *) usage;; esac
         args+=(--finalist "$4")
     else
         [[ $# -le 3 ]] || usage
-        if [[ "$mode" == pair ]]; then
+        if [[ "$mode" == pair || "$mode" == pair-v26 ]]; then
             profiles=(minicpm5:2b-q4 lfm2.5:2.6b-q4)
             args+=(--cpu-pair)
         fi

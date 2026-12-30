@@ -133,6 +133,10 @@ def local_models(port):
             raise ValueError("Profil V24 CPU strict")
         env["VOICE_V24_CPU_FAST"] = "1"
         env["VOICE_WHISPER_DEVICE"] = "cpu"
+    if os.getenv("VOICE_V26_CPU_FAST") == "1":
+        if env.get("VOICE_V24_CPU_FAST") != "1":
+            raise ValueError("V26 exige le profil CPU V24")
+        env["VOICE_V26_CPU_FAST"] = "1"
     if os.getenv("VOICE_QWEN_CUDA_FAST") == "1":
         env["VOICE_QWEN_CUDA_FAST"] = "1"
     if os.getenv("VOICE_WHISPER_DEVICE") == "cuda":
@@ -287,6 +291,12 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP, *, expressive=
             data["optimizations"]["VOICE_WHISPER_DEVICE"] = "cpu"
             from importlib.metadata import version
             data["runtime"] = {name: version(name) for name in ("llama-cpp-python", "pywhispercpp")}
+        if env.get("VOICE_V26_CPU_FAST") == "1":
+            from engine.inference import TINY_SHA256
+            fast = speech.get("fast", {})
+            if fast.get("sha256") != TINY_SHA256 or fast.get("model") != "ggml-tiny.bin":
+                raise RuntimeError("Whisper Tiny non confirmé")
+            data["optimizations"]["VOICE_V26_CPU_FAST"] = "1"
         if env.get("VOICE_V25_AUDIO_AHEAD") == "1":
             data["optimizations"]["VOICE_V25_AUDIO_AHEAD"] = "1"
         if env.get("VOICE_V22_ASR_SMALL_FIRST") == "1":
