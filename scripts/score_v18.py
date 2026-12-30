@@ -92,9 +92,9 @@ ERRORS = {
 }
 TOOLS = {"arithmetic": (CORE[1], EXTRA[5]), "cldr": (LANGUAGE, BELGIUM)}
 GRADES = ("correct", "late", "wrong", "pending")
-# qwen3.block_count du GGUF identifié par empreinte, plus la couche de sortie.
+# block_count du GGUF identifié par empreinte, plus la couche de sortie.
 LAYERS = {"qwen3:0.6b": 29, "qwen3:1.7b": 29, "qwen3:4b-instruct": 37,
-          "minicpm5:2b-q4": 43, "minicpm5:2b-q8": 43, "lfm2.5:2.6b-q4": 31}
+          "minicpm5:2b-q4": 43, "minicpm5:2b-q8": 43, "lfm2.5:2.6b-q4": 31, "lfm2.5:350m-q4": 17}
 FALLBACKS = ("cuda_unavailable", "cuda_load", "cuda_unverified")
 
 

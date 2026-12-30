@@ -27,7 +27,8 @@ class Profiles(unittest.TestCase):
     def test_explicit_closed_inventory(self):
         self.assertEqual(selected(), DEFAULT)
         self.assertEqual(set(PROFILES), {DEFAULT, "qwen3:1.7b", "qwen3:4b-instruct",
-                                        "minicpm5:2b-q4", "minicpm5:2b-q8", "lfm2.5:2.6b-q4"})
+                                        "minicpm5:2b-q4", "minicpm5:2b-q8", "lfm2.5:2.6b-q4",
+                                        "lfm2.5:350m-q4"})
         for key, profile in PROFILES.items():
             os.environ["VOICE_QWEN_PROFILE"] = key
             self.assertEqual(Providers().model, key)

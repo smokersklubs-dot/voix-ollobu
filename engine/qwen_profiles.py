@@ -74,6 +74,15 @@ PROFILES = {
         source="https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/main/",
         assistant_history_think=True,
     ),
+    "lfm2.5:350m-q4": Profile(
+        "LFM2.5 350M Q4_K_M",
+        "LFM2.5-350M-Q4_K_M.gguf",
+        229312224,
+        "7e6f72643caafc9a68256686638c4d7916f2cec76d1df478d4c3ddcd95a6aed4",
+        instruct=True,
+        source="https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/resolve/main/",
+        lfm=True,
+    ),
     "lfm2.5:2.6b-q4": Profile(
         "LFM2.5 2.6B Q4_K_M",
         "LFM2.5-2.6B-Q4_K_M.gguf",
@@ -85,7 +94,7 @@ PROFILES = {
 }
 
 # The French low-latency prompt is an explicit opt-in for each experimental model.
-CALL_PROFILES = frozenset(("qwen3:1.7b", "minicpm5:2b-q4", "minicpm5:2b-q8", "lfm2.5:2.6b-q4"))
+CALL_PROFILES = frozenset(("qwen3:1.7b", "minicpm5:2b-q4", "minicpm5:2b-q8", "lfm2.5:2.6b-q4", "lfm2.5:350m-q4"))
 
 
 def selected():

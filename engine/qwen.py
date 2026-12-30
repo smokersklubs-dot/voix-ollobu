@@ -39,7 +39,7 @@ def prompt_for(messages, *, instruct=False, assistant_history_think=False, lfm=F
                 text = "<think>\n\n</think>\n\n" + text.lstrip("\n")
         prompt += f"<|im_start|>{role}\n{text}<|im_end|>\n"
     prompt += "<|im_start|>assistant\n"
-    if lfm:
+    if lfm and not instruct:
         # Experimental text-only direct completion; the official template
         # opens a thinking block. Close it before allowing audible content.
         return prompt + "<think></think>"
@@ -142,7 +142,7 @@ def prompt_limits():
         # vocabulary rows. Split longer prompts internally; never truncate.
         if (os.getenv("VOICE_V26_CPU_FAST") == "1"
                 and os.getenv("VOICE_V24_CPU_FAST") == "1"
-                and selected() in ("minicpm5:2b-q4", "lfm2.5:2.6b-q4")):
+                and selected() in ("minicpm5:2b-q4", "lfm2.5:2.6b-q4", "lfm2.5:350m-q4")):
             return 256, 128, 1024
         return 64, 64, 1024
     return 256, 128, 4096
