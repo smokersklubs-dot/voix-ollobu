@@ -42,6 +42,15 @@ def _split(doc):
             doc["optimizations"]["VOICE_QWEN_CUDA_FAST"] != "1"
             or doc["optimizations"].get("VOICE_WHISPER_DEVICE") != "cuda"):
         raise ValueError("Profil Flash Attention hors du banc CUDA strict")
+    if "VOICE_V25_AUDIO_AHEAD" in doc["optimizations"] and (
+            doc["optimizations"]["VOICE_V25_AUDIO_AHEAD"] != "1"
+            or doc["optimizations"].get("VOICE_WHISPER_DEVICE") != "cuda"):
+        raise ValueError("Audio anticipé hors du banc CUDA strict")
+    if any("audioAheadUsed" in row and (
+            type(row["audioAheadUsed"]) is not int or row["audioAheadUsed"] != 1
+            or doc["optimizations"].get("VOICE_V25_AUDIO_AHEAD") != "1"
+    ) for row in doc["runs"]):
+        raise ValueError("Provenance audio anticipé incohérente")
     fixed = doc["optimizations"].copy()
     flags = {k: fixed.pop(k) for k in sorted(fixed) if k.startswith("VOICE_V21_")}
     if (

@@ -137,6 +137,10 @@ def local_models(port):
         env["VOICE_QWEN_CUDA_FAST"] = "1"
     if os.getenv("VOICE_WHISPER_DEVICE") == "cuda":
         env["VOICE_WHISPER_DEVICE"] = "cuda"
+    if os.getenv("VOICE_V25_AUDIO_AHEAD") == "1":
+        if env["VOICE_DEVICE"] != "cuda-llm" or env.get("VOICE_WHISPER_DEVICE") != "cuda":
+            raise ValueError("Audio anticipé exige le double CUDA strict")
+        env["VOICE_V25_AUDIO_AHEAD"] = "1"
     if os.getenv("VOICE_V22_ASR_SMALL_FIRST") == "1":
         env["VOICE_V22_ASR_SMALL_FIRST"] = "1"
     return env
@@ -283,6 +287,8 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP, *, expressive=
             data["optimizations"]["VOICE_WHISPER_DEVICE"] = "cpu"
             from importlib.metadata import version
             data["runtime"] = {name: version(name) for name in ("llama-cpp-python", "pywhispercpp")}
+        if env.get("VOICE_V25_AUDIO_AHEAD") == "1":
+            data["optimizations"]["VOICE_V25_AUDIO_AHEAD"] = "1"
         if env.get("VOICE_V22_ASR_SMALL_FIRST") == "1":
             data["optimizations"]["VOICE_V22_ASR_SMALL_FIRST"] = "1"
         if expressive:

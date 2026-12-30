@@ -1,7 +1,8 @@
 """One private, disposable stream for the bundled text-only worker.
 
-No socket writes to the user, TTS, memory, learning or tools. Session.run is the
-only consumer, after the final VAD and transcript have been accepted.
+No socket writes to the user, memory, learning or tools. An opt-in private
+audio observer may prepare a clause, but Session.run is the only consumer
+after the final VAD and transcript have been accepted.
 """
 
 import asyncio
@@ -50,12 +51,14 @@ def clear_question(text, history, *, short):
 
 
 class Draft:
-    def __init__(self, epoch, text, lang, source):
+    def __init__(self, epoch, text, lang, source, *, audio=None):
         self.identity = (epoch, text, lang)
         self.started = time.monotonic()
         self.first = None
         self.queue = asyncio.Queue(maxsize=24)
         self.closed = False
+        self.accepted = False
+        self.audio = audio
         self.task = asyncio.create_task(self._produce(source))
 
     async def _produce(self, source):
@@ -66,11 +69,17 @@ class Draft:
                         return
                     if token.strip() and self.first is None:
                         self.first = time.monotonic()
+                    if self.audio is not None:
+                        self.audio.offer(token)
                     await self.queue.put(token)
+            if self.audio is not None:
+                self.audio.finish()
             await self.queue.put(None)
         except asyncio.CancelledError:
             raise
         except Exception:  # noqa: BLE001 - extension errors fall back before any output
+            if self.audio is not None:
+                self.audio.cancel()
             if not self.closed:
                 await self.queue.put(False)
 
@@ -95,12 +104,15 @@ class Draft:
             if not seen and not token.strip():
                 continue
             seen = True
+            self.accepted = True
             yield token
 
     def cancel(self):
         if self.closed:
             return
         self.closed = True
+        if self.audio is not None:
+            self.audio.cancel()
         self.task.cancel()
         while not self.queue.empty():
             self.queue.get_nowait()

@@ -60,7 +60,7 @@ async ({key,voice,clip,clips})=>{
      result.llmBackend=e.llmBackend;
      result.llmFallback=e.llmFallback??null;
    }
-   if(type==='metrics') for (const k of ['pauseMs','sttWorkMs','sttComputeMs','sttQueueMs','overlapMs','firstTokenMs','replyToAudioMs']) {
+   if(type==='metrics') for (const k of ['pauseMs','sttWorkMs','sttComputeMs','sttQueueMs','overlapMs','firstTokenMs','replyToAudioMs','audioAheadUsed']) {
      if(Number.isFinite(e[k]))result[k]=e[k];
    }
    if(type==='drained'){

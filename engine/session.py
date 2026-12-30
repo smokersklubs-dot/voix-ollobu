@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import os
 import re
 import secrets
 import time
@@ -11,6 +12,7 @@ from . import controls, local_answers, pc_wire, world
 from .anticipation import Draft, clear_question, persona
 from .anticipation import eligible as may_overlap
 from .audio import Endpoint, pcm_info
+from .audio_ahead import AudioAhead, prefer_ahead
 from .dialogue import (
     Delivery,
     follow_up,
@@ -423,8 +425,41 @@ class Session:
             return local_answers.resolve(text, self.history)
         return None
 
+    def private_audio(self, text, language):
+        # Experimental: strict dual CUDA for STT/LLM, independent CPU TTS.
+        # Never route speculative audio to a paired PC, tool, host or cache.
+        if (
+            os.getenv("VOICE_V25_AUDIO_AHEAD") != "1"
+            or os.getenv("VOICE_DEVICE") != "cuda-llm"
+            or os.getenv("VOICE_WHISPER_DEVICE") != "cuda"
+            or self.pc is not None or self.host is not None
+            or self.snapshot is not None or self.mode != "call"
+            or language != "fr" or self._glossary(language)
+        ):
+            return None
+        opts = dict(self.capture_opts)
+        voice = opts["voice"]
+        info = catalog().get(voice, {})
+        if info.get("lang") != language or info.get("provider") not in ("kitten", "kokoro"):
+            return None
+
+        def clauses(tokens):
+            return sentences(tokens, live=True, question=text,
+                             quick_end=getattr(self.providers, "conversation", False) is True)
+
+        def prepare(part):
+            if input_echo(text, part):
+                return None
+            style = call_style(text, part, opts["style"], voice)
+            key = (voice, style, opts["speed"], part, None)
+            if key in self.cache:
+                return None
+            return key, synthesize(part, voice, opts["speed"], style)
+
+        return AudioAhead(clauses, prepare)
+
     def offer_draft(self, epoch, result, *, followup=False):
-        """Overlap local text only. Additional paths never move the VAD boundary."""
+        """Overlap local work. No private audio can move the VAD boundary."""
         text, language = result
         ordinary = getattr(result, "local_draft", False) and not followup
         extra = (
@@ -443,6 +478,7 @@ class Session:
         if ordinary:
             self.vad.read_ready = True
         self.cancel_draft()
+        ahead = self.private_audio(text, language)
         self.draft = Draft(
             epoch,
             text,
@@ -455,7 +491,11 @@ class Session:
                 draft=True,
                 **({"pc": self.pc} if self.pc else {}),
             ),
+            audio=ahead,
         )
+        if ahead is not None:
+            self.private_tasks.add(ahead.task)
+            ahead.task.add_done_callback(self.private_tasks.discard)
         if (
             self.pc is None and getattr(self.vad, "fast_turns", False)
             and self.vad.attempts == 1 and not self.vad.extra
@@ -468,7 +508,8 @@ class Session:
 
     async def prepare(self, epoch, data, lang):
         # Only the bundled, tool-free decoder may privately precompute text.
-        # No client output, persistence, approval, synthesis or host call here.
+        # No client output, persistence, approval or host call here. A private
+        # audio observer is permitted only by the explicit CUDA experiment.
         # A continuation invalidates its result even if the decoder ignores cancel.
         start = time.monotonic()
         try:
@@ -680,13 +721,23 @@ class Session:
                 cached = self.book.fixed_audio(
                     self.snapshot, lang, key, oid=self.observation
                 )
+            draft = getattr(self, "draft", None)
+            ahead = getattr(draft, "audio", None)
+            private = None
+            if ahead is not None and draft.identity[0] == epoch:
+                if cached or remote or not draft.accepted or draft.identity[2] != lang:
+                    ahead.cancel()
+                else:
+                    private = ahead.take(key)
             if cached:
                 for w in cached:
                     await send(w)
                 return
             try:
                 async with contextlib.aclosing(
-                    synthesize(text, voice, opts["speed"], style, **hints)
+                    prefer_ahead(private, lambda: synthesize(
+                        text, voice, opts["speed"], style, **hints
+                    ), on_use=lambda: self.times.update(audioAheadUsed=1))
                 ) as stream:
                     async for w in stream:
                         await send(w)

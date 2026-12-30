@@ -29,7 +29,7 @@ def thread_profile(value):
     return counts
 
 
-def environment(device, profile, *, threads=None, small_first=False, cuda_stt=False, cuda_fast=False):
+def environment(device, profile, *, threads=None, small_first=False, cuda_stt=False, cuda_fast=False, audio_ahead=False):
     if profile not in ("temoin", "candidat"):
         raise ValueError("Profil V21 inconnu")
     env = dict(bench_v20.environment(device, "temoin"),
@@ -50,16 +50,20 @@ def environment(device, profile, *, threads=None, small_first=False, cuda_stt=Fa
         if not cuda_stt:
             raise ValueError("Le profil rapide exige le double CUDA")
         env["VOICE_QWEN_CUDA_FAST"] = "1"
+    if audio_ahead:
+        if device != "cuda-llm" or not cuda_stt:
+            raise ValueError("Audio anticipé exige le double CUDA strict")
+        env["VOICE_V25_AUDIO_AHEAD"] = "1"
     if small_first:
         env['VOICE_V22_ASR_SMALL_FIRST'] = '1'
     return env
 
 
-def run(root, device, *, bis=False, threads=None, small_first=False, cuda_stt=False, cuda_fast=False):
+def run(root, device, *, bis=False, threads=None, small_first=False, cuda_stt=False, cuda_fast=False, audio_ahead=False):
     root = root.resolve()
     if root.is_relative_to(bench_v20.ROOT):
         raise ValueError("Utiliser un dossier neuf hors du dépôt")
-    workers = {name: environment(device, name, threads=threads, small_first=small_first, cuda_stt=cuda_stt, cuda_fast=cuda_fast) for name in ("temoin", "candidat")}
+    workers = {name: environment(device, name, threads=threads, small_first=small_first, cuda_stt=cuda_stt, cuda_fast=cuda_fast, audio_ahead=audio_ahead) for name in ("temoin", "candidat")}
     root.mkdir(mode=0o700, exist_ok=False)
     output = root / "mesures"
     output.mkdir()
@@ -103,6 +107,7 @@ if __name__ == "__main__":
     cli.add_argument("--small-first", action="store_true", help="Tester le premier décodage Small pour le français")
     cli.add_argument("--cuda-stt", action="store_true", help="Exiger CUDA natif pour Whisper et Qwen")
     cli.add_argument("--cuda-fast", action="store_true", help="Tester Flash Attention Qwen")
+    cli.add_argument("--audio-ahead", action="store_true", help="Tester la synthèse privée anticipée, strict double CUDA")
     args = cli.parse_args()
     raise SystemExit(run(args.directory, args.device, bis=args.bis, threads=args.threads,
-                         small_first=args.small_first, cuda_stt=args.cuda_stt, cuda_fast=args.cuda_fast))
+                         small_first=args.small_first, cuda_stt=args.cuda_stt, cuda_fast=args.cuda_fast, audio_ahead=args.audio_ahead))
