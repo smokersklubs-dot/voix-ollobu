@@ -147,6 +147,11 @@ class Models:
         queued = time.monotonic()
 
         def run():
+            # A preview admitted while idle may have waited on the shared
+            # semaphore or executor. Check again on the native lane: if a
+            # final recognition arrived meanwhile, discard only the preview.
+            if preview and self.recognitions > 1:
+                return {"text": "", "language": lang, "partialSkipped": True}
             begin = time.monotonic()
             kwargs = {"glossary": glossary} if glossary is not None else {}
             if conversational:
