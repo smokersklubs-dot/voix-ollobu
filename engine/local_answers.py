@@ -123,19 +123,30 @@ def _question(pair):
 
 
 def _last_place(history):
-    # Only the last played user question can establish a location. Never mine
-    # assistant prose or skip an intervening topic to recover a stale country.
-    if not history:
-        return None
-    question = _question(history[-2:])
-    match = _TOPIC.fullmatch(question) or _LANGUAGE.fullmatch(question)
-    if match:
-        return _place(match[1])
-    if question.startswith("et celle "):
-        previous = _TOPIC.fullmatch(_question(history[-4:-2]))
-        if previous and _place(previous[1]):
-            return _place(question.removeprefix("et celle "))
-    return None
+    # Follow the consecutive played user questions, not assistant prose.
+    # An unrelated, incomplete or ambiguous pair resets the public topic.
+    place = None
+    can_continue_topic = False
+    for i in range(len(history) % 2, len(history), 2):
+        question = _question(history[i:i + 2])
+        topic = _TOPIC.fullmatch(question)
+        language = _LANGUAGE.fullmatch(question)
+        if language and language[1] in _REFERENCE:
+            # A language reference retains the country, not the ellipsis topic.
+            can_continue_topic = False
+        elif topic:
+            place = _place(topic[1])
+            can_continue_topic = bool(place)
+        elif language:
+            place = _place(language[1])
+            can_continue_topic = False
+        elif question.startswith("et celle ") and can_continue_topic:
+            place = _place(question.removeprefix("et celle "))
+            can_continue_topic = bool(place)
+        else:
+            place = None
+            can_continue_topic = False
+    return place
 
 
 def place_turn(text, history):

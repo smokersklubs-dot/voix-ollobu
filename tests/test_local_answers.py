@@ -63,6 +63,33 @@ class LocalAnswers(unittest.TestCase):
         self.assertIsNone(resolve(REFERENCE, []))
         self.assertEqual(history, FRANCE + ITALY)
 
+    def test_contiguous_country_ellipses_keep_latest_verified_subject(self):
+        history = FRANCE + ITALY + played("Et celle du Japon ?", "Tokyo.")
+        self.assertEqual(
+            resolve(REFERENCE, history),
+            ("cldr", "Le japonais est une langue officielle du Japon."),
+        )
+
+    def test_repeated_language_reference_keeps_current_country(self):
+        for question in (REFERENCE, "Quelle est la langue officielle de ce pays ?"):
+            with self.subTest(question=question):
+                history = FRANCE + ITALY + played(question, "L’italien.")
+                self.assertEqual(
+                    resolve(REFERENCE, history),
+                    ("cldr", "L’italien est une langue officielle de l’Italie."),
+                )
+
+    def test_reference_chain_does_not_cross_unknown_or_unheard_turn(self):
+        for history in [
+            FRANCE + played("Et celle de mon client ?", "Rome.") + ITALY,
+            FRANCE + played("Merci", "Rome.") + ITALY,
+            FRANCE + played("Et celle du Japon ?", " ") + ITALY,
+            FRANCE + played(REFERENCE, " ") + played(REFERENCE, "L’italien."),
+            FRANCE + played(REFERENCE, "Le français.") + ITALY,
+        ]:
+            with self.subTest(history=history):
+                self.assertIsNone(resolve(REFERENCE, history))
+
     def test_explicit_country_overrides_history(self):
         for question, answer in [
             (
