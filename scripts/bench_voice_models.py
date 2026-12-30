@@ -19,31 +19,38 @@ from scripts import bench_v21, score_v18, score_v20
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ("qwen3:1.7b", "minicpm5:2b-q4", "minicpm5:2b-q8")
-SLUG = dict(zip(MODELS, ("qwen", "mini-q4", "mini-q8"), strict=True))
+PAIR = ("minicpm5:2b-q4", "lfm2.5:2.6b-q4")
+ALL_MODELS = (*MODELS, PAIR[1])
+SLUG = dict(zip(ALL_MODELS, ("qwen", "mini-q4", "mini-q8", "lfm-q4"), strict=True))
 
 
-def schedule(finalist=None):
-    if finalist is not None and finalist not in MODELS:
+def schedule(finalist=None, *, pair=False):
+    if finalist is not None and (finalist not in ALL_MODELS or pair):
         raise ValueError("Profil hors campagne")
     # Reverse the profile order over the two passes, and alternate the corpus
     # order. One independent worker per block; identical audio for each model.
-    orders = [(finalist,)] * 6 if finalist else [MODELS, MODELS[::-1]]
+    orders = ([(finalist,)] * 6 if finalist else
+              [PAIR, PAIR[::-1], PAIR] if pair else [MODELS, MODELS[::-1]])
     return [(f"{SLUG[key]}-{i}-{'extra' if transfer else 'core'}", key, transfer)
             for i, order in enumerate(orders, 1)
             for key in order
             for transfer in (bool(i % 2 == 0), bool(i % 2))]
 
 
-def environment(model, device, threads, compact, flash):
-    if model not in MODELS or device not in ("cpu", "cuda-llm"):
+def environment(model, device, threads, compact, flash, *, fast_cpu=False):
+    if model not in ALL_MODELS or device not in ("cpu", "cuda-llm"):
         raise ValueError("Profil ou matériel inconnu")
-    if (compact and device != "cpu") or (flash and device != "cuda-llm"):
+    if ((compact or fast_cpu or model == PAIR[1]) and device != "cpu") or (flash and device != "cuda-llm"):
         raise ValueError("Réglage incompatible avec le matériel")
     env = bench_v21.environment(device, "candidat", threads=threads,
                                cuda_stt=device == "cuda-llm", cuda_fast=flash)
     # No fact shortcuts, so the benchmark really measures the selected model.
     env.update(VOICE_QWEN_PROFILE=model, VOICE_LOCAL_TOOLS="0",
                VOICE_QUICK_FACTS="0", VOICE_QWEN_COMPACT=str(int(compact)))
+    if fast_cpu:
+        # Private early recognition on silence is still active; avoid a
+        # second, non-preemptible UI preview in the same STT lane.
+        env.update(VOICE_V24_CPU_FAST="1", VOICE_PARTIALS="0", VOICE_QWEN_MMAP="0")
     return env
 
 
@@ -69,16 +76,18 @@ def hardware(device):
     return data
 
 
-def run(root, device="cpu", threads=(3, 3, 2), *, compact=False, flash=False, finalist=None):
+def run(root, device="cpu", threads=(3, 3, 2), *, compact=False, flash=False, finalist=None, pair=False, fast_cpu=False):
     root = root.resolve()
     if root.is_relative_to(ROOT):
         raise ValueError("Dossier neuf hors du dépôt requis")
-    plan = schedule(finalist)
-    workers = {key: environment(key, device, threads, compact, flash)
+    plan = schedule(finalist, pair=pair)
+    if pair and device != "cpu":
+        raise ValueError("La comparaison V24 exige CPU")
+    workers = {key: environment(key, device, threads, compact, flash, fast_cpu=fast_cpu)
                for key in {key for _, key, _ in plan}}
     root.mkdir(mode=0o700, exist_ok=False)
     metadata = dict(device=device, finalist=finalist, compact=compact, flash=flash,
-                    threads=list(threads), hardware=hardware(device),
+                    threads=list(threads), pair=pair, fastCpu=fast_cpu, hardware=hardware(device),
                     commit=subprocess.check_output(["git", "rev-parse", "HEAD"],
                                                    cwd=ROOT, text=True).strip())
     write_json(root / "campaign.json", metadata)
@@ -90,12 +99,21 @@ def run(root, device="cpu", threads=(3, 3, 2), *, compact=False, flash=False, fi
     records = root / "mesures"
     records.mkdir()
     outcomes = {}
+    blocked = set()
     for name, key, transfer in plan:
         print(f"Essai {name}: {key}", flush=True)
         report = records / (name + ".json")
-        result = subprocess.run([*cmd, *(["--transfer"] if transfer else [])], cwd=ROOT,
-                                env=dict(workers[key], DIALOGUE_REPORT=str(report)), check=False)
-        outcomes[name] = {"exitCode": result.returncode, "report": report.is_file()}
+        if key in blocked:
+            # The first missing report remains a failure. Never retry the same
+            # failed startup repeatedly or turn omitted work into a result.
+            outcomes[name] = {"exitCode": 125, "report": False}
+            print(f"Non lancé: {key}, rapport précédent absent.", flush=True)
+        else:
+            result = subprocess.run([*cmd, *(["--transfer"] if transfer else [])], cwd=ROOT,
+                                    env=dict(workers[key], DIALOGUE_REPORT=str(report)), check=False)
+            outcomes[name] = {"exitCode": result.returncode, "report": report.is_file()}
+            if not report.is_file():
+                blocked.add(key)
         # Each result is written once; interrupted campaigns cannot be resumed
         # on different hardware or silently filled with copies of past results.
         write_json(root / (name + ".status.json"), outcomes[name])
@@ -118,7 +136,7 @@ def collect(root):
     device = metadata["device"]
     if device not in ("cpu", "cuda-llm"):
         raise ValueError("Matériel non prévu")
-    plan = schedule(metadata["finalist"])
+    plan = schedule(metadata["finalist"], pair=metadata.get("pair", False))
     outcome = read(root / "outcomes.json")
     if set(outcome) != {name for name, _, _ in plan}:
         raise ValueError("Campagne incomplète")
@@ -145,6 +163,8 @@ def collect(root):
             raise ValueError("Modèle réel ou matériel attendu non confirmé")
         opt = doc["optimizations"]
         if (opt.get("VOICE_QWEN_COMPACT") != str(int(metadata["compact"]))
+                or opt.get("VOICE_V24_CPU_FAST") != ("1" if metadata.get("fastCpu") else None)
+                or (metadata.get("fastCpu") and (opt.get("VOICE_QWEN_MMAP") != "0" or opt.get("VOICE_PARTIALS") != "0"))
                 or opt.get("VOICE_V21_CALL") != "1"
                 or opt.get("VOICE_V17_DRAFT") != "1"
                 or opt.get("VOICE_V17_PICO") != "1"
@@ -160,6 +180,11 @@ def collect(root):
                     or any(v.get("requested") != "cuda" or v.get("backend") != "cuda"
                            or not re.fullmatch(r"CUDA[0-9]{1,3}", str(v.get("device", ""))) for v in speech.values())):
                 raise ValueError("Whisper CUDA non confirmé")
+        elif metadata.get("fastCpu"):
+            speech = doc.get("speechRecognition", {})
+            if ("VOICE_WHISPER_DEVICE" in opt or speech.get("fast", {}).get("backend") != "cpu"
+                    or any(v.get("requested") != "cpu" or v.get("backend") != "cpu" for v in speech.values())):
+                raise ValueError("Whisper quantifié CPU non confirmé")
         elif "speechRecognition" in doc or "VOICE_WHISPER_DEVICE" in opt:
             raise ValueError("Le banc CPU ne peut pas contenir un profil STT GPU")
         fixed = {k: v for k, v in doc.items() if k not in ("backend", "model", "runs")}
@@ -219,7 +244,9 @@ def main():
     parser.add_argument("--threads", type=bench_v21.thread_profile, default=(3, 3, 2))
     parser.add_argument("--compact", action="store_true", help="CPU: compact context with safe promotion")
     parser.add_argument("--flash", action="store_true", help="CUDA: optional Flash Attention")
-    parser.add_argument("--finalist", choices=MODELS, help="Independent 150-turn confirmation")
+    parser.add_argument("--cpu-pair", action="store_true", help="75 turns each MiniCPM Q4 and LFM2.5 Q4")
+    parser.add_argument("--fast-cpu", action="store_true", help="Quantized Base STT, no redundant previews, resident weights")
+    parser.add_argument("--finalist", choices=ALL_MODELS, help="Independent 150-turn confirmation")
     parser.add_argument("--score", action="store_true")
     parser.add_argument("--require-95", action="store_true")
     args = parser.parse_args()
@@ -230,7 +257,7 @@ def main():
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 2 if args.require_95 and not result["require95Met"] else 0
     return run(args.directory, args.device, args.threads, compact=args.compact,
-               flash=args.flash, finalist=args.finalist)
+               flash=args.flash, finalist=args.finalist, pair=args.cpu_pair, fast_cpu=args.fast_cpu)
 
 
 if __name__ == "__main__":

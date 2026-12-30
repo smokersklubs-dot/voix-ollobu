@@ -15,7 +15,7 @@ BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("VOICE_LLM_THREADS", os.getenv("MODEL_THREADS", "3")))
 
 
-def prompt_for(messages, *, instruct=False, assistant_history_think=False):
+def prompt_for(messages, *, instruct=False, assistant_history_think=False, lfm=False):
     if not isinstance(messages, list) or not 1 <= len(messages) <= 8:
         raise ValueError("history")
     prompt = ""
@@ -29,16 +29,20 @@ def prompt_for(messages, *, instruct=False, assistant_history_think=False):
         ):
             raise ValueError("message")
         text = text.replace("<|", "").replace("|>", "")
-        if assistant_history_think:
+        if assistant_history_think or lfm:
             # Closed text-only ChatML variant: do not accept embedded control
             # or tool markers from user content or earlier model output.
             for marker in ("<think>", "</think>", "<tool_response>", "</tool_response>",
                            "<tool_def_sep>", "<function", "</function>", "<param", "</param>"):
                 text = text.replace(marker, "")
-            if role == "assistant":
+            if role == "assistant" and assistant_history_think:
                 text = "<think>\n\n</think>\n\n" + text.lstrip("\n")
         prompt += f"<|im_start|>{role}\n{text}<|im_end|>\n"
     prompt += "<|im_start|>assistant\n"
+    if lfm:
+        # Experimental text-only direct completion; the official template
+        # opens a thinking block. Close it before allowing audible content.
+        return prompt + "<think></think>"
     return prompt if instruct else prompt + "<think>\n\n</think>\n\n"
 
 
@@ -179,7 +183,7 @@ def routes(app, models):
     key = selected()
     profile = PROFILES[key]
     lane = asyncio.Lock()
-    reuse_prefix = warm_prefix_mode()
+    reuse_prefix = "0" if profile.lfm else warm_prefix_mode()
     direct = (
         key == "qwen3:1.7b" and os.getenv("VOICE_V20_DIRECT") == "1"
         and os.getenv("VOICE_LOW_LATENCY") == "1"
@@ -285,7 +289,7 @@ def routes(app, models):
         if body.get("model", key) != key:
             raise web.HTTPBadRequest(text="Profil différent du modèle chargé")
         prompt = prompt_for(messages, instruct=profile.instruct,
-                            assistant_history_think=profile.assistant_history_think)
+                            assistant_history_think=profile.assistant_history_think, lfm=profile.lfm)
         prefix = ""
         if (
             r.path == "/internal/draft"
@@ -354,7 +358,7 @@ def routes(app, models):
                         {"role": "user", "content": "Bonjour."},
                     ],
                     instruct=profile.instruct,
-                    assistant_history_think=profile.assistant_history_think,
+                    assistant_history_think=profile.assistant_history_think, lfm=profile.lfm,
                 )
             )
             try:

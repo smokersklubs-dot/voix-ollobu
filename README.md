@@ -346,3 +346,7 @@ VOIX_NOM=...
 ### V23 — comparaison expérimentale CPU
 
 [MiniCPM5 Q4/Q8, Qwen et recette VPS isolée de 150 tours](docs/v23-cpu-models.md). Aucun changement du modèle par défaut.
+
+### V24 — expérimentation CPU à faible latence
+
+[Comparaison MiniCPM5 Q4 et LFM2.5, réglages Whisper et protocole V24](docs/v24-cpu-latency.md). Aucun score qualifiant nouveau à ce stade.

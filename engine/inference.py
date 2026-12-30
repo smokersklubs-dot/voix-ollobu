@@ -33,6 +33,16 @@ BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("MODEL_THREADS", "3"))
 
 
+def fast_cpu_enabled():
+    return os.getenv("VOICE_V24_CPU_FAST") == "1" and policy()["stt"] == "cpu"
+
+
+def cpu_audio_context(samples):
+    # Whisper encoder frames represent 20 ms. Keep at least 2.56 s,
+    # round up to a 32-frame boundary with padding for a trailing word.
+    return max(128, min(512, ((max(samples, 32000) + 319) // 320 + 16 + 31) // 32 * 32))
+
+
 def whisper_text(recognizer, x, lang, ctx, hint):
     """Run on the model's serial lane, both on the host and the paired PC."""
     if len(x) < 32000:
@@ -121,7 +131,7 @@ class Models:
             k: ThreadPoolExecutor(1, thread_name_prefix=k, initializer=offline)
             for k in ("stt", "tts", "llm", "direct")
         }
-        self.fr_asr = self.asr = self.synth = self.chat = None
+        self.fast_asr = self.fr_asr = self.asr = self.synth = self.chat = None
         self.stt_status = {}
         self.limit = asyncio.Semaphore(6)
         self.recognitions = 0
@@ -222,12 +232,13 @@ class Models:
             and 51200 <= len(raw) <= 256000
             and os.getenv("WHISPER_FR_SMALL") == "1"
         )
-        recognizer = self.fr_asr if french_final else self.asr
+        fast = conversational and fast_cpu_enabled() and not small_first and not refine
+        recognizer = self.fast_asr if fast else self.fr_asr if french_final else self.asr
         if recognizer is None:
             from pywhispercpp.model import Model
 
             model = BASE / (
-                "ggml-small-q5_1.bin"
+                "ggml-base-q5_1.bin" if fast else "ggml-small-q5_1.bin"
                 if french_final
                 else os.getenv("WHISPER_FILE", "ggml-base.bin")
             )
@@ -241,8 +252,10 @@ class Models:
                 print_timestamps=False,
                 no_context=True,
             )
-            self.stt_status["small" if french_final else "base"] = proof
-            if french_final:
+            self.stt_status["fast" if fast else "small" if french_final else "base"] = proof
+            if fast:
+                self.fast_asr = recognizer
+            elif french_final:
                 self.fr_asr = recognizer
             else:
                 self.asr = recognizer
@@ -262,6 +275,8 @@ class Models:
             ctx = 160
         if conversational:
             ctx = 160 if len(x) <= 40960 else 224 if len(x) <= 57600 else 288
+        if fast:
+            ctx = cpu_audio_context(len(x))
         if french_final:
             ctx = 192 if len(x) <= 54400 else 256 if len(x) <= 71200 else 512
         compact_window = french_final and not hint and len(x) <= 40960
@@ -629,6 +644,8 @@ def create(*, models=None):
         await m.run("stt", m.decode, bytes(64000), "en")
         if os.getenv("WHISPER_FR_SMALL") == "1":
             await m.run("stt", m.decode, bytes(64000), "fr")
+        if fast_cpu_enabled():
+            await m.run("stt", lambda: m.decode(bytes(64000), "fr", True, conversational=True))
         if not kitten_packs() or os.getenv("VOICE_LAZY_KOKORO") != "1":
             await m.run("tts", m.speak, "Bonjour.", "ff_siwis", 1.0, timeout=90)
         for pack in kitten_packs():

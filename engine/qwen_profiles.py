@@ -17,6 +17,7 @@ class Profile:
     instruct: bool = False
     source: str = ""
     assistant_history_think: bool = False
+    lfm: bool = False
 
     @property
     def url(self):
@@ -73,10 +74,18 @@ PROFILES = {
         source="https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/main/",
         assistant_history_think=True,
     ),
+    "lfm2.5:2.6b-q4": Profile(
+        "LFM2.5 2.6B Q4_K_M",
+        "LFM2.5-2.6B-Q4_K_M.gguf",
+        1674455040,
+        "02a8b7e17487d326e46d68ce0ba24211e1b80a14c4cd0597fa73c1cd697f52ed",
+        source="https://huggingface.co/LiquidAI/LFM2.5-2.6B-GGUF/resolve/main/",
+        lfm=True,
+    ),
 }
 
 # The French low-latency prompt is an explicit opt-in for each experimental model.
-CALL_PROFILES = frozenset(("qwen3:1.7b", "minicpm5:2b-q4", "minicpm5:2b-q8"))
+CALL_PROFILES = frozenset(("qwen3:1.7b", "minicpm5:2b-q4", "minicpm5:2b-q8", "lfm2.5:2.6b-q4"))
 
 
 def selected():

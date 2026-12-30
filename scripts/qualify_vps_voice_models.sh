@@ -3,7 +3,7 @@
 # production configuration, an existing runner or a paid service.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-usage() { echo "Usage: bash scripts/qualify_vps_voice_models.sh check|prepare|run|confirm ABSOLUTE_WORK_DIR [STT,LLM,TTS] [FINALIST]"; exit 2; }
+usage() { echo "Usage: bash scripts/qualify_vps_voice_models.sh check|prepare|run|confirm|prepare-fast|pair|confirm-fast ABSOLUTE_WORK_DIR [STT,LLM,TTS] [FINALIST]"; exit 2; }
 [[ $# -ge 2 && $# -le 4 && "$2" == /* ]] || usage
 mode="$1"; work="$2"; threads="${3:-3,3,2}"
 [[ "$threads" =~ ^[1-9][0-9]?,[1-9][0-9]?,[1-9][0-9]?$ ]] || usage
@@ -57,21 +57,39 @@ case "$mode" in
     python -m playwright install --only-shell chromium
     printf '%s\n' "$root" > "$work/checkout.txt"
     ;;
-  run|confirm)
+  prepare-fast)
+    preflight
+    [[ -x "$work/venv/bin/python" && -f "$work/checkout.txt" && "$(cat "$work/checkout.txt")" == "$root" ]] || usage
+    source "$work/venv/bin/activate"
+    python -m pip check
+    for model in minicpm5:2b-q4 lfm2.5:2.6b-q4; do
+        nice -n 10 python -m scripts.models --fast-cpu --profile "$model"
+    done
+    ;;
+  run|confirm|pair|confirm-fast)
     preflight
     [[ -x "$work/venv/bin/python" && -f "$work/checkout.txt" && "$(cat "$work/checkout.txt")" == "$root" ]] || usage
     source "$work/venv/bin/activate"
     python -m pip check
     args=()
-    if [[ "$mode" == confirm ]]; then
+    model_args=()
+    if [[ "$mode" == pair || "$mode" == confirm-fast ]]; then
+        model_args=(--fast-cpu)
+        args=(--fast-cpu)
+    fi
+    if [[ "$mode" == confirm || "$mode" == confirm-fast ]]; then
         [[ $# == 4 ]] || usage
-        case "$4" in qwen3:1.7b|minicpm5:2b-q4|minicpm5:2b-q8) profiles=("$4");; *) usage;; esac
-        args=(--finalist "$4")
+        case "$4" in qwen3:1.7b|minicpm5:2b-q4|minicpm5:2b-q8|lfm2.5:2.6b-q4) profiles=("$4");; *) usage;; esac
+        args+=(--finalist "$4")
     else
         [[ $# -le 3 ]] || usage
+        if [[ "$mode" == pair ]]; then
+            profiles=(minicpm5:2b-q4 lfm2.5:2.6b-q4)
+            args+=(--cpu-pair)
+        fi
     fi
     for model in "${profiles[@]}"; do
-        python -m scripts.models --check --profile "$model"
+        python -m scripts.models --check "${model_args[@]}" --profile "$model"
     done
     python -m scripts.kitten_fr --check --pack pico
     # Fresh directory (bench creates it), no deployments, credentials or uploads.

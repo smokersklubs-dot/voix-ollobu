@@ -128,6 +128,10 @@ def local_models(port):
         VOICE_LLM_URL=worker,
         MODEL_DIR="models",
     )
+    if os.getenv("VOICE_V24_CPU_FAST") == "1":
+        if env["VOICE_DEVICE"] != "cpu":
+            raise ValueError("Profil V24 CPU strict")
+        env["VOICE_V24_CPU_FAST"] = "1"
     if os.getenv("VOICE_QWEN_CUDA_FAST") == "1":
         env["VOICE_QWEN_CUDA_FAST"] = "1"
     if os.getenv("VOICE_WHISPER_DEVICE") == "cuda":
@@ -270,6 +274,11 @@ async def run(fixtures, questions=QUESTIONS, follow_up=FOLLOW_UP, *, expressive=
             data["optimizations"]["VOICE_WHISPER_DEVICE"] = "cuda"
         if env.get("VOICE_QWEN_CUDA_FAST") == "1":
             data["optimizations"]["VOICE_QWEN_CUDA_FAST"] = "1"
+        if env.get("VOICE_V24_CPU_FAST") == "1":
+            data["optimizations"]["VOICE_V24_CPU_FAST"] = "1"
+            if speech.get("fast", {}).get("backend") != "cpu":
+                raise RuntimeError("Whisper rapide CPU non confirmé")
+            data["speechRecognition"] = speech
         if env.get("VOICE_V22_ASR_SMALL_FIRST") == "1":
             data["optimizations"]["VOICE_V22_ASR_SMALL_FIRST"] = "1"
         if expressive:
