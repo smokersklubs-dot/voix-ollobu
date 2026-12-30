@@ -1,0 +1,28 @@
+{
+  "chromium": "158.0.8127.0",
+  "ackDelayMs": 320,
+  "runs": [
+    {
+      "localBargeIn": false,
+      "finals": 2,
+      "secondPlayed": true,
+      "firstOutputAfterCut": 0,
+      "lateBefore": 1,
+      "lateAfter": 0,
+      "pauseAfterFirstInputEventMs": null,
+      "confirmationAfterFirstInputEventMs": 393,
+      "maxOutputRmsFrom110msToConfirmation": 0.027734943952945762
+    },
+    {
+      "localBargeIn": true,
+      "finals": 2,
+      "secondPlayed": true,
+      "firstOutputAfterCut": 0,
+      "lateBefore": 0,
+      "lateAfter": 0,
+      "pauseAfterFirstInputEventMs": 52,
+      "confirmationAfterFirstInputEventMs": 393,
+      "maxOutputRmsFrom110msToConfirmation": 0
+    }
+  ]
+}

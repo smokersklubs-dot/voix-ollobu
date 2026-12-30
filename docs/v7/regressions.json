@@ -1,0 +1,448 @@
+{
+  "hardware": false,
+  "chromiumSynthetic": {
+    "mobile": [
+      {
+        "chromium": "158.0.8127.0",
+        "emulated": "iPhone 13",
+        "hardware": false,
+        "captureReceipts": 5,
+        "recovery": {
+          "background": 2,
+          "foreground": 2,
+          "track": 0,
+          "context": 1,
+          "devices": 1,
+          "sink": 0,
+          "input": 0,
+          "output": 0,
+          "resumedCalls": 4,
+          "resumedAfterBackground": 2,
+          "resumedAfterNetwork": 1
+        }
+      },
+      {
+        "chromium": "158.0.8127.0",
+        "emulated": "Pixel 7",
+        "hardware": false,
+        "captureReceipts": 5,
+        "recovery": {
+          "background": 2,
+          "foreground": 2,
+          "track": 0,
+          "context": 1,
+          "devices": 1,
+          "sink": 0,
+          "input": 0,
+          "output": 0,
+          "resumedCalls": 4,
+          "resumedAfterBackground": 2,
+          "resumedAfterNetwork": 1
+        }
+      }
+    ],
+    "duplex_delay": {
+      "chromium": "158.0.8127.0",
+      "ackDelayMs": 320,
+      "runs": [
+        {
+          "localBargeIn": false,
+          "finals": 2,
+          "secondPlayed": true,
+          "firstOutputAfterCut": 0,
+          "lateBefore": 1,
+          "lateAfter": 0,
+          "pauseAfterFirstInputEventMs": null,
+          "confirmationAfterFirstInputEventMs": 384,
+          "maxOutputRmsFrom110msToConfirmation": 0.027734943952945762
+        },
+        {
+          "localBargeIn": true,
+          "finals": 2,
+          "secondPlayed": true,
+          "firstOutputAfterCut": 0,
+          "lateBefore": 0,
+          "lateAfter": 0,
+          "pauseAfterFirstInputEventMs": 42,
+          "confirmationAfterFirstInputEventMs": 382,
+          "maxOutputRmsFrom110msToConfirmation": 0
+        }
+      ]
+    },
+    "echo": {
+      "chromium": "158.0.8127.0",
+      "rate": 48000,
+      "runs": {
+        "baseline": {
+          "reduced": 0,
+          "pauses": [],
+          "postPausePeak": 0.6381933689117432,
+          "frames": 300,
+          "startMs": [
+            400
+          ]
+        },
+        "guarded": {
+          "reduced": 141,
+          "pauses": [],
+          "postPausePeak": 0.638205885887146,
+          "frames": 300,
+          "startMs": []
+        },
+        "caller": {
+          "reduced": 0,
+          "pauses": [
+            {
+              "paused": true,
+              "timeMs": 1198,
+              "positionMs": 1197
+            },
+            {
+              "paused": false,
+              "timeMs": 2979,
+              "positionMs": 1197
+            }
+          ],
+          "postPausePeak": 0,
+          "frames": 300,
+          "startMs": [
+            1220
+          ]
+        },
+        "v3": {
+          "reduced": 91,
+          "pauses": [],
+          "postPausePeak": 0.13111886382102966,
+          "frames": 300,
+          "startMs": [
+            1220
+          ]
+        },
+        "overlap": {
+          "reduced": 138,
+          "pauses": [
+            {
+              "paused": true,
+              "timeMs": 1198,
+              "positionMs": 1197
+            },
+            {
+              "paused": false,
+              "timeMs": 2979,
+              "positionMs": 1197
+            }
+          ],
+          "postPausePeak": 0,
+          "frames": 300,
+          "startMs": [
+            1220
+          ]
+        }
+      },
+      "firstHotFrameMs": 1140,
+      "localPauseAfterHotMs": 58
+    },
+    "companion": {
+      "chromium": "158.0.8127.0",
+      "stt": "fixture",
+      "call": {
+        "animation": {
+          "acoustic": 0,
+          "phoneme": 49,
+          "energy": 33,
+          "none": 82,
+          "open": 78,
+          "distinctVisemes": 6,
+          "restAfterPlayback": 1
+        },
+        "playback": {
+          "rendered": 14,
+          "signals": 1,
+          "played": 14,
+          "drainedWithAck": 1
+        },
+        "receipts": 1,
+        "signalMs": 60
+      },
+      "preview": {
+        "animation": {
+          "acoustic": 0,
+          "phoneme": 0,
+          "energy": 69,
+          "none": 41,
+          "open": 69,
+          "distinctVisemes": 0,
+          "restAfterPlayback": 0
+        },
+        "playback": {
+          "rendered": 9,
+          "signals": 1,
+          "played": 9,
+          "drainedWithAck": 1
+        },
+        "receipts": 0,
+        "signalMs": 118
+      }
+    },
+    "expression": {
+      "chromium": "158.0.8127.0",
+      "hardwareVerified": false,
+      "previews": [
+        {
+          "voice": "ff_amelie",
+          "gesture": "celebrate",
+          "interrupted": true,
+          "rendered": 3,
+          "played": 2,
+          "motion": 9,
+          "accents": 8,
+          "hints": 11,
+          "marks": 4,
+          "poses": [
+            "closed",
+            "mid",
+            "wide"
+          ]
+        },
+        {
+          "voice": "ff_amelie",
+          "gesture": "question",
+          "interrupted": false,
+          "rendered": 13,
+          "played": 13,
+          "motion": 84,
+          "accents": 73,
+          "hints": 61,
+          "marks": 32,
+          "poses": [
+            "teeth",
+            "pucker",
+            "bite",
+            "mid",
+            "closed",
+            "round",
+            "tongue"
+          ]
+        },
+        {
+          "voice": "fm_theo",
+          "gesture": "celebrate",
+          "interrupted": true,
+          "rendered": 3,
+          "played": 2,
+          "motion": 9,
+          "accents": 9,
+          "hints": 10,
+          "marks": 4,
+          "poses": [
+            "closed",
+            "mid",
+            "wide"
+          ]
+        },
+        {
+          "voice": "fm_theo",
+          "gesture": "question",
+          "interrupted": false,
+          "rendered": 13,
+          "played": 13,
+          "motion": 72,
+          "accents": 61,
+          "hints": 56,
+          "marks": 33,
+          "poses": [
+            "pucker",
+            "bite",
+            "mid",
+            "teeth",
+            "closed",
+            "round",
+            "tongue"
+          ]
+        }
+      ]
+    }
+  },
+  "orderStatus": {
+    "first": {
+      "browser": "158.0.8127.0",
+      "question": "Où est ma commande ?",
+      "inputVoice": "ff_siwis",
+      "sha256": "3d3b25951889506a423f36503910dc23e4249739693c4036d786d7d8826ec726",
+      "worker": "whisper.cpp small Q5_1 / base, KittenTTS 2 Pico",
+      "input": "synthetic",
+      "runs": [
+        {
+          "vadMs": 681,
+          "sttMs": 1136,
+          "recognized": "Où est ma commande ?",
+          "replyMs": 1137,
+          "answer": "Prête.",
+          "pauseMs": 680,
+          "sttWorkMs": 974.6,
+          "sttComputeMs": 900.3,
+          "sttQueueMs": 63,
+          "replyToAudioMs": 4.7,
+          "signalMs": 1153,
+          "onsetMs": 1229,
+          "lastActiveMs": 1409,
+          "drainedMs": 1703,
+          "pair": 1,
+          "voice": "ff_amelie",
+          "short": false,
+          "correct": true
+        },
+        {
+          "vadMs": 381,
+          "sttMs": 382,
+          "recognized": "Où est ma commande ?",
+          "replyMs": 382,
+          "answer": "Prête.",
+          "pauseMs": 380,
+          "sttWorkMs": 268.8,
+          "sttComputeMs": 160.9,
+          "sttQueueMs": 99.5,
+          "replyToAudioMs": 2.4,
+          "signalMs": 390,
+          "onsetMs": 470,
+          "lastActiveMs": 650,
+          "drainedMs": 940,
+          "pair": 1,
+          "voice": "ff_amelie",
+          "short": true,
+          "correct": true
+        },
+        {
+          "vadMs": 691,
+          "sttMs": 1213,
+          "recognized": "Où est ma carnande ?",
+          "replyMs": 1213,
+          "answer": "Vous pouvez demander où est votre commande.",
+          "pauseMs": 680,
+          "sttWorkMs": 1111.5,
+          "sttComputeMs": 777.3,
+          "sttQueueMs": 0.2,
+          "replyToAudioMs": 207.5,
+          "signalMs": 1440,
+          "onsetMs": 1560,
+          "lastActiveMs": 3380,
+          "drainedMs": 3671,
+          "pair": 2,
+          "voice": "fm_theo",
+          "short": true,
+          "correct": false
+        },
+        {
+          "vadMs": 691,
+          "sttMs": 1103,
+          "recognized": "Où est ma commande ?",
+          "replyMs": 1103,
+          "answer": "Expédiée.",
+          "pauseMs": 680,
+          "sttWorkMs": 928.1,
+          "sttComputeMs": 828.9,
+          "sttQueueMs": 89,
+          "replyToAudioMs": 3,
+          "signalMs": 1119,
+          "onsetMs": 1179,
+          "lastActiveMs": 1819,
+          "drainedMs": 1990,
+          "pair": 2,
+          "voice": "fm_theo",
+          "short": false,
+          "correct": true
+        }
+      ]
+    },
+    "repeat": {
+      "browser": "158.0.8127.0",
+      "question": "Où est ma commande ?",
+      "inputVoice": "ff_siwis",
+      "sha256": "3d3b25951889506a423f36503910dc23e4249739693c4036d786d7d8826ec726",
+      "worker": "whisper.cpp small Q5_1 / base, KittenTTS 2 Pico",
+      "input": "synthetic",
+      "runs": [
+        {
+          "vadMs": 673,
+          "sttMs": 1112,
+          "recognized": "Où est ma commande ?",
+          "replyMs": 1113,
+          "answer": "Prête.",
+          "pauseMs": 680,
+          "sttWorkMs": 959.9,
+          "sttComputeMs": 856.5,
+          "sttQueueMs": 93.7,
+          "replyToAudioMs": 7,
+          "signalMs": 1131,
+          "onsetMs": 1210,
+          "lastActiveMs": 1390,
+          "drainedMs": 1681,
+          "pair": 1,
+          "voice": "ff_amelie",
+          "short": false,
+          "correct": true
+        },
+        {
+          "vadMs": 380,
+          "sttMs": 381,
+          "recognized": "Où est ma commande ?",
+          "replyMs": 381,
+          "answer": "Prête.",
+          "pauseMs": 380,
+          "sttWorkMs": 255.1,
+          "sttComputeMs": 162.1,
+          "sttQueueMs": 88.2,
+          "replyToAudioMs": 2.5,
+          "signalMs": 390,
+          "onsetMs": 470,
+          "lastActiveMs": 650,
+          "drainedMs": 941,
+          "pair": 1,
+          "voice": "ff_amelie",
+          "short": true,
+          "correct": true
+        },
+        {
+          "vadMs": 381,
+          "sttMs": 381,
+          "recognized": "Où est ma commande ?",
+          "replyMs": 381,
+          "answer": "Expédiée.",
+          "pauseMs": 380,
+          "sttWorkMs": 252.4,
+          "sttComputeMs": 154.8,
+          "sttQueueMs": 92.2,
+          "replyToAudioMs": 3,
+          "signalMs": 390,
+          "onsetMs": 450,
+          "lastActiveMs": 1090,
+          "drainedMs": 1271,
+          "pair": 2,
+          "voice": "fm_theo",
+          "short": true,
+          "correct": true
+        },
+        {
+          "vadMs": 671,
+          "sttMs": 800,
+          "recognized": "Où est ma commande ?",
+          "replyMs": 800,
+          "answer": "Expédiée.",
+          "pauseMs": 680,
+          "sttWorkMs": 646.6,
+          "sttComputeMs": 583.2,
+          "sttQueueMs": 59.4,
+          "replyToAudioMs": 3.5,
+          "signalMs": 810,
+          "onsetMs": 871,
+          "lastActiveMs": 1500,
+          "drainedMs": 1681,
+          "pair": 2,
+          "voice": "fm_theo",
+          "short": false,
+          "correct": true
+        }
+      ]
+    }
+  }
+}

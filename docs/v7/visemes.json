@@ -1,0 +1,325 @@
+{
+  "source": "KittenTTS 2 FR / CPU Linux",
+  "timing": "model estimates, rendered Web Audio only",
+  "hardwareVerified": false,
+  "model": [
+    {
+      "pack": "pico",
+      "voice": "ff_amelie",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2181.88,
+      "energyAdjustmentMs": -30.0
+    },
+    {
+      "pack": "pico",
+      "voice": "ff_amelie",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1875.75,
+      "energyAdjustmentMs": -35.0
+    },
+    {
+      "pack": "pico",
+      "voice": "ff_lea",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2167.17,
+      "energyAdjustmentMs": -35.0
+    },
+    {
+      "pack": "pico",
+      "voice": "ff_lea",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1767.04,
+      "energyAdjustmentMs": -35.0
+    },
+    {
+      "pack": "pico",
+      "voice": "fm_theo",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2220.71,
+      "energyAdjustmentMs": -35.0
+    },
+    {
+      "pack": "pico",
+      "voice": "fm_theo",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1966.62,
+      "energyAdjustmentMs": -35.0
+    },
+    {
+      "pack": "pico",
+      "voice": "fm_baptiste",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2046.17,
+      "energyAdjustmentMs": -45.0
+    },
+    {
+      "pack": "pico",
+      "voice": "fm_baptiste",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1715.62,
+      "energyAdjustmentMs": -35.0
+    },
+    {
+      "pack": "nano",
+      "voice": "ff_juliette",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2213.04,
+      "energyAdjustmentMs": -75.0
+    },
+    {
+      "pack": "nano",
+      "voice": "ff_juliette",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 2516.79,
+      "energyAdjustmentMs": -55.0
+    },
+    {
+      "pack": "nano",
+      "voice": "fm_gabriel",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2220.12,
+      "energyAdjustmentMs": -75.0
+    },
+    {
+      "pack": "nano",
+      "voice": "fm_gabriel",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1945.12,
+      "energyAdjustmentMs": -65.0
+    },
+    {
+      "pack": "nano",
+      "voice": "fm_nicolas",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2220.38,
+      "energyAdjustmentMs": -80.0
+    },
+    {
+      "pack": "nano",
+      "voice": "fm_nicolas",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 2579.21,
+      "energyAdjustmentMs": -80.0
+    },
+    {
+      "pack": "mini",
+      "voice": "ff_camille",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2042.42,
+      "energyAdjustmentMs": -50.0
+    },
+    {
+      "pack": "mini",
+      "voice": "ff_camille",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1720.46,
+      "energyAdjustmentMs": -50.0
+    },
+    {
+      "pack": "mini",
+      "voice": "ff_chloe",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2165.17,
+      "energyAdjustmentMs": -35.0
+    },
+    {
+      "pack": "mini",
+      "voice": "ff_chloe",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1835.62,
+      "energyAdjustmentMs": -35.0
+    },
+    {
+      "pack": "mini",
+      "voice": "ff_manon",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2074.29,
+      "energyAdjustmentMs": -55.0
+    },
+    {
+      "pack": "mini",
+      "voice": "ff_manon",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1670.62,
+      "energyAdjustmentMs": -50.0
+    },
+    {
+      "pack": "mini",
+      "voice": "fm_louis",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2114.62,
+      "energyAdjustmentMs": -50.0
+    },
+    {
+      "pack": "mini",
+      "voice": "fm_louis",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1811.71,
+      "energyAdjustmentMs": -55.0
+    },
+    {
+      "pack": "mini",
+      "voice": "fm_antoine",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 2165.75,
+      "energyAdjustmentMs": -55.0
+    },
+    {
+      "pack": "mini",
+      "voice": "fm_antoine",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1855.33,
+      "energyAdjustmentMs": -55.0
+    },
+    {
+      "pack": "mini",
+      "voice": "fm_julien",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 1974.79,
+      "energyAdjustmentMs": -65.0
+    },
+    {
+      "pack": "mini",
+      "voice": "fm_julien",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1649.79,
+      "energyAdjustmentMs": -50.0
+    },
+    {
+      "pack": "mini",
+      "voice": "fm_mathis",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 1880.5,
+      "energyAdjustmentMs": -55.0
+    },
+    {
+      "pack": "mini",
+      "voice": "fm_mathis",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1543.08,
+      "energyAdjustmentMs": -60.0
+    },
+    {
+      "pack": "mini",
+      "voice": "fm_etienne",
+      "speed": 1.0,
+      "predictedIntervals": 23,
+      "waveformMs": 1866.17,
+      "energyAdjustmentMs": -50.0
+    },
+    {
+      "pack": "mini",
+      "voice": "fm_etienne",
+      "speed": 1.25,
+      "predictedIntervals": 23,
+      "waveformMs": 1593.92,
+      "energyAdjustmentMs": -50.0
+    }
+  ],
+  "browser": {
+    "chromium": "158.0.8127.0",
+    "hardwareVerified": false,
+    "previews": [
+      {
+        "voice": "ff_amelie",
+        "gesture": "celebrate",
+        "interrupted": true,
+        "rendered": 3,
+        "played": 2,
+        "motion": 9,
+        "accents": 8,
+        "hints": 11,
+        "marks": 4,
+        "poses": [
+          "closed",
+          "mid",
+          "wide"
+        ]
+      },
+      {
+        "voice": "ff_amelie",
+        "gesture": "question",
+        "interrupted": false,
+        "rendered": 13,
+        "played": 13,
+        "motion": 84,
+        "accents": 75,
+        "hints": 61,
+        "marks": 32,
+        "poses": [
+          "teeth",
+          "pucker",
+          "bite",
+          "mid",
+          "closed",
+          "round",
+          "tongue"
+        ]
+      },
+      {
+        "voice": "fm_theo",
+        "gesture": "celebrate",
+        "interrupted": true,
+        "rendered": 3,
+        "played": 2,
+        "motion": 9,
+        "accents": 9,
+        "hints": 10,
+        "marks": 4,
+        "poses": [
+          "closed",
+          "mid",
+          "wide"
+        ]
+      },
+      {
+        "voice": "fm_theo",
+        "gesture": "question",
+        "interrupted": false,
+        "rendered": 13,
+        "played": 13,
+        "motion": 71,
+        "accents": 58,
+        "hints": 55,
+        "marks": 33,
+        "poses": [
+          "pucker",
+          "bite",
+          "mid",
+          "teeth",
+          "closed",
+          "round",
+          "tongue"
+        ]
+      }
+    ]
+  }
+}

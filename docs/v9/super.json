@@ -1,0 +1,476 @@
+{
+  "scope": "loopback HTTP, CPU, one stock line per language, no mic, no LLM, synthesis only",
+  "pack": "super",
+  "expected": 31,
+  "received": 31,
+  "languages": {
+    "ar": 1,
+    "bg": 1,
+    "cs": 1,
+    "da": 1,
+    "de": 1,
+    "el": 1,
+    "en": 1,
+    "es": 1,
+    "et": 1,
+    "fi": 1,
+    "fr": 1,
+    "hi": 1,
+    "hr": 1,
+    "hu": 1,
+    "id": 1,
+    "it": 1,
+    "ja": 1,
+    "ko": 1,
+    "lt": 1,
+    "lv": 1,
+    "nl": 1,
+    "pl": 1,
+    "pt": 1,
+    "ro": 1,
+    "ru": 1,
+    "sk": 1,
+    "sl": 1,
+    "sv": 1,
+    "tr": 1,
+    "uk": 1,
+    "vi": 1
+  },
+  "distinctWavs": 31,
+  "records": [
+    {
+      "voice": "sf_st_ar_f1",
+      "lang": "ar",
+      "kind": "preset",
+      "source": [
+        "F1"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3134.7,
+      "wavMs": 3231.7,
+      "sha256": "c54585b13f18187a445b6928cc4cdc7f898473030f5e919842f2f67e58d211c8",
+      "rms": 1650.8,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_bg_f2",
+      "lang": "bg",
+      "kind": "preset",
+      "source": [
+        "F2"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4318.9,
+      "wavMs": 1426.7,
+      "sha256": "bbd225be26845b9df25b4da57286fa6068df1710b0c4bc98ca016e9a60e733be",
+      "rms": 1565.5,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_cs_f3",
+      "lang": "cs",
+      "kind": "preset",
+      "source": [
+        "F3"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 5085.2,
+      "wavMs": 1149.7,
+      "sha256": "2d67bc35fcea02c7bb0c9b53fb3ee8fc0641801b7ee6f6b5ec046f91b4162a78",
+      "rms": 1613.2,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_da_f4",
+      "lang": "da",
+      "kind": "preset",
+      "source": [
+        "F4"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 2647.1,
+      "wavMs": 792.2,
+      "sha256": "6d06548ca63ed362f1662a184789ac69c57546e148bc0b02bdde08e83e3a0334",
+      "rms": 1721.2,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_de_f5",
+      "lang": "de",
+      "kind": "preset",
+      "source": [
+        "F5"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3970.6,
+      "wavMs": 994.5,
+      "sha256": "1929c19e2f5c51708d6f1015cf570f3b434fbb34b551315734ec5f545f7ecf72",
+      "rms": 1756.4,
+      "saturated": 0
+    },
+    {
+      "voice": "sm_st_el_m1",
+      "lang": "el",
+      "kind": "preset",
+      "source": [
+        "M1"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4527.9,
+      "wavMs": 1247.4,
+      "sha256": "78fc9d9f06e39d4a2546b84fa93d616b1effc944f5f428be7125ee91c238440c",
+      "rms": 1519.3,
+      "saturated": 0
+    },
+    {
+      "voice": "am_st_en_m2",
+      "lang": "en",
+      "kind": "preset",
+      "source": [
+        "M2"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3413.3,
+      "wavMs": 916.0,
+      "sha256": "749d824ffd8de1d1244caddd7d1bba7a518c3d8f64c20b9a0d3298cd1dd0751c",
+      "rms": 1483.6,
+      "saturated": 0
+    },
+    {
+      "voice": "em_st_es_m3",
+      "lang": "es",
+      "kind": "preset",
+      "source": [
+        "M3"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3622.3,
+      "wavMs": 1209.0,
+      "sha256": "5a3d28913c2d4df352b30c51f960c08202d1548465fa489451d974c0ffad6516",
+      "rms": 1763.1,
+      "saturated": 0
+    },
+    {
+      "voice": "sm_st_et_m4",
+      "lang": "et",
+      "kind": "preset",
+      "source": [
+        "M4"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4179.6,
+      "wavMs": 1189.1,
+      "sha256": "67f45f802963a7710a3e57dcc66cf003660900e9c2e88ec4c55ac3d0ae587c02",
+      "rms": 1874.7,
+      "saturated": 0
+    },
+    {
+      "voice": "sm_st_fi_m5",
+      "lang": "fi",
+      "kind": "preset",
+      "source": [
+        "M5"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3970.6,
+      "wavMs": 970.0,
+      "sha256": "82a6a39bca04a65f232ea5adfd2694078970ca4e50f4b61649116af5d23cb0f6",
+      "rms": 1506.3,
+      "saturated": 0
+    },
+    {
+      "voice": "ff_st_fr_f1",
+      "lang": "fr",
+      "kind": "preset",
+      "source": [
+        "F1"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4040.3,
+      "wavMs": 846.2,
+      "sha256": "9d81201ebdae77b0822a20e7805028cd9980c65d126fc8e7234d7d4c3eb0a743",
+      "rms": 1794.6,
+      "saturated": 0
+    },
+    {
+      "voice": "hf_st_hi_f2",
+      "lang": "hi",
+      "kind": "preset",
+      "source": [
+        "F2"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 2577.4,
+      "wavMs": 880.0,
+      "sha256": "b368dab5d1f899ab1688f9d048eb0643660894371d93b347e6f29544f1870f6b",
+      "rms": 1502.2,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_hr_f3",
+      "lang": "hr",
+      "kind": "preset",
+      "source": [
+        "F3"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4667.2,
+      "wavMs": 1693.9,
+      "sha256": "324f3432ab108bb0aaf1b1f5a2fd9749a2f83801a88e56b5d878715b1e865cdb",
+      "rms": 1388.1,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_hu_f4",
+      "lang": "hu",
+      "kind": "preset",
+      "source": [
+        "F4"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4110.0,
+      "wavMs": 1045.6,
+      "sha256": "0dc4da7897207728fb23dc25892426bcb1bbd46e58a0ceac97e03131b1faf421",
+      "rms": 1605.4,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_id_f5",
+      "lang": "id",
+      "kind": "preset",
+      "source": [
+        "F5"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3622.3,
+      "wavMs": 1000.1,
+      "sha256": "9e2bbf450dc2ce5f9c239fac6b028264b0da8e0d49e8bfe720102681b9557550",
+      "rms": 1646.0,
+      "saturated": 0
+    },
+    {
+      "voice": "im_st_it_m1",
+      "lang": "it",
+      "kind": "preset",
+      "source": [
+        "M1"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4249.3,
+      "wavMs": 1327.4,
+      "sha256": "da0065ef32d10524ca21c9e17c0dd9fafd97a8034daeaec25b76a48302aa062e",
+      "rms": 1689.1,
+      "saturated": 0
+    },
+    {
+      "voice": "jm_st_ja_m2",
+      "lang": "ja",
+      "kind": "preset",
+      "source": [
+        "M2"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 5015.5,
+      "wavMs": 1176.9,
+      "sha256": "7e457bd1f621315519fc6d2660f9eaa357b2657d405cb7394a9af8b4d6745f30",
+      "rms": 1993.4,
+      "saturated": 0
+    },
+    {
+      "voice": "sm_st_ko_m3",
+      "lang": "ko",
+      "kind": "preset",
+      "source": [
+        "M3"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3622.3,
+      "wavMs": 1325.3,
+      "sha256": "fc4bf45680f332771094f0fcb2f63622b33226973dd7435c2f154c178ee066a9",
+      "rms": 1757.1,
+      "saturated": 0
+    },
+    {
+      "voice": "sm_st_lt_m4",
+      "lang": "lt",
+      "kind": "preset",
+      "source": [
+        "M4"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4527.9,
+      "wavMs": 1532.0,
+      "sha256": "159c59d4f8a1d679ce7ec68a52eeb9f6eb5892f4e80ba6852f1f279417e1ba01",
+      "rms": 1664.1,
+      "saturated": 0
+    },
+    {
+      "voice": "sm_st_lv_m5",
+      "lang": "lv",
+      "kind": "preset",
+      "source": [
+        "M5"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4249.3,
+      "wavMs": 1170.9,
+      "sha256": "dc9fdb948c20d0e91d1c9d765425323ac9def7e171eaf2cc07f2990c8edd8038",
+      "rms": 2048.4,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_nl_f1",
+      "lang": "nl",
+      "kind": "preset",
+      "source": [
+        "F1"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3970.6,
+      "wavMs": 911.5,
+      "sha256": "f14d2945ab401e4d65a45114e347b10b670626fe26135a6addf9082b3e656473",
+      "rms": 1928.6,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_pl_f2",
+      "lang": "pl",
+      "kind": "preset",
+      "source": [
+        "F2"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3761.7,
+      "wavMs": 1062.6,
+      "sha256": "0f5d4438ff82761d00f09be50118c219a7e5617c23779c7429509e4233bcb14d",
+      "rms": 1556.1,
+      "saturated": 0
+    },
+    {
+      "voice": "pf_st_pt_f3",
+      "lang": "pt",
+      "kind": "preset",
+      "source": [
+        "F3"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4110.0,
+      "wavMs": 1118.8,
+      "sha256": "8603a1af17b6db052e6f29bafc6d92d5e1c3c2c3c2310d9353d41f7a5e1090f9",
+      "rms": 1726.5,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_ro_f4",
+      "lang": "ro",
+      "kind": "preset",
+      "source": [
+        "F4"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3831.3,
+      "wavMs": 850.4,
+      "sha256": "a89b91fee098f24bd657bd1e6bce2ecb47be9e74e258d08c3d023fb3437ea8d1",
+      "rms": 1919.6,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_ru_f5",
+      "lang": "ru",
+      "kind": "preset",
+      "source": [
+        "F5"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3761.7,
+      "wavMs": 942.1,
+      "sha256": "6eac843991c4b343467a2d3a5fca8f2877a0ece72ee4406e518fa39511ccc505",
+      "rms": 1649.2,
+      "saturated": 0
+    },
+    {
+      "voice": "sm_st_sk_m1",
+      "lang": "sk",
+      "kind": "preset",
+      "source": [
+        "M1"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 5015.5,
+      "wavMs": 1128.3,
+      "sha256": "265ece2623801e63fb3d45bba5802bc7e53ce9c0030bdc19bf2a535b40ba4b54",
+      "rms": 1514.2,
+      "saturated": 0
+    },
+    {
+      "voice": "sm_st_sl_m2",
+      "lang": "sl",
+      "kind": "preset",
+      "source": [
+        "M2"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4667.2,
+      "wavMs": 1376.0,
+      "sha256": "ae67088798e24b0771d66422e212883ea334eec3774b8a15e90aba6cd2e587d8",
+      "rms": 1549.1,
+      "saturated": 0
+    },
+    {
+      "voice": "sm_st_sv_m3",
+      "lang": "sv",
+      "kind": "preset",
+      "source": [
+        "M3"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3343.7,
+      "wavMs": 823.4,
+      "sha256": "32a0f0fb8b5d2441377b53fd09e282ec3f34365bd709993e9025b4a7caa14d18",
+      "rms": 1590.6,
+      "saturated": 0
+    },
+    {
+      "voice": "sm_st_tr_m4",
+      "lang": "tr",
+      "kind": "preset",
+      "source": [
+        "M4"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 3065.0,
+      "wavMs": 1012.2,
+      "sha256": "838674b0b297669ff3c9794ee39af59d3394de582831107402dcfe9ad4fd7a77",
+      "rms": 1757.5,
+      "saturated": 0
+    },
+    {
+      "voice": "sm_st_uk_m5",
+      "lang": "uk",
+      "kind": "preset",
+      "source": [
+        "M5"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 4110.0,
+      "wavMs": 1212.1,
+      "sha256": "795507e7af5c19f29f979211255149dea631cf73f46bd30302d4c302efcc2ea3",
+      "rms": 1860.2,
+      "saturated": 0
+    },
+    {
+      "voice": "sf_st_vi_f1",
+      "lang": "vi",
+      "kind": "preset",
+      "source": [
+        "F1"
+      ],
+      "license": "OpenRAIL-M",
+      "durationMs": 5363.8,
+      "wavMs": 1259.3,
+      "sha256": "f07fd797c3ffc2ea21dec473e39edd8d368e165d39d44eaa21f50c5a52334a0f",
+      "rms": 1723.1,
+      "saturated": 0
+    }
+  ]
+}

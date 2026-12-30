@@ -1,0 +1,111 @@
+name: voix-ollobu
+services:
+  models:
+    build:
+      context: .
+      target: models
+    environment:
+      VOICE_QWEN_PROFILE: "${VOICE_QWEN_PROFILE:-qwen3:0.6b}"
+      VOICE_LOW_LATENCY: ${VOICE_LOW_LATENCY:-0}
+      VOICE_WORLD: "${VOICE_WORLD:-}"
+      VOICE_WORLD_KITTEN: "${VOICE_WORLD_KITTEN:-0}"
+      VOICE_CREATIONS: "${VOICE_CREATIONS:-0}"
+      VOICE_SUPERTONIC: "${VOICE_SUPERTONIC:-0}"
+      VOICE_KITTEN_LEVELS: ${VOICE_KITTEN_LEVELS:-1}
+      VOICE_KITTEN_FR: ${VOICE_KITTEN_FR:-0}
+      VOICE_EXTRA_LANGS: "${VOICE_EXTRA_LANGS:-}"
+      MODELS_BIND: 0.0.0.0
+      VOICE_LLM_THREADS: ${VOICE_LLM_THREADS:-${MODEL_THREADS:-3}}
+      WHISPER_THREADS: ${WHISPER_THREADS:-3}
+      MODEL_THREADS: ${MODEL_THREADS:-3}
+      WHISPER_AUDIO_CTX: ${WHISPER_AUDIO_CTX:-512}
+      VOICE_QWEN: "1"
+      VOICE_DEVICE: "${VOICE_DEVICE:-cpu}"
+      VOICE_V19_ASR: "${VOICE_V19_ASR:-0}"
+      VOICE_V19_DIALOGUE: "${VOICE_V19_DIALOGUE:-0}"
+      VOICE_V20_DIRECT: "${VOICE_V20_DIRECT:-0}"
+      VOICE_V21_CALL: "${VOICE_V21_CALL:-0}"
+      VOICE_V21_EMOTION: "${VOICE_V21_EMOTION:-0}"
+      VOICE_V17_PICO: "${VOICE_V17_PICO:-0}"
+      VOICE_QWEN_MMAP: "${VOICE_QWEN_MMAP:-1}"
+      VOICE_QWEN_COMPACT: "${VOICE_QWEN_COMPACT:-0}"
+      VOICE_WARM_PREFIXES: "${VOICE_WARM_PREFIXES:-stock}"
+      WHISPER_FR_SMALL: "1"
+      WHISPER_ADAPT: ${WHISPER_ADAPT:-1}
+      VOICE_WARM_CONTROLS: "1"
+      VOICE_WARM_STATUS: ${VOICE_WARM_STATUS:-0}
+      MODEL_WARMUP: "1"
+    command: ["sh", "-ec", "python -m scripts.models --check && exec python -m engine.inference"]
+    read_only: true
+    tmpfs: ["/tmp:size=128m"]
+    volumes: ["./models:/app/models:ro"]
+    networks: [voice]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8766/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+  studio:
+    build:
+      context: .
+      target: studio
+    depends_on:
+      models:
+        condition: service_healthy
+    environment:
+      VOICE_QWEN_PROFILE: "${VOICE_QWEN_PROFILE:-qwen3:0.6b}"
+      VOICE_LOW_LATENCY: ${VOICE_LOW_LATENCY:-0}
+      VOICE_WORLD: "${VOICE_WORLD:-}"
+      VOICE_WORLD_KITTEN: "${VOICE_WORLD_KITTEN:-0}"
+      VOICE_CREATIONS: "${VOICE_CREATIONS:-0}"
+      VOICE_SUPERTONIC: "${VOICE_SUPERTONIC:-0}"
+      VOICE_KITTEN_LEVELS: ${VOICE_KITTEN_LEVELS:-1}
+      VOICE_KITTEN_FR: ${VOICE_KITTEN_FR:-0}
+      VOICE_BIND: 0.0.0.0
+      VOICE_ORIGINS: "${VOICE_ORIGINS:-http://localhost:8765,http://127.0.0.1:8765}"
+      VOICE_PC_AGENT: "${VOICE_PC_AGENT:-0}"
+      VOICE_V18_PC_CLAUSE: "${VOICE_V18_PC_CLAUSE:-0}"
+      VOICE_PC_AUDIO: "${VOICE_PC_AUDIO:-0}"
+      VOICE_REQUIRE_SCOPE: "1"
+      VOICE_KEYS_JSON: ${VOICE_KEYS_JSON:?Initialiser le compte avec python -m scripts.init}
+      VOICE_STT_URL: http://models:8766
+      VOICE_KOKORO_URL: http://models:8766
+      VOICE_KOKORO_LANGS: fr,en,zh
+      VOICE_KOKORO_MIX: "1"
+      VOICE_FR_NACRE: "1"
+      VOICE_BREATH: ${VOICE_BREATH:-0}
+      VOICE_LOCAL_TOOLS: ${VOICE_LOCAL_TOOLS:-1}
+      VOICE_QUICK_FACTS: ${VOICE_QUICK_FACTS:-0}
+      VOICE_SHORT_READS: ${VOICE_SHORT_READS:-0}
+      VOICE_WORKSPACE_JSON: ${VOICE_WORKSPACE_JSON:-}
+      VOICE_V19_DIALOGUE: "${VOICE_V19_DIALOGUE:-0}"
+      VOICE_V20_DIRECT: "${VOICE_V20_DIRECT:-0}"
+      VOICE_V21_CALL: "${VOICE_V21_CALL:-0}"
+      VOICE_V21_EMOTION: "${VOICE_V21_EMOTION:-0}"
+      VOICE_V19_TURN: "${VOICE_V19_TURN:-0}"
+      VOICE_V17_DRAFT: "${VOICE_V17_DRAFT:-0}"
+      VOICE_V11_ENDPOINT: "${VOICE_V11_ENDPOINT:-0}"
+      VOICE_EARLY_STT: ${VOICE_EARLY_STT:-1}
+      VOICE_LLM_URL: http://models:8766
+      VOICE_PARTIALS: ${VOICE_PARTIALS:-1}
+    ports: ["127.0.0.1:8765:8765"]
+    networks: [front,voice]
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    volumes: ["prefs:/app/data"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8765/healthz',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+networks:
+  front: {}
+  voice:
+    internal: true
+volumes:
+  prefs: {}

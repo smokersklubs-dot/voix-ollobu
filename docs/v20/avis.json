@@ -1,0 +1,136 @@
+{
+  "e59f060083777380ad2bc5b94c9b615416bbf8793b24940ee63d2e6ecd71e628": {
+    "turns": [
+      "temoin:4"
+    ],
+    "verdict": "correct"
+  },
+  "a6d3cd0ec7df8bbe86251d37c9ff051b5e5cf47bca226b1e942cb4aa0b74229a": {
+    "turns": [
+      "temoin:5",
+      "ecoute:5",
+      "pause:5"
+    ],
+    "verdict": "wrong"
+  },
+  "146b97a092d761d2b46237e12acddb5a5546571e98340fd939114efacab1c239": {
+    "turns": [
+      "temoin:6",
+      "ecoute:6",
+      "pause:6"
+    ],
+    "verdict": "correct"
+  },
+  "caa9e8d127b33996d78d005b52b3ae1f8009f3047fd522c6b84dbbbcba97b15a": {
+    "turns": [
+      "temoin:8",
+      "dialogue:8",
+      "ecoute:8",
+      "ensemble:8",
+      "pause:8"
+    ],
+    "verdict": "correct"
+  },
+  "fc6a27d04ceac4cc06bc3c09289463790362c7a988e2c4f94a598d791c5c7382": {
+    "turns": [
+      "temoin:9",
+      "dialogue:9",
+      "ecoute:9",
+      "ensemble:9",
+      "pause:9"
+    ],
+    "verdict": "wrong"
+  },
+  "16159da391d2beeec071164909dc2c6321247bcb54b7474f2aba9aaed21addfd": {
+    "turns": [
+      "temoin:11",
+      "dialogue:11",
+      "direct:11",
+      "ecoute:11",
+      "ensemble:11",
+      "pause:11"
+    ],
+    "verdict": "wrong"
+  },
+  "cd4f71974811b9b986f979940fe80550f9a5cb93fa0afecaf396850a1441440a": {
+    "turns": [
+      "temoin:12",
+      "ecoute:12",
+      "pause:12"
+    ],
+    "verdict": "wrong"
+  },
+  "b3fe04aa89deb486c10becb167b6960814be0eaeb995a6e4cb49bf5e888e23cf": {
+    "turns": [
+      "dialogue:4",
+      "ecoute:4",
+      "ensemble:4",
+      "pause:4"
+    ],
+    "verdict": "correct"
+  },
+  "72a1edafd560244ae7744022206fcd70bd88e98a841873863b08875a9e9f6dc4": {
+    "turns": [
+      "dialogue:5",
+      "ensemble:5"
+    ],
+    "verdict": "correct"
+  },
+  "864c750faf04e8dbe131e9282f920c564623b2fe59e0b702ea983bcc8c61542c": {
+    "turns": [
+      "dialogue:6",
+      "direct:6",
+      "ensemble:6"
+    ],
+    "verdict": "correct"
+  },
+  "2e1baf39cbe4ef9de9703c47492fb912238a7dc24b187e498389754c8352a93a": {
+    "turns": [
+      "dialogue:7"
+    ],
+    "verdict": "wrong"
+  },
+  "56a67787a67378899158634c344f3b61dd9d6d3749c954f0c6f9d437bac02ba7": {
+    "turns": [
+      "dialogue:12",
+      "ensemble:12"
+    ],
+    "verdict": "correct"
+  },
+  "15e6b4de276d564c7a7d4f4c874fe5833e0eab79365ee35328cadad345af5daa": {
+    "turns": [
+      "direct:4"
+    ],
+    "verdict": "correct"
+  },
+  "d6a6c0fd50ec89bd64193b28f31e7790ae484ba454e4e9c4110961e4fe919f5b": {
+    "turns": [
+      "direct:5"
+    ],
+    "verdict": "wrong"
+  },
+  "abd7b0fbf47a68a263072cdde24d23198e922ece5606cadff818df4a7f8dfa30": {
+    "turns": [
+      "direct:8"
+    ],
+    "verdict": "correct"
+  },
+  "5aed29d3e625ebc49bdacffb87c14a3a02183770b9349a034e123170a8bd04bb": {
+    "turns": [
+      "direct:9"
+    ],
+    "verdict": "wrong"
+  },
+  "10e7a1582ef22511d5e67529c853581ab342f7ba2ff1622336801124f9606832": {
+    "turns": [
+      "direct:12"
+    ],
+    "verdict": "wrong"
+  },
+  "c628ea069bb2be21492fac434992352095ae0dbb63972980cbc33f1d78801d7a": {
+    "turns": [
+      "ecoute:16"
+    ],
+    "verdict": "correct"
+  }
+}

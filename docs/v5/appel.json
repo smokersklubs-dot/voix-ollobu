@@ -1,0 +1,12 @@
+{
+    "chromium": "158.0.8127.0",
+    "syntheticInput": "Quelle est la capitale de la France ?",
+    "model": "Qwen3 0.6B Q8",
+    "output": "fm_theo",
+    "containsParis": true,
+    "capture": "synthetic Siwis PCM via Chromium",
+    "audio": "Web Audio",
+    "renderAckMs": 1191.7,
+    "rating": "scripted",
+    "erase": true
+}

@@ -1,0 +1,73 @@
+{
+  "chromium": "158.0.8127.0",
+  "rate": 48000,
+  "runs": {
+    "baseline": {
+      "reduced": 0,
+      "pauses": [],
+      "postPausePeak": 0.6381933689117432,
+      "frames": 300,
+      "startMs": [
+        400
+      ]
+    },
+    "guarded": {
+      "reduced": 141,
+      "pauses": [],
+      "postPausePeak": 0.638205885887146,
+      "frames": 300,
+      "startMs": []
+    },
+    "caller": {
+      "reduced": 0,
+      "pauses": [
+        {
+          "paused": true,
+          "timeMs": 1198,
+          "positionMs": 1197
+        },
+        {
+          "paused": false,
+          "timeMs": 2979,
+          "positionMs": 1197
+        }
+      ],
+      "postPausePeak": 0,
+      "frames": 300,
+      "startMs": [
+        1220
+      ]
+    },
+    "v3": {
+      "reduced": 91,
+      "pauses": [],
+      "postPausePeak": 0.13111886382102966,
+      "frames": 300,
+      "startMs": [
+        1220
+      ]
+    },
+    "overlap": {
+      "reduced": 138,
+      "pauses": [
+        {
+          "paused": true,
+          "timeMs": 1198,
+          "positionMs": 1197
+        },
+        {
+          "paused": false,
+          "timeMs": 2979,
+          "positionMs": 1197
+        }
+      ],
+      "postPausePeak": 0,
+      "frames": 300,
+      "startMs": [
+        1220
+      ]
+    }
+  },
+  "firstHotFrameMs": 1140,
+  "localPauseAfterHotMs": 58
+}

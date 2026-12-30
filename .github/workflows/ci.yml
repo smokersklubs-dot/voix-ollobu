@@ -1,0 +1,169 @@
+name: Contrôles voix
+
+on:
+  push:
+    branches:
+      - codex/voix-v6-13-22
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voix-pr4-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/codex/voix-v6-13-22' && github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Dépendances du studio
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg libseccomp2 jq
+          python -m pip install -c constraints-linux.txt -r requirements.txt
+          python -m pip check
+      - name: Moteur et API
+        run: python -W error -m unittest discover -v
+      - name: Vérifier les mesures V7 et V8 publiées
+        run: |
+          python -m scripts.score_v8 docs/v7/conversation.json docs/v8/conversation.json > "$RUNNER_TEMP/score.json"
+          diff -u docs/v8/bilan.json "$RUNNER_TEMP/score.json"
+          {
+            echo "### Conversation synthétique sur le banc local"
+            echo "Recalcul sur les mesures publiées. Aucune inférence de modèle sur ce runner."
+            jq -r '.candidate.all | "Médiane **\(.p50Ms) ms**, P90 **\(.p90Ms) ms**, **\(.below800)/\(.attempts)** sous 800 ms."' "$RUNNER_TEMP/score.json"
+            jq -r 'if .require800Met then "Critère temporel atteint, pertinence à vérifier." else "**Objectif de 800 ms non atteint.**" end' "$RUNNER_TEMP/score.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Inventaire des profils et des langues
+        run: |
+          python -m scripts.voice_coverage > "$RUNNER_TEMP/catalogue.json"
+          diff -u docs/consolidation/catalogue.json "$RUNNER_TEMP/catalogue.json"
+          python -m scripts.score_v8 docs/v7/conversation.json docs/consolidation/conversation.json > "$RUNNER_TEMP/consolidation.json"
+          diff -u docs/consolidation/bilan.json "$RUNNER_TEMP/consolidation.json"
+      - name: Recalculer les latences V11 sans inférence
+        run: |
+          python -m scripts.score_v11 docs/consolidation/conversation.json docs/v11/conversation.json > "$RUNNER_TEMP/v11.json"
+          diff -u docs/v11/bilan.json "$RUNNER_TEMP/v11.json"
+      - name: Recalculer le bilan V21 publié et afficher le seuil de sortie
+        run: |
+          python -m scripts.score_v21 > "$RUNNER_TEMP/v21.json"
+          diff -u docs/v21/mesures/bilan.json "$RUNNER_TEMP/v21.json"
+          {
+            echo "### V21 : qualification de latence publiée"
+            echo "Recalcul des mesures existantes, pas une nouvelle campagne d'inférence."
+            jq -r '.profiles.candidat.all | "**\(.usefulBelow800)/\(.attempts)** réponses utiles sous 800 ms ; P95 **\(.p95Ms) ms**."' "$RUNNER_TEMP/v21.json"
+            jq -r 'if .require95Met then "Critère du banc atteint ; appareils physiques à qualifier." else "**Critère de sortie non atteint : livraison non qualifiée.**" end' "$RUNNER_TEMP/v21.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: SDK et lecteur
+        run: node --test tests/sdk*.mjs
+      - name: Configurations Docker Compose
+        run: |
+          VOICE_KEYS_JSON='{}' docker compose config --quiet
+          docker compose -f docker-compose.cpu.yml config --quiet
+      - name: Construction et inspection du studio hors réseau
+        run: |
+          docker build --target studio -t voix-studio:test .
+          docker run --rm --network none --read-only --cap-drop=ALL voix-studio:test \
+            python -c 'from engine.server import ROOT; assert all((ROOT / path).is_file() for path in ("demo/index.html", "demo/atelier-link.mjs", "demo/pc.mjs", "demo/telephone.mjs", "demo/phone-routes.mjs", "demo/phone-report.mjs", "sdk/audio-worklet.mjs", "sdk/voice.mjs"))'
+      - name: Appel local avec micro synthétique et rendu Chromium
+        run: |
+          python -m pip install -c constraints-linux.txt playwright==1.62.0
+          python -m playwright install --with-deps --only-shell chromium
+          python -m tests.browser_call_trace
+          python -m tests.browser_pc_studio
+          python -m tests.browser_atelier
+          python -m tests.browser_v21
+      - name: Association privée HTTPS et bilan mobile dans deux profils Chromium
+        run: python -m tests.browser_telephones
+      - name: Session du SDK privé dans Chromium
+        run: python -m tests.browser_private_sdk
+      - name: Sorties audio déclarées et révocation
+        run: python -m tests.browser_routes
+      - name: Deux entreprises et quotas dans Chromium
+        run: python -m tests.browser_metering
+
+  windows:
+    if: github.ref == 'refs/heads/codex/voix-v6-13-22' && github.event.deleted != true
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Agent Windows et protocole Ollama
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-pc.txt
+          python -W error -m unittest -v tests.test_pc_ollama tests.test_pc_windows tests.test_pc_compare
+      - name: Installation et retrait · PowerShell 5
+        shell: powershell
+        run: ./tests/pc-win.ps1
+      - name: Installation et retrait · PowerShell 7
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./tests/pc-win.ps1
+
+  windows-audio:
+    if: github.ref == 'refs/heads/codex/voix-v6-13-22' && github.event.deleted != true
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Installer et tester les poids CPU réels · FR et EN
+        shell: pwsh
+        run: ./tests/pc-audio-win.ps1
+
+  qwen-cpu:
+    if: github.ref == 'refs/heads/codex/voix-v6-13-22' && github.event.deleted != true && contains(github.event.head_commit.message, '[banc-qwen]')
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Installer le moteur CPU du banc
+        run: |
+          python -m pip install -c constraints-linux.txt -r requirements-pc.txt numpy==2.3.5 https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.19/llama_cpp_python-0.3.19-cp312-cp312-win_amd64.whl
+      - name: Comparer sur une seule machine les trois modèles du registre
+        run: |
+          python -c "from llama_cpp import Llama"
+          if ($LASTEXITCODE -ne 0) { throw 'Moteur de test indisponible' }
+          foreach ($model in @('qwen3:0.6b','qwen3:1.7b','qwen3:4b-instruct')) {
+            python -m scripts.compare_pc_cpu --model $model --download
+            if ($LASTEXITCODE -ne 0) { throw "Échec de mesure pour $model" }
+          }

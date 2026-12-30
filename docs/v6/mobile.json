@@ -1,0 +1,40 @@
+[
+  {
+    "chromium": "158.0.8127.0",
+    "emulated": "iPhone 13",
+    "hardware": false,
+    "captureReceipts": 5,
+    "recovery": {
+      "background": 2,
+      "foreground": 2,
+      "track": 0,
+      "context": 1,
+      "devices": 1,
+      "sink": 0,
+      "input": 0,
+      "output": 0,
+      "resumedCalls": 4,
+      "resumedAfterBackground": 2,
+      "resumedAfterNetwork": 1
+    }
+  },
+  {
+    "chromium": "158.0.8127.0",
+    "emulated": "Pixel 7",
+    "hardware": false,
+    "captureReceipts": 5,
+    "recovery": {
+      "background": 2,
+      "foreground": 2,
+      "track": 0,
+      "context": 1,
+      "devices": 1,
+      "sink": 0,
+      "input": 0,
+      "output": 0,
+      "resumedCalls": 4,
+      "resumedAfterBackground": 2,
+      "resumedAfterNetwork": 1
+    }
+  }
+]

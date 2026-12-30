@@ -1,0 +1,38 @@
+{
+  "reference": {
+    "n": 16,
+    "correct": 16,
+    "correctOnsetBelow800": 6,
+    "lastActiveBelow800": 0,
+    "onsetRangeMs": [
+      760,
+      1001
+    ],
+    "medians": {
+      "sttMs": 739.0,
+      "replyMs": 740.0,
+      "signalMs": 750.0,
+      "onsetMs": 830.0,
+      "lastActiveMs": 1290.0,
+      "drainedMs": 1521.0
+    }
+  },
+  "short": {
+    "n": 16,
+    "correct": 16,
+    "correctOnsetBelow800": 16,
+    "lastActiveBelow800": 8,
+    "onsetRangeMs": [
+      440,
+      590
+    ],
+    "medians": {
+      "sttMs": 381.0,
+      "replyMs": 381.5,
+      "signalMs": 390.0,
+      "onsetMs": 468.0,
+      "lastActiveMs": 905.0,
+      "drainedMs": 1141.0
+    }
+  }
+}

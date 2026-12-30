@@ -1,0 +1,80 @@
+{
+  "scope": "Two synthetic SDK calls on loopback. Real-time Web Audio. No model warmup. Shared serial worker.",
+  "hardwareVerified": false,
+  "semanticsVerified": false,
+  "spokenLanguageVerified": false,
+  "models": [
+    "Whisper small Q5_1",
+    "Qwen3 0.6B Q8_0",
+    "KittenTTS 2 Mini"
+  ],
+  "runs": [
+    {
+      "lang": "de",
+      "inputVoice": "km_kit_de_jonas",
+      "voice": "kf_kit_de_lena",
+      "question": "Welches Gemüse passt gut zu einer Suppe?",
+      "failed": false,
+      "sha256": "7943ed4770ed3769a4e9a6ecac9b5c4cf002d7b4def420deed0eb1b164c023a0",
+      "inputMs": 2216,
+      "captureConfirmed": true,
+      "renderConfirmed": true,
+      "recognized": "Welches Gemüse passt gut zu einer Suppe?",
+      "answer": "Eine Suppe passt gut mit verschiedenen Gemüsen wie Zucchini, Knoblauch oder Brokkoli.",
+      "providers": {
+        "stt": "whisper.cpp",
+        "llm": "local",
+        "tts": "kitten",
+        "voice": "kf_kit_de_lena"
+      },
+      "vadMs": 506,
+      "sttMs": 4380,
+      "finalLang": "de",
+      "replyMs": 7468,
+      "onsetMs": 9841,
+      "lastActiveMs": 14990,
+      "drainedMs": 15151,
+      "rendered": 29,
+      "played": 29,
+      "worker": {
+        "whisper": 1,
+        "qwen": 1,
+        "kitten": 2
+      }
+    },
+    {
+      "lang": "es",
+      "inputVoice": "ef_kit_es_lucia",
+      "voice": "em_kit_es_javier",
+      "question": "¿Qué fruta me recomiendas para el desayuno?",
+      "failed": false,
+      "sha256": "bd748b164c68877732dcbe38735e18cf2e4be5cd2972da0ea547659164db2fe3",
+      "inputMs": 2427,
+      "captureConfirmed": true,
+      "renderConfirmed": true,
+      "recognized": "¿Qué fruta me recomiendas para el desayuno?",
+      "answer": "Para el desayuno, recomiendo una banana.",
+      "providers": {
+        "stt": "whisper.cpp",
+        "llm": "local",
+        "tts": "kitten",
+        "voice": "em_kit_es_javier"
+      },
+      "vadMs": 511,
+      "sttMs": 2164,
+      "finalLang": "es",
+      "replyMs": 2673,
+      "onsetMs": 3793,
+      "lastActiveMs": 6701,
+      "drainedMs": 6891,
+      "rendered": 19,
+      "played": 19,
+      "worker": {
+        "whisper": 1,
+        "qwen": 1,
+        "kitten": 2
+      }
+    }
+  ],
+  "browser": "158.0.8127.0"
+}

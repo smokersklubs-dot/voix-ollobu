@@ -1,0 +1,122 @@
+name: Banc vocal V21 complet
+
+on:
+  push:
+    branches:
+      - codex/voix-v6-13-22
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep a fresh measurement tied to its exact commit even if another CI starts.
+jobs:
+  voice-cpu:
+    if: github.ref == 'refs/heads/codex/voix-v6-13-22' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[banc-voix]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CC: gcc
+      CXX: g++
+      CMAKE_BUILD_PARALLEL_LEVEL: '3'
+      CMAKE_ARGS: '-DGGML_NATIVE=OFF -DGGML_OPENMP=ON'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Installer les dépendances et les vrais modèles locaux
+        id: install
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y build-essential libgomp1 libseccomp2 libsndfile1 ffmpeg
+          python -m pip install --no-binary=llama-cpp-python -c constraints-linux.txt -r requirements-models.txt playwright==1.62.0
+          python -m pip check
+          python -m scripts.models --profile qwen3:1.7b
+          python -m scripts.kitten_fr --pack pico
+          python -m playwright install --with-deps --only-shell chromium
+      - name: Mesurer 25 tours du témoin et 25 du candidat avec Chromium
+        env:
+          SMALL_EXPERIMENT: ${{ contains(github.event.head_commit.message, '[banc-voix-v22]') }}
+        run: |
+          args=()
+          if [[ "$SMALL_EXPERIMENT" == "true" ]]; then args=(--threads 3,3,2); fi
+          python -m scripts.bench_v21 "$RUNNER_TEMP/voice-v21" --device cpu "${args[@]}"
+      - name: Comparer un budget CPU plus sobre sur le même runner
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(github.event.head_commit.message, '[banc-voix-tune]') }}
+        run: |
+          python -m scripts.bench_v21 "$RUNNER_TEMP/voice-v21-tuned" --device cpu --threads 3,3,2
+      - name: Comparer Small en première lecture sur le même runner
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(github.event.head_commit.message, '[banc-voix-v22]') }}
+        run: |
+          python -m scripts.bench_v21 "$RUNNER_TEMP/voice-v21-small" --device cpu --threads 3,3,2 --small-first
+      - name: Comparer les temps bruts sans valider la justesse
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os, statistics
+          from pathlib import Path
+          base = Path(os.environ["RUNNER_TEMP"])
+          if (base / "voice-v21-small").exists():
+              variant = "-small"
+              print("### Comparaison Base/Small contre Small-first, CPU 3/3/2")
+          elif (base / "voice-v21-tuned").exists():
+              variant = "-tuned"
+              print("### Comparaison CPU 6/6/3 et 3/3/2")
+          else:
+              raise SystemExit(0)
+          print("Temps du premier son, sans verdict de pertinence. Les échecs restent comptés sur 25.")
+          for profile in ("temoin", "candidat"):
+              pairs = []
+              for suffix, count in (("", 16), ("-extra", 9)):
+                  paths = [(base / f"voice-v21{tag}" / "mesures" / f"{profile}{suffix}.json") for tag in ("", variant)]
+                  if not all(p.is_file() for p in paths):
+                      continue
+                  left, right = [json.loads(p.read_text())["runs"] for p in paths]
+                  if len(left) != count or len(right) != count:
+                      continue
+                  for a, b in zip(left, right, strict=True):
+                      if any(a.get(k) != b.get(k) for k in ("sha256", "question", "voice")):
+                          continue
+                      if all(not r.get("failed") and r.get("renderConfirmed") is True and isinstance(r.get("onsetMs"), (int, float)) for r in (a, b)):
+                          pairs.append((a["onsetMs"], b["onsetMs"]))
+              if pairs:
+                  before, after = zip(*pairs)
+                  print(f"- {profile}: {len(pairs)}/25 paires confirmées et stimuli identiques ; médianes {statistics.median(before)} / {statistics.median(after)} ms.")
+              else:
+                  print(f"- {profile}: aucune paire confirmée comparable.")
+          PY
+      - name: Inventorier les rapports sans attribuer de verdict automatique
+        if: always()
+        run: |
+          echo '### Banc complet sur CPU, entrée synthétique et Web Audio' >> "$GITHUB_STEP_SUMMARY"
+          echo 'La justesse doit être revue avant le score strict. Aucun appareil physique testé.' >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "voice-v21" / "mesures"
+          for name, count in (("temoin", 16), ("temoin-extra", 9), ("candidat-extra", 9), ("candidat", 16)):
+              p = root / (name + ".json")
+              if not p.is_file():
+                  print(f"- {name} : rapport absent, {count} tours attendus.")
+                  continue
+              rows = json.loads(p.read_text())["runs"]
+              print(f"- {name} : {len(rows)}/{count} tours enregistrés ; {sum(bool(r.get('failed')) for r in rows)} échecs signalés.")
+          if (root / "avis.json").is_file():
+              form = json.loads((root / "avis.json").read_text())
+              print(f"- Avis à relire : {sum(r['verdict'] == 'pending' for r in form.values())}.")
+          else:
+              print("- Formulaire de revue absent : campagne non qualifiée.")
+          print("- Le seuil 95 % n'est pas auto-validé par cette tâche.")
+          PY
+      - name: Conserver uniquement les rapports de test synthétiques
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: voice-v21-cpu-${{ github.sha }}
+          path: ${{ runner.temp }}/voice-v21*/mesures/*.json
+          if-no-files-found: warn
+          retention-days: 7

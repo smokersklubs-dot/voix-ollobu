@@ -1,0 +1,26 @@
+{
+  "hardwareVerified": false,
+  "fixtureTransport": true,
+  "input": "Flite RMS, synthetic English",
+  "stt": "Whisper tiny, local",
+  "tts": "Flite SLT",
+  "tests": [
+    {
+      "working": true,
+      "blob": "daa3b18814a344e67457017232646b6f4ee7748c",
+      "stt": "local",
+      "earlyListening": false,
+      "wavBlocks": 16,
+      "played": 15,
+      "hardware": false
+    },
+    {
+      "blob": "daa3b18814a344e67457017232646b6f4ee7748c",
+      "simulatedAudioPort": true,
+      "hardware": false,
+      "acknowledged": [
+        302
+      ]
+    }
+  ]
+}

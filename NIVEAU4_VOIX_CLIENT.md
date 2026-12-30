@@ -1,38 +1,21 @@
-# Niveau 4 : voix du client améliorée
+# Niveau 4 · Préparer la voix d’un client
 
-Préparé le 28 décembre 2026. Chaque client d'Ollobu peut avoir sa
-propre voix, clonée depuis ses enregistrements consentis, améliorée
-version après version, mesurée à chaque fois.
+**État du 28 décembre 2026** — Registre local de démonstration. Aucune voix cliente n’a été créée, clonée ou mise en service. Les voix entendues lors des essais du studio sont issues des modèles publics du catalogue.
 
-## Le chemin
+Le module [voix_client.py](voix_client.py) gère des métadonnées hors ligne. Ses enregistrements JSON sont séparés du carnet d’apprentissage et de l’API du studio. Le module n’a pas d’authentification réseau ni de vérificateur de pièces justificatives. Le réserver aux exemples synthétiques.
 
-1. **Accord écrit** : uniquement sa propre voix, ou une voix avec
-   accord clair. Sans accord, rien ne commence.
-2. **Enregistrements guidés** : cinq textes courts par langue,
-   français et chinois prêts, packaging compris, au calme, micro propre.
-3. **Clonage** dans Voicebox sur le serveur, profil isolé par client.
-4. **Mesure de qualité** : phrases de test, écoute, satisfaction.
-5. **Versions** : chaque amélioration est une version mesurée.
-   La meilleure reste active, les autres en réserve, retour arrière.
-6. **Amélioration continue** : nouveaux enregistrements consentis,
-   corrections de prononciation, vocabulaire métier de la voix.
+## Ce qui fonctionne
 
-## Garde-fous
+- L’indicateur de consentement doit être le booléen `True`. Une chaîne de caractères ou un entier ne suffit pas. Cet indicateur ne constitue aucune preuve juridique.
+- Cinq phrases d’enregistrement sont proposées en français et cinq en chinois. Le registre conserve des références saisies. Il ne valide ni la présence ni la qualité des fichiers.
+- À partir de trois références, `dossier_renseigne` devient vrai. `pret_a_cloner` reste faux. Les droits, les médias et l’identité restent à vérifier.
+- Une version conserve un score de démonstration de 0 à 1. La référence du registre ne change que si le score progresse et que `validation=True` accompagne la décision. Ce mécanisme de comparaison n’active aucun modèle audio.
+- La révocation retire les métadonnées du registre. Elle ne supprime pas les fichiers sources, leurs éventuelles copies ou un profil créé chez un fournisseur.
 
-- Consentement enregistré et révocable, suppression complète sur demande
-- La voix d'un client ne sert jamais à un autre client
-- Jamais la voix d'une autre personne sans son accord clair
-- Indiquer clairement quand la voix est générée par le moteur
-- Enregistrements hébergés de façon protégée, durée annoncée
-- Journal : accord, enregistrements, versions, mesures, révocation
+## Avant tout usage client
 
-## Ce qui est prêt
-
-- [x] Création de voix client avec accord écrit obligatoire
-- [x] Textes d'enregistrement guidés, français et chinois
-- [x] Enregistrements, versions mesurées, meilleure version active
-- [x] Révocation et suppression complète sur demande
-- [x] Plan par client, prêt à cloner dès trois enregistrements
-- [ ] Clonage réel Voicebox sur le serveur, par client isolé
-- [ ] Écoute de contrôle et mesure de qualité en conditions réelles
-- [ ] Amélioration continue branchée sur l'apprentissage validé
+1. Obtenir et vérifier l’accord écrit du titulaire, les droits d’usage, les usages autorisés et leur durée. Séparer cette autorisation de celle du microphone et du carnet d’apprentissage.
+2. Prévoir un stockage protégé par client, des contrôles d’accès et un circuit de retrait étendu à chaque copie et fournisseur, avec preuve d’effacement.
+3. Vérifier les enregistrements autorisés et le fournisseur envisagé. L’adaptateur Voicebox du prototype n’a pas été qualifié sur une voix client.
+4. Organiser une écoute contrôlée et des mesures par langue sur des phrases indépendantes. Revoir la décision avant activation, signaler la nature synthétique de la voix, conserver le retour arrière.
+5. Contrôler à nouveau les droits et la révocation avant chaque évolution de version.

@@ -1,0 +1,362 @@
+{
+  "profiles": {
+    "temoin": {
+      "modelId": "qwen3:1.7b",
+      "backend": "cpu",
+      "fallback": "cuda_unavailable",
+      "all": {
+        "attempts": 16,
+        "confirmed": 16,
+        "failed": 0,
+        "clarifications": 1,
+        "incomplete": 0,
+        "below800": 3,
+        "correct": 10,
+        "useful": 10,
+        "wrong": 5,
+        "pendingReview": 0,
+        "usefulBelow800": 3,
+        "p50Ms": 1140.0,
+        "p90Ms": 2350,
+        "maxMs": 3080,
+        "p95Ms": 3080,
+        "targetMet": false
+      },
+      "llm": {
+        "attempts": 13,
+        "confirmed": 13,
+        "failed": 0,
+        "clarifications": 0,
+        "incomplete": 0,
+        "below800": 1,
+        "correct": 8,
+        "useful": 8,
+        "wrong": 5,
+        "pendingReview": 0,
+        "usefulBelow800": 1,
+        "p50Ms": 1220,
+        "p90Ms": 2350,
+        "maxMs": 3080,
+        "p95Ms": 3080,
+        "targetMet": false
+      },
+      "stages": {
+        "sttMs": 424,
+        "replyMs": 514,
+        "audioMs": 193
+      },
+      "meanStages": {
+        "sttMs": 590.4,
+        "replyMs": 662.8,
+        "audioMs": 248.4
+      },
+      "flags": {
+        "VOICE_V19_ASR": "0",
+        "VOICE_V19_DIALOGUE": "0",
+        "VOICE_V19_TURN": "0",
+        "VOICE_V20_DIRECT": "0"
+      },
+      "routesPreserved": true,
+      "require95Met": false
+    },
+    "dialogue": {
+      "modelId": "qwen3:1.7b",
+      "backend": "cpu",
+      "fallback": "cuda_unavailable",
+      "all": {
+        "attempts": 16,
+        "confirmed": 16,
+        "failed": 0,
+        "clarifications": 0,
+        "incomplete": 0,
+        "below800": 2,
+        "correct": 12,
+        "useful": 12,
+        "wrong": 4,
+        "pendingReview": 0,
+        "usefulBelow800": 2,
+        "p50Ms": 1650.0,
+        "p90Ms": 2389,
+        "maxMs": 3230,
+        "p95Ms": 3230,
+        "targetMet": false
+      },
+      "llm": {
+        "attempts": 14,
+        "confirmed": 14,
+        "failed": 0,
+        "clarifications": 0,
+        "incomplete": 0,
+        "below800": 1,
+        "correct": 10,
+        "useful": 10,
+        "wrong": 4,
+        "pendingReview": 0,
+        "usefulBelow800": 1,
+        "p50Ms": 1650.0,
+        "p90Ms": 2389,
+        "maxMs": 3230,
+        "p95Ms": 3230,
+        "targetMet": false
+      },
+      "stages": {
+        "sttMs": 455.5,
+        "replyMs": 745.0,
+        "audioMs": 233.5
+      },
+      "meanStages": {
+        "sttMs": 595.9,
+        "replyMs": 811.9,
+        "audioMs": 278.1
+      },
+      "flags": {
+        "VOICE_V19_ASR": "0",
+        "VOICE_V19_DIALOGUE": "1",
+        "VOICE_V19_TURN": "0",
+        "VOICE_V20_DIRECT": "0"
+      },
+      "routesPreserved": true,
+      "require95Met": false
+    },
+    "direct": {
+      "modelId": "qwen3:1.7b",
+      "backend": "cpu",
+      "fallback": "cuda_unavailable",
+      "all": {
+        "attempts": 16,
+        "confirmed": 16,
+        "failed": 0,
+        "clarifications": 1,
+        "incomplete": 0,
+        "below800": 1,
+        "correct": 10,
+        "useful": 10,
+        "wrong": 5,
+        "pendingReview": 0,
+        "usefulBelow800": 1,
+        "p50Ms": 1353.5,
+        "p90Ms": 2470,
+        "maxMs": 3070,
+        "p95Ms": 3070,
+        "targetMet": false
+      },
+      "llm": {
+        "attempts": 13,
+        "confirmed": 13,
+        "failed": 0,
+        "clarifications": 0,
+        "incomplete": 0,
+        "below800": 0,
+        "correct": 8,
+        "useful": 8,
+        "wrong": 5,
+        "pendingReview": 0,
+        "usefulBelow800": 0,
+        "p50Ms": 1391,
+        "p90Ms": 2470,
+        "maxMs": 3070,
+        "p95Ms": 3070,
+        "targetMet": false
+      },
+      "stages": {
+        "sttMs": 622,
+        "replyMs": 486,
+        "audioMs": 233
+      },
+      "meanStages": {
+        "sttMs": 625.4,
+        "replyMs": 618,
+        "audioMs": 249
+      },
+      "flags": {
+        "VOICE_V19_ASR": "0",
+        "VOICE_V19_DIALOGUE": "0",
+        "VOICE_V19_TURN": "0",
+        "VOICE_V20_DIRECT": "1"
+      },
+      "routesPreserved": true,
+      "require95Met": false
+    },
+    "ecoute": {
+      "modelId": "qwen3:1.7b",
+      "backend": "cpu",
+      "fallback": "cuda_unavailable",
+      "all": {
+        "attempts": 16,
+        "confirmed": 16,
+        "failed": 0,
+        "clarifications": 1,
+        "incomplete": 0,
+        "below800": 2,
+        "correct": 11,
+        "useful": 11,
+        "wrong": 4,
+        "pendingReview": 0,
+        "usefulBelow800": 2,
+        "p50Ms": 1330.5,
+        "p90Ms": 2670,
+        "maxMs": 3190,
+        "p95Ms": 3190,
+        "targetMet": false
+      },
+      "llm": {
+        "attempts": 13,
+        "confirmed": 13,
+        "failed": 0,
+        "clarifications": 0,
+        "incomplete": 0,
+        "below800": 1,
+        "correct": 9,
+        "useful": 9,
+        "wrong": 4,
+        "pendingReview": 0,
+        "usefulBelow800": 1,
+        "p50Ms": 1450,
+        "p90Ms": 2670,
+        "maxMs": 3190,
+        "p95Ms": 3190,
+        "targetMet": false
+      },
+      "stages": {
+        "sttMs": 469,
+        "replyMs": 756,
+        "audioMs": 215
+      },
+      "meanStages": {
+        "sttMs": 635.2,
+        "replyMs": 795.9,
+        "audioMs": 266.1
+      },
+      "flags": {
+        "VOICE_V19_ASR": "1",
+        "VOICE_V19_DIALOGUE": "0",
+        "VOICE_V19_TURN": "0",
+        "VOICE_V20_DIRECT": "0"
+      },
+      "routesPreserved": true,
+      "require95Met": false
+    },
+    "ensemble": {
+      "modelId": "qwen3:1.7b",
+      "backend": "cpu",
+      "fallback": "cuda_unavailable",
+      "all": {
+        "attempts": 16,
+        "confirmed": 16,
+        "failed": 0,
+        "clarifications": 1,
+        "incomplete": 0,
+        "below800": 1,
+        "correct": 12,
+        "useful": 12,
+        "wrong": 3,
+        "pendingReview": 0,
+        "usefulBelow800": 1,
+        "p50Ms": 1225.0,
+        "p90Ms": 2350,
+        "maxMs": 2802,
+        "p95Ms": 2802,
+        "targetMet": false
+      },
+      "llm": {
+        "attempts": 13,
+        "confirmed": 13,
+        "failed": 0,
+        "clarifications": 0,
+        "incomplete": 0,
+        "below800": 0,
+        "correct": 10,
+        "useful": 10,
+        "wrong": 3,
+        "pendingReview": 0,
+        "usefulBelow800": 0,
+        "p50Ms": 1420,
+        "p90Ms": 2350,
+        "maxMs": 2802,
+        "p95Ms": 2802,
+        "targetMet": false
+      },
+      "stages": {
+        "sttMs": 444,
+        "replyMs": 631,
+        "audioMs": 215
+      },
+      "meanStages": {
+        "sttMs": 569.2,
+        "replyMs": 730.1,
+        "audioMs": 274.4
+      },
+      "flags": {
+        "VOICE_V19_ASR": "1",
+        "VOICE_V19_DIALOGUE": "1",
+        "VOICE_V19_TURN": "1",
+        "VOICE_V20_DIRECT": "0"
+      },
+      "routesPreserved": true,
+      "require95Met": false
+    },
+    "pause": {
+      "modelId": "qwen3:1.7b",
+      "backend": "cpu",
+      "fallback": "cuda_unavailable",
+      "all": {
+        "attempts": 16,
+        "confirmed": 16,
+        "failed": 0,
+        "clarifications": 1,
+        "incomplete": 0,
+        "below800": 2,
+        "correct": 10,
+        "useful": 10,
+        "wrong": 5,
+        "pendingReview": 0,
+        "usefulBelow800": 2,
+        "p50Ms": 1200.0,
+        "p90Ms": 2360,
+        "maxMs": 3060,
+        "p95Ms": 3060,
+        "targetMet": false
+      },
+      "llm": {
+        "attempts": 13,
+        "confirmed": 13,
+        "failed": 0,
+        "clarifications": 0,
+        "incomplete": 0,
+        "below800": 1,
+        "correct": 8,
+        "useful": 8,
+        "wrong": 5,
+        "pendingReview": 0,
+        "usefulBelow800": 1,
+        "p50Ms": 1281,
+        "p90Ms": 2360,
+        "maxMs": 3060,
+        "p95Ms": 3060,
+        "targetMet": false
+      },
+      "stages": {
+        "sttMs": 438,
+        "replyMs": 588,
+        "audioMs": 194
+      },
+      "meanStages": {
+        "sttMs": 567.2,
+        "replyMs": 675.5,
+        "audioMs": 273.2
+      },
+      "flags": {
+        "VOICE_V19_ASR": "0",
+        "VOICE_V19_DIALOGUE": "0",
+        "VOICE_V19_TURN": "1",
+        "VOICE_V20_DIRECT": "0"
+      },
+      "routesPreserved": true,
+      "require95Met": false
+    }
+  },
+  "qualified": [],
+  "require95Met": false,
+  "physical": false,
+  "semanticsVerified": false
+}

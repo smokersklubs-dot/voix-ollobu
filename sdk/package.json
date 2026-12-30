@@ -1,0 +1,32 @@
+{
+  "name": "@ollobu/voice-web",
+  "version": "0.1.0-preview.1",
+  "description": "SDK Web du moteur vocal Ollobu, contrat v1",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./voice": "./voice.mjs",
+    "./ticket": "./ticket.mjs",
+    "./audio-worklet.mjs": "./audio-worklet.mjs",
+    "./companion": "./companion.mjs",
+    "./companion-driver": "./companion-driver.mjs",
+    "./ollobu-companion": "./ollobu-companion.mjs",
+    "./agent-results": "./agent-results.mjs",
+    "./device-check": "./device-check.mjs",
+    "./workspace": "./workspace.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "voice.mjs",
+    "ticket.mjs",
+    "audio-worklet.mjs",
+    "companion.mjs",
+    "companion-driver.mjs",
+    "ollobu-companion.mjs",
+    "agent-results.mjs",
+    "device-check.mjs",
+    "workspace.mjs"
+  ]
+}

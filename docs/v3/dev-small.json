@@ -1,0 +1,134 @@
+{
+  "protocol": "small q5 fr 1.6–8s + base / Qwen3 0.6B Q8 / Kokoro INT8 / 3 threads / warm / partials",
+  "clock": "Client VAD end to signal. inputToSignalMs starts at last active mic frame. Synthetic microphone.",
+  "runs": [
+    {
+      "input": "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?",
+      "lang": "fr",
+      "voices": [
+        "ff_siwis",
+        "fr-nacre"
+      ],
+      "style": "neutral",
+      "chromium": "141.0.7390.37",
+      "denied": true,
+      "preview1_localMs": 708,
+      "preview1_firstAudioMs": 701,
+      "preview1_renderAckMs": 708,
+      "preview1_signalMs": 709,
+      "preview2_localMs": 772,
+      "preview2_firstAudioMs": 764,
+      "preview2_renderAckMs": 773,
+      "preview2_signalMs": 773,
+      "previewStopped": true,
+      "call_sttMs": 534,
+      "call_firstTokenMs": 720,
+      "call_firstReplyMs": 979,
+      "call_firstAudioMs": 1975,
+      "call_renderAckMs": 1991,
+      "call_localMs": 1989,
+      "call_signalMs": 1989,
+      "call_inputToSignalMs": 2508,
+      "syntheticDisplayed": {
+        "transcript": [
+          "Bonjour sur quoi voulez vous travailler aujourd'hui."
+        ],
+        "replyBeforeInterrupt": [
+          "Bonjour, je travaille sur la musique !"
+        ]
+      },
+      "voiceSwitch": true,
+      "dictation": true
+    },
+    {
+      "input": "What is the capital of France?",
+      "lang": "en",
+      "voices": [
+        "af_heart",
+        "am_michael"
+      ],
+      "style": "neutral",
+      "chromium": "141.0.7390.37",
+      "denied": true,
+      "preview1_localMs": 1221,
+      "preview1_firstAudioMs": 1203,
+      "preview1_renderAckMs": 1222,
+      "preview1_signalMs": 1222,
+      "preview2_localMs": 1082,
+      "preview2_firstAudioMs": 1078,
+      "preview2_renderAckMs": 1084,
+      "preview2_signalMs": 1082,
+      "previewStopped": true,
+      "call_sttMs": 0,
+      "call_firstTokenMs": 1048,
+      "call_firstReplyMs": 4139,
+      "call_firstAudioMs": 5130,
+      "call_renderAckMs": 5139,
+      "call_localMs": 5137,
+      "call_signalMs": 5138,
+      "call_inputToSignalMs": 5656,
+      "syntheticDisplayed": {
+        "transcript": [
+          "What is the capital of France?"
+        ],
+        "replyBeforeInterrupt": [
+          "The capital of France is Paris."
+        ]
+      },
+      "voiceSwitch": true,
+      "dictation": true
+    },
+    {
+      "input": "你好，你今天过得怎么样？",
+      "lang": "zh",
+      "voices": [
+        "zf_xiaobei",
+        "zm_yunxi"
+      ],
+      "style": "neutral",
+      "chromium": "141.0.7390.37",
+      "denied": true,
+      "preview1_localMs": 1191,
+      "preview1_firstAudioMs": 1174,
+      "preview1_renderAckMs": 1191,
+      "preview1_signalMs": 1191,
+      "preview2_localMs": 1074,
+      "preview2_firstAudioMs": 1060,
+      "preview2_renderAckMs": 1074,
+      "preview2_signalMs": 1074,
+      "previewStopped": true,
+      "call_sttMs": 227,
+      "call_firstTokenMs": 1485,
+      "call_firstReplyMs": 2801,
+      "call_firstAudioMs": 4017,
+      "call_renderAckMs": 4048,
+      "call_localMs": 4047,
+      "call_signalMs": 4047,
+      "call_inputToSignalMs": 4509,
+      "syntheticDisplayed": {
+        "transcript": [
+          "你好,你今天過得怎麼樣?"
+        ],
+        "replyBeforeInterrupt": [
+          "你好呀，"
+        ]
+      },
+      "voiceSwitch": true,
+      "dictation": true
+    }
+  ],
+  "overlap": {
+    "first": "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?",
+    "second": "Quelle est la capitale de la France ?",
+    "lang": "fr",
+    "voice": "ff_siwis",
+    "turns": 2,
+    "partials": 2,
+    "lateEvents": 0,
+    "onsetAfterFirstRenderMs": 230,
+    "lastOutputAfterOnsetMs": 49,
+    "bargeInAfterOnsetMs": 61,
+    "secondTurnDrained": true,
+    "chromium": "141.0.7390.37"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "requested": {
+    "stt": "cpu",
+    "tts": "cpu",
+    "llm": "cpu"
+  },
+  "onnx": [
+    "CPUExecutionProvider"
+  ],
+  "llamaLayers": 0,
+  "offlineWorker": true,
+  "proof": "configuration only, not a hardware benchmark"
+}

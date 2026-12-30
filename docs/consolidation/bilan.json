@@ -1,0 +1,68 @@
+{
+  "reference": {
+    "all": {
+      "attempts": 16,
+      "confirmed": 16,
+      "below800": 3,
+      "p50Ms": 1295.0,
+      "p90Ms": 2010,
+      "maxMs": 2810
+    }
+  },
+  "candidate": {
+    "all": {
+      "attempts": 16,
+      "confirmed": 16,
+      "below800": 3,
+      "p50Ms": 920.5,
+      "p90Ms": 1750,
+      "maxMs": 2130
+    },
+    "bySource": {
+      "llm": {
+        "attempts": 12,
+        "confirmed": 12,
+        "below800": 1,
+        "p50Ms": 1105.5,
+        "p90Ms": 1750,
+        "maxMs": 2130
+      },
+      "arithmetic": {
+        "attempts": 1,
+        "confirmed": 1,
+        "below800": 0,
+        "p50Ms": 830,
+        "p90Ms": 830,
+        "maxMs": 830
+      },
+      "cldr": {
+        "attempts": 1,
+        "confirmed": 1,
+        "below800": 1,
+        "p50Ms": 720,
+        "p90Ms": 720,
+        "maxMs": 720
+      },
+      "clarification": {
+        "attempts": 2,
+        "confirmed": 2,
+        "below800": 1,
+        "p50Ms": 810.0,
+        "p90Ms": 850,
+        "maxMs": 850
+      }
+    },
+    "answers": {
+      "attempts": 14,
+      "confirmed": 14,
+      "below800": 2,
+      "p50Ms": 981.0,
+      "p90Ms": 1750,
+      "maxMs": 2130
+    }
+  },
+  "completed": true,
+  "require800Met": false,
+  "physical": false,
+  "semanticsVerified": false
+}

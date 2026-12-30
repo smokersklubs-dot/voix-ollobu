@@ -1,0 +1,679 @@
+{
+  "scope": "studio /v1/voices",
+  "mode": "configurable",
+  "notice": [
+    "Les profils du studio ne dénombrent ni des personnes ni des langues. auto est un mode de détection.",
+    "Aucun poids chargé ni serveur contacté. --configured filtre sur available du studio, sans garantie de synthèse ni de transcription.",
+    "Les licences sont les mentions du catalogue. Les droits de diffusion, les identités vocales et les dépendances restent à vérifier."
+  ],
+  "dependencies": {
+    "stt": "VOICE_STT_URL privé, whisper.cpp via pywhispercpp, WHISPER_FILE multilingue (ggml-base.bin par défaut). Sans adresse, transcription désactivée.",
+    "dialogue": "VOICE_LLM_URL privé pour la conversation libre. Sans adresse, réponses de diagnostic.",
+    "neural": "VOICE_KOKORO_URL privé et ONNX Runtime. VOICE_KOKORO_LANGS et VOICE_KOKORO_IDS filtrent les profils du studio.",
+    "kokoro": "kokoro-onnx, kokoro-v1.0.int8.onnx et voices-v1.0.bin. VOICE_FR_NACRE=1 et VOICE_KOKORO_MIX=1 activent respectivement Nacre et Amber.",
+    "kitten": "VOICE_KITTEN_FR=all ou pico, nano, mini. Fichiers de chaque pack dans engine.kitten.ASSETS, phonemizer-fork et eSpeak NG.",
+    "espeak": "eSpeak NG via espeakng-loader ou exécutable espeak-ng. F3 et M3 sont des variantes de synthèse.",
+    "flite": "FFmpeg avec filtre flite et voix compilées SLT ou RMS, memfd_create et /proc/self/fd."
+  },
+  "studioLanguages": [
+    "fr",
+    "en",
+    "zh"
+  ],
+  "languagesWithProfiles": [
+    "fr",
+    "en",
+    "zh"
+  ],
+  "totalStudioProfiles": 62,
+  "categories": {
+    "formantVariant": 6,
+    "neuralNative": 52,
+    "neuralMix": 2,
+    "fliteBase": 2
+  },
+  "languages": {
+    "fr": {
+      "count": 19,
+      "categories": {
+        "formantVariant": 2,
+        "neuralNative": 16,
+        "neuralMix": 1
+      },
+      "limits": [
+        "WHISPER_FR_SMALL=1 réserve ggml-small-q5_1.bin à certains résultats finaux.",
+        "Nacre mélange des profils français et américain. Le pack Nano est expérimental."
+      ],
+      "profiles": [
+        {
+          "id": "espeak-fr-f",
+          "name": "FR · F3",
+          "gender": "female",
+          "provider": "espeak",
+          "category": "formantVariant",
+          "declaredLicense": "GPL-3.0-or-later"
+        },
+        {
+          "id": "espeak-fr-m",
+          "name": "FR · M3",
+          "gender": "male",
+          "provider": "espeak",
+          "category": "formantVariant",
+          "declaredLicense": "GPL-3.0-or-later"
+        },
+        {
+          "id": "ff_amelie",
+          "name": "Amélie · Pico",
+          "gender": "female",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "pico",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "ff_camille",
+          "name": "Camille · Mini",
+          "gender": "female",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "mini",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "ff_chloe",
+          "name": "Chloé · Mini",
+          "gender": "female",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "mini",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "ff_juliette",
+          "name": "Juliette · Nano",
+          "gender": "female",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "nano",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "ff_lea",
+          "name": "Léa · Pico",
+          "gender": "female",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "pico",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "ff_manon",
+          "name": "Manon · Mini",
+          "gender": "female",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "mini",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "ff_siwis",
+          "name": "Siwis",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "fr-FR",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "fm_antoine",
+          "name": "Antoine · Mini",
+          "gender": "male",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "mini",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "fm_baptiste",
+          "name": "Baptiste · Pico",
+          "gender": "male",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "pico",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "fm_etienne",
+          "name": "Étienne · Mini",
+          "gender": "male",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "mini",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "fm_gabriel",
+          "name": "Gabriel · Nano",
+          "gender": "male",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "nano",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "fm_julien",
+          "name": "Julien · Mini",
+          "gender": "male",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "mini",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "fm_louis",
+          "name": "Louis · Mini",
+          "gender": "male",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "mini",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "fm_mathis",
+          "name": "Mathis · Mini",
+          "gender": "male",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "mini",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "fm_nicolas",
+          "name": "Nicolas · Nano",
+          "gender": "male",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "nano",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "fm_theo",
+          "name": "Théo · Pico",
+          "gender": "male",
+          "provider": "kitten",
+          "locale": "fr-FR",
+          "pack": "pico",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "fr-nacre",
+          "name": "Nacre · variation française",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "fr-FR",
+          "category": "neuralMix",
+          "declaredLicense": "Apache-2.0",
+          "modelAlias": "ff_nacre",
+          "relativeWeights": {
+            "ff_siwis": 72,
+            "am_michael": 28
+          }
+        }
+      ]
+    },
+    "en": {
+      "count": 33,
+      "categories": {
+        "neuralNative": 28,
+        "formantVariant": 2,
+        "fliteBase": 2,
+        "neuralMix": 1
+      },
+      "limits": [
+        "Les accents américain et britannique comptent pour une langue.",
+        "Les raccourcis conversationnels français ne qualifient pas la latence en anglais."
+      ],
+      "profiles": [
+        {
+          "id": "af_alloy",
+          "name": "Alloy",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "af_aoede",
+          "name": "Aoede",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "af_bella",
+          "name": "Bella",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "af_heart",
+          "name": "Heart",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "af_jessica",
+          "name": "Jessica",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "af_kore",
+          "name": "Kore",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "af_nicole",
+          "name": "Nicole",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "af_nova",
+          "name": "Nova",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "af_river",
+          "name": "River",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "af_sarah",
+          "name": "Sarah",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "af_sky",
+          "name": "Sky",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "am_adam",
+          "name": "Adam",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "am_echo",
+          "name": "Echo",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "am_eric",
+          "name": "Eric",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "am_fenrir",
+          "name": "Fenrir",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "am_liam",
+          "name": "Liam",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "am_michael",
+          "name": "Michael",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "am_onyx",
+          "name": "Onyx",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "am_puck",
+          "name": "Puck",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "am_santa",
+          "name": "Santa",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "bf_alice",
+          "name": "Alice",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-GB",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "bf_emma",
+          "name": "Emma",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-GB",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "bf_isabella",
+          "name": "Isabella",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-GB",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "bf_lily",
+          "name": "Lily",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-GB",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "bm_daniel",
+          "name": "Daniel",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-GB",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "bm_fable",
+          "name": "Fable",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-GB",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "bm_george",
+          "name": "George",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-GB",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "bm_lewis",
+          "name": "Lewis",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "en-GB",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "espeak-en-f",
+          "name": "EN · F3",
+          "gender": "female",
+          "provider": "espeak",
+          "category": "formantVariant",
+          "declaredLicense": "GPL-3.0-or-later"
+        },
+        {
+          "id": "espeak-en-m",
+          "name": "EN · M3",
+          "gender": "male",
+          "provider": "espeak",
+          "category": "formantVariant",
+          "declaredLicense": "GPL-3.0-or-later"
+        },
+        {
+          "id": "flite-rms",
+          "name": "CMU RMS",
+          "gender": "male",
+          "provider": "flite",
+          "category": "fliteBase",
+          "declaredLicense": "CMU Flite"
+        },
+        {
+          "id": "flite-slt",
+          "name": "CMU SLT",
+          "gender": "female",
+          "provider": "flite",
+          "category": "fliteBase",
+          "declaredLicense": "CMU Flite"
+        },
+        {
+          "id": "mix-amber",
+          "name": "Amber · Heart + Bella",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "en-US",
+          "category": "neuralMix",
+          "declaredLicense": "Apache-2.0",
+          "modelAlias": "af_amber",
+          "relativeWeights": {
+            "af_heart": 2,
+            "af_bella": 1
+          }
+        }
+      ]
+    },
+    "zh": {
+      "count": 10,
+      "categories": {
+        "formantVariant": 2,
+        "neuralNative": 8
+      },
+      "limits": [
+        "Mandarin uniquement. Kokoro utilise misaki[zh] et jieba avec le frontal v1.0.",
+        "Le frontal peut rejeter les entrées mixtes. Aucun support cantonais déclaré."
+      ],
+      "profiles": [
+        {
+          "id": "espeak-zh-f",
+          "name": "ZH · F3",
+          "gender": "female",
+          "provider": "espeak",
+          "category": "formantVariant",
+          "declaredLicense": "GPL-3.0-or-later"
+        },
+        {
+          "id": "espeak-zh-m",
+          "name": "ZH · M3",
+          "gender": "male",
+          "provider": "espeak",
+          "category": "formantVariant",
+          "declaredLicense": "GPL-3.0-or-later"
+        },
+        {
+          "id": "zf_xiaobei",
+          "name": "Xiaobei",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "zh-CN",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "zf_xiaoni",
+          "name": "Xiaoni",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "zh-CN",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "zf_xiaoxiao",
+          "name": "Xiaoxiao",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "zh-CN",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "zf_xiaoyi",
+          "name": "Xiaoyi",
+          "gender": "female",
+          "provider": "kokoro",
+          "locale": "zh-CN",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "zm_yunjian",
+          "name": "Yunjian",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "zh-CN",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "zm_yunxi",
+          "name": "Yunxi",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "zh-CN",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "zm_yunxia",
+          "name": "Yunxia",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "zh-CN",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        },
+        {
+          "id": "zm_yunyang",
+          "name": "Yunyang",
+          "gender": "male",
+          "provider": "kokoro",
+          "locale": "zh-CN",
+          "category": "neuralNative",
+          "declaredLicense": "Apache-2.0"
+        }
+      ]
+    }
+  },
+  "outsideStudio": {
+    "scope": "Profils Kokoro expérimentaux de l’API privée, exclus des totaux. VOICE_EXTRA_LANGS et présence des vecteurs requis. Aucune langue supplémentaire en appel studio.",
+    "optionalProfiles": {
+      "es": [
+        "ef_dora",
+        "em_alex",
+        "em_santa"
+      ],
+      "it": [
+        "if_sara",
+        "im_nicola"
+      ],
+      "pt": [
+        "pf_dora",
+        "pm_alex",
+        "pm_santa"
+      ],
+      "hi": [
+        "hf_alpha",
+        "hf_beta",
+        "hm_omega",
+        "hm_psi"
+      ]
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # Niveau 3 : réglage fin par langue
 
+> **État V5** — Le registre de phrases est un prototype hors ligne avec données synthétiques. Aucun entraînement ni déploiement. La provenance et l’anonymisation des données exigent un contrôle indépendant.
+
 Préparé le 28 décembre 2026. Le niveau 3 rend les oreilles et la voix
 encore plus pointues, langue par langue, à partir des phrases réelles
 validées. Il se prépare maintenant, il s'exécute sur le serveur quand

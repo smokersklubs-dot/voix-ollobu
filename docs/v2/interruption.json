@@ -1,0 +1,115 @@
+{
+  "trace": [
+    {
+      "event": "lastInput",
+      "ms": 1917
+    },
+    {
+      "event": "vad",
+      "ms": 2439,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "final",
+      "ms": 2552,
+      "turn": 1,
+      "text": "Quelles sont les plus grandes villes de France ?"
+    },
+    {
+      "event": "rendered",
+      "ms": 4268,
+      "turn": 1,
+      "text": "Les plus grandes villes de France sont Paris,"
+    },
+    {
+      "event": "signal",
+      "ms": 4268,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "barge_in",
+      "ms": 5121,
+      "turn": 2,
+      "text": null
+    },
+    {
+      "event": "lastInput",
+      "ms": 6927
+    },
+    {
+      "event": "vad",
+      "ms": 7449,
+      "turn": 2,
+      "text": null
+    },
+    {
+      "event": "final",
+      "ms": 7539,
+      "turn": 2,
+      "text": "Attends quelle est la capitale de la France ?"
+    },
+    {
+      "event": "rendered",
+      "ms": 8917,
+      "turn": 2,
+      "text": "La capitale de la France est Paris."
+    },
+    {
+      "event": "signal",
+      "ms": 8917,
+      "turn": 2,
+      "text": null
+    },
+    {
+      "event": "drained",
+      "ms": 10759,
+      "turn": 2,
+      "text": null
+    }
+  ],
+  "metrics": [
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.4,
+      "sttWorkMs": 453.3,
+      "sttMs": 112.9,
+      "firstTokenMs": 614.1,
+      "firstReplyMs": 894.7,
+      "firstAudioMs": 1824.5,
+      "renderAckMs": 1829.6
+    },
+    {
+      "turn": 2,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.4,
+      "sttWorkMs": 430.7,
+      "sttMs": 90.4,
+      "firstTokenMs": 455,
+      "firstReplyMs": 707.5,
+      "firstAudioMs": 1465.5,
+      "renderAckMs": 1469.7
+    },
+    {
+      "turn": 2,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.4,
+      "sttWorkMs": 430.7,
+      "sttMs": 90.4,
+      "firstTokenMs": 455,
+      "firstReplyMs": 707.5,
+      "firstAudioMs": 1465.5,
+      "renderAckMs": 1469.7
+    }
+  ],
+  "input": [
+    "Quelles sont les plus grandes villes de France ?",
+    "Attends, quelle est la capitale de la France ?"
+  ],
+  "caller": "fr-nacre",
+  "agent": "ff_siwis",
+  "chromium": "141.0.7390.37",
+  "sha256": "351fd4fc8455079cb8799465209aab765e4e83e0d7f6ce5c523bb8cf4f345097"
+}

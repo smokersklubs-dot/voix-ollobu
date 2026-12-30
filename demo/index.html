@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studio voix · Ollobu</title>
+  <link rel="stylesheet" href="/demo/studio.css">
+  <link rel="stylesheet" href="/demo/learning.css">
+  <script type="module" src="/demo/studio.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="12" fill="#192928"/>
+        <path d="M8 17v3m5-9v14m5-18v22m5-16v10m5-6v2" stroke="#adf6c8" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>
+      Ollobu <span>Studio voix</span>
+    </div>
+    <a id="atelierLink" href="/atelier" hidden>Atelier vocal</a>
+    <span id="health" role="status">Connexion à l’API…</span>
+  </header>
+
+  <main>
+    <section class="primary">
+      <section id="pairing" class="card" hidden>
+        <div class="row"><h2>Test sur téléphone</h2><button class="link danger" id="revoke" hidden>Déconnecter</button></div>
+        <div id="pairEntry">
+          <p>Ouvre ce lien dans Safari sur ton iPhone ou dans Chrome sur ton Samsung. Saisis le code affiché sur ton ordinateur.</p>
+          <label for="pairCode">Code à usage unique</label>
+          <div class="row">
+            <input id="pairCode" inputmode="numeric" autocomplete="off" placeholder="8 chiffres" maxlength="8" pattern="[0-9]{8}" required>
+            <button type="button" id="pairButton" disabled>Associer</button>
+          </div>
+          <p class="note">Aucun mot de passe demandé. Le micro reste fermé tant que tu ne démarres pas l’appel ou la dictée.</p>
+        </div>
+        <p id="pairStatus" role="status"></p>
+        <div id="pairGranted" hidden>
+          <p>Le son est traité par le serveur de test. Utilise des phrases fictives.</p>
+          <div id="pairConsent"></div>
+          <details>
+            <summary>Comment tester mon téléphone ?</summary>
+            <ol>
+              <li>Choisis ta voix dans les réglages. Lance l’appel, attends « Micro confirmé » et pose une question.</li>
+              <li>Coupe la réponse en parlant, puis teste le bouton Interrompre pendant une autre réponse.</li>
+              <li>Essaie le casque, le retour après verrouillage et une brève coupure réseau. Vérifie que le micro reprend.</li>
+              <li>Raccroche. Passe en dictée et corrige ton brouillon. Rien ne sera envoyé comme message.</li>
+              <li>Note ce que tu as réellement vérifié puis exporte les mesures avant de quitter cette page.</li>
+            </ol>
+          </details>
+        </div>
+        <a id="pairReport" href="#deviceReport" hidden>Observations et export JSON</a>
+      </section>
+      <nav aria-label="Mode du studio">
+        <button data-mode="call" aria-pressed="true">Conversation</button>
+        <button data-mode="dictation" aria-pressed="false">Dictée</button>
+        <button data-mode="preview" aria-pressed="false">Écoute A/B</button>
+      </nav>
+      <section id="monitor" aria-label="Session audio">
+        <div class="topline">
+          <span id="signal">Sans signal</span><span id="clock">00:00</span>
+        </div>
+        <div id="stage">
+          <canvas id="portrait" width="220" height="220" aria-label="Compagnon abstrait dont la bouche réagit au son rendu"></canvas>
+          <h1 id="state" role="status">Micro fermé</h1>
+          <p id="evidence">Bouche au repos</p>
+          <div id="scope" aria-label="Niveaux logiciels des deux pistes audio">
+            <div class="channel" id="micChannel">
+              <span>Micro</span>
+              <canvas id="micWave" aria-hidden="true"></canvas>
+              <span id="micLevel" title="Niveau RMS des trames captées, en dBFS">—</span>
+            </div>
+            <div class="channel" id="outChannel">
+              <span>Rendu</span>
+              <canvas id="outWave" aria-hidden="true"></canvas>
+              <span id="outLevel" title="Niveau RMS des trames rendues par Web Audio, en dBFS">—</span>
+            </div>
+          </div>
+        </div>
+        <p id="hint">Une fois connecté, parle naturellement pour démarrer un tour.</p>
+        <p id="cut" role="status" hidden></p>
+        <div class="actions">
+          <button id="start" class="main" disabled>Démarrer l’appel</button>
+          <button id="auditionB" class="main" hidden disabled>Écouter B</button>
+          <button id="interrupt" hidden>Interrompre</button>
+          <button id="mute" hidden aria-pressed="false">Couper le micro</button>
+        </div>
+      </section>
+      <p id="notice" role="alert" hidden></p>
+      <div id="limit" class="subtle" hidden></div>
+
+      <section id="phoneReport" class="card" hidden aria-labelledby="phoneTitle">
+        <div class="row"><h2 id="phoneTitle">Bilan de la session</h2><span id="phoneCount"></span></div>
+        <dl class="responses">
+          <div><dt>Dernier délai</dt><dd id="phoneLast">—</dd></div>
+          <div><dt>Sous 800 ms</dt><dd id="phoneFast">—</dd></div>
+          <div><dt>Médiane</dt><dd id="phoneMedian">—</dd></div>
+          <div><dt>P90</dt><dd id="phoneP90">—</dd></div>
+        </dl>
+        <p id="phonePending" class="note" role="status"></p>
+        <details id="phoneDetails">
+          <summary>Interruptions, bouche et reprise</summary>
+          <dl class="observations">
+            <dt>Tours hors mesure</dt><dd id="phoneSkipped">0</dd>
+            <dt>Coupures par la voix</dt><dd id="phoneSpeech">0</dd>
+            <dt>Coupures par bouton</dt><dd id="phoneButton">0</dd>
+            <dt>Formes de bouche distinctes</dt><dd id="phoneVisemes">0</dd>
+            <dt>Retours au repos</dt><dd id="phoneRest">0</dd>
+            <dt>Appels repris</dt><dd id="phoneResumes">0</dd>
+            <dt>Brouillons de dictée</dt><dd id="phoneDrafts">0</dd>
+          </dl>
+          <p class="note">Du dernier son du micro à la première trame vocale rendue, silence compris. Les tours coupés ou sans mesure complète sont exclus. Le P90 indique le délai dans lequel démarrent au moins 90 % des réponses mesurées.</p>
+          <p class="note">Ces mesures logicielles ne prouvent ni le son au haut-parleur, ni la justesse de la réponse, ni la précision des lèvres. Les formes de bouche peuvent être estimées.</p>
+        </details>
+        <details id="routePanel">
+          <summary>Comparer haut-parleur et Bluetooth</summary>
+          <p class="note">Facultatif. Garde la même voix française, Amélie ou Théo à vitesse normale. Sur chaque sortie, pose dix questions libres et note chaque réponse après lecture.</p>
+          <label for="routeDevice">Appareil utilisé</label>
+          <select id="routeDevice">
+            <option value="unknown">Non déclaré</option>
+            <option value="iphone">iPhone physique</option>
+            <option value="samsung">Samsung physique</option>
+            <option value="simulator">Simulation</option>
+          </select>
+          <label for="routePath">Sortie choisie sur le téléphone</label>
+          <select id="routePath">
+            <option value="">Sans comparaison</option>
+            <option value="speaker">Haut-parleur</option>
+            <option value="bluetooth">Bluetooth</option>
+          </select>
+          <p class="note">Ce choix ne change pas la sortie. Raccroche avant de la changer dans le système et ici.</p>
+          <p id="routeGuide" role="status"></p>
+          <div class="routeActions">
+            <button type="button" id="routeUseful" disabled>Utile</button>
+            <button type="button" id="routeWrong" disabled>Peu utile</button>
+          </div>
+          <label for="routeHeard">Son réellement entendu sur la sortie indiquée</label>
+          <select id="routeHeard">
+            <option value="unverified">Non vérifié</option>
+            <option value="pass">Oui, sur cette sortie</option>
+            <option value="fail">Non ou problème de son</option>
+          </select>
+          <p id="route-speaker" class="note"></p>
+          <p id="route-bluetooth" class="note"></p>
+          <button type="button" id="routeSave" disabled>Exporter les deux sorties</button>
+          <p id="routeStatus" class="note" role="status"></p>
+          <p class="note">Mesure du navigateur, hors délai du haut-parleur et du Bluetooth. Ce fichier séparé contient des compteurs et tes choix, sans son ni texte dicté. Aucun envoi automatique.</p>
+        </details>
+        <div class="row">
+          <button type="button" id="copyPhoneReport" disabled>Copier le bilan</button>
+          <a href="#deviceReport">Observations et JSON</a>
+        </div>
+        <textarea id="phoneCopyText" hidden readonly rows="5" aria-label="Résumé à copier"></textarea>
+        <p class="note" id="phoneCopyStatus" role="status"></p>
+      </section>
+
+      <details class="card" id="callTrace" open>
+        <summary>Les 7 étapes du tour <span role="status">En attente d’un appel</span></summary>
+        <p id="dialogueRoute" class="note" role="status" hidden></p>
+        <ol aria-label="Étapes observées pendant le dernier tour"></ol>
+        <div class="trace-signals">
+          <div>Premier signal<b data-signal>—</b></div>
+          <div>Avec la pause<b data-total>—</b></div>
+        </div>
+        <p class="note">Les délais partent de la fin de parole détectée, ou de sa réception côté navigateur. « Avec la pause » part de la dernière trame active du micro.</p>
+        <p class="note">Le premier signal non nul ne prouve ni le premier mot utile ni le son au haut-parleur. Un tiret indique une mesure absente.</p>
+      </details>
+
+      <section class="card" id="persona">
+        <div id="behavior">
+          <div>
+          <label for="style" id="styleLabel">Style de conversation</label>
+          <select id="style" aria-describedby="styleDetail styleScope">
+            <option value="neutral">Neutre</option>
+            <option value="calm">Calme</option>
+            <option value="warm">Chaleureux</option>
+            <option value="lively">Dynamique</option>
+          </select>
+          </div>
+          <div>
+            <label for="profile">Expression visuelle</label>
+            <select id="profile">
+              <option value="auto">Selon le style</option>
+            </select>
+          </div>
+        </div>
+        <p id="styleDetail"></p>
+        <p class="note" id="styleScope" role="status"></p>
+      </section>
+      <section class="card" id="audition" hidden>
+        <label for="phrase">Texte commun aux deux voix</label>
+        <textarea id="phrase" rows="2" maxlength="360" spellcheck="false"></textarea>
+        <label for="voiceB">Voix B</label>
+        <select id="voiceB"></select>
+        <p class="note" id="licenseB"></p>
+        <button id="frenchPair" hidden>Comparer Amélie et Théo</button>
+        <p class="note" id="testEngines"></p>
+        <p class="note">Chaque écoute utilise le même texte et les réglages actuels, sans ouvrir le micro. Modifier le test efface les mesures comparatives.</p>
+      </section>
+      <section class="card" id="transcript">
+        <div class="row"><h2 id="logTitle">Échanges</h2><button class="link" id="clear">Effacer</button></div>
+        <div id="history" role="log" aria-label="Échanges de cette page"></div>
+        <p id="empty" class="note">Les répliques de cet appel apparaîtront ici.</p>
+        <textarea id="draft" rows="4" placeholder="Tu peux modifier le texte ici." aria-label="Brouillon modifiable" hidden></textarea>
+        <p id="partial"></p>
+        <p id="draftNote" class="note" hidden>Chaque phrase reconnue s’ajoute à ton brouillon. Rien n’est envoyé au moteur de conversation.</p>
+      </section>
+      <details class="card" id="desk" hidden>
+        <summary>Commandes et missions</summary>
+        <p>Pour consulter le statut, dites « Où est ma commande ? »</p>
+        <p id="deskInfo" role="status"></p>
+        <div id="deskList"></div>
+        <button type="button" class="link" id="deskRefresh">Actualiser</button>
+      </details>
+      <details class="card" id="learning">
+        <summary>Apprentissage <span id="learningState">Sur accord</span></summary>
+        <div class="learn-head">
+          <strong id="learningScope"></strong>
+          <button type="button" class="link" id="learningRefresh">Actualiser</button>
+        </div>
+        <p id="learningMessage" role="status"></p>
+        <div id="learningBody"></div>
+        <details id="learningGuide">
+          <summary>Comment fonctionne l’apprentissage ?</summary>
+          <ol>
+            <li><b>Observer</b> les appels et dictées avec ton accord.</li>
+            <li><b>Retenir</b> les avis, les délais et les termes du lexique.</li>
+            <li><b>Proposer</b> des changements à partir des cas répétés.</li>
+            <li><b>Valider</b> ou refuser chaque proposition.</li>
+            <li><b>Appliquer</b> un seul essai à la fois.</li>
+            <li><b>Mesurer</b> les résultats avant et après.</li>
+            <li><b>Recommencer</b> après avoir gardé ou annulé l’essai.</li>
+          </ol>
+        </details>
+        <div id="learningErase" hidden>
+          <button type="button" class="link danger" id="forgetLearning">Désactiver et effacer l’apprentissage</button>
+          <div id="confirmLearning" hidden>
+            <p class="note">Supprimer ce carnet, ses essais et ses réglages par langue ? Le dernier réglage général du compagnon reste disponible.</p>
+            <div class="learn-controls">
+              <button type="button" id="cancelLearning">Annuler</button>
+              <button type="button" class="danger" id="eraseLearning">Tout effacer ici</button>
+            </div>
+          </div>
+        </div>
+      </details>
+      <section class="card" id="diagnostic">
+        <h2>Diagnostic du micro</h2>
+        <label class="checkbox">
+          <input type="checkbox" id="analyze">
+          <span>Comparer les niveaux pendant que je parle</span>
+        </label>
+        <p id="diagResult" role="status" hidden></p>
+        <p class="note">Le navigateur analyse uniquement les niveaux sonores et affiche le résultat à la prochaine pause. Ce test local ne lance aucune tâche dans Ollobu.</p>
+      </section>
+      <section class="card" id="timing">
+        <h2>Mesures du dernier tour</h2>
+        <p class="note" id="origin"></p>
+        <table>
+          <thead><tr><th>Étape</th><th id="aHead">Délai</th><th id="bHead" hidden>B</th></tr></thead>
+          <tbody>
+            <tr data-field="sttMs"><th>Transcription finale</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="firstTokenMs"><th>Premier fragment de texte</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="firstReplyMs"><th>Premier texte à dire</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="firstAudioMs"><th>Premier bloc audio</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="replyToAudioMs"><th>Dont délai entre le texte et l’audio</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="renderAckMs"><th>Accusé de rendu reçu</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="localMs"><th>Rendu Web Audio côté client</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="signalMs"><th>Premier signal non nul</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="inputToSignalMs"><th>Du dernier son du micro au signal de sortie</th><td>—</td><td hidden>—</td></tr>
+            <tr data-field="onsetMs"><th>Du micro à la voix rendue</th><td>—</td><td hidden>—</td></tr>
+          </tbody>
+        </table>
+        <p class="note" id="signalNote">Les deux dernières lignes incluent le silence de fin de tour. La dernière mesure va de la dernière trame du micro à 0,008 RMS ou plus à la première trame de sortie à 0,015 RMS ou plus. Elle apparaît après confirmation du rendu.</p>
+        <p class="note">Le rendu logiciel et son accusé ne mesurent pas la sortie physique du haut-parleur. Un tiret indique une valeur indisponible.</p>
+        <div id="deviceReport">
+          <details id="review">
+            <summary>Ajouter mes observations sur cet appareil</summary>
+            <p class="note">Note uniquement les essais réellement effectués. Tes réponses restent locales et figurent dans l’export de cette session.</p>
+            <div id="checks"></div>
+          </details>
+          <button id="export" disabled>Exporter les mesures</button>
+          <p id="exportStatus" class="note" role="status">Rapport JSON local sans audio ni texte de conversation.</p>
+        </div>
+      </section>
+    </section>
+
+    <aside>
+      <section class="card access">
+        <div class="row"><h2>Accès au studio</h2><button class="link" id="load">Charger mes réglages</button></div>
+        <label for="key">Clé d’accès</label>
+        <input id="key" type="password" placeholder="Clé du serveur local" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <label for="botId">Compagnon</label>
+        <input id="botId" value="demo" pattern="[a-zA-Z0-9_\-]{1,80}" maxlength="80" autocomplete="off" required>
+        <div id="directBox" hidden>
+          <label class="checkbox"><input type="checkbox" id="direct"><span>Audio direct · LFM expérimental</span></label>
+          <p class="note">Anglais uniquement. Voix fixe. Questions de 10 s maximum. Chaque réponse est calculée en entier, sans transcription ni mémoire.</p>
+        </div>
+        <label class="checkbox"><input type="checkbox" id="consent"><span>J’autorise le traitement de ma voix ou du texte de test par ce service et ses moteurs locaux.</span></label>
+        <p class="note">La clé reste dans cette page. Les réglages d’appel et de dictée sont liés à ton compte et au compagnon.</p>
+        <details id="pcPanel" hidden>
+          <summary>Utiliser mon PC Windows</summary>
+          <p class="note" role="status" id="pcStatus"></p>
+          <button type="button" class="link" id="pcRefresh">Actualiser</button>
+          <button type="button" class="link" id="pcPair">Créer un code</button>
+          <div id="pcInvite" hidden>
+            <p class="note">Code personnel à usage unique, valable 3 minutes. Ne le partage pas.</p>
+            <code id="pcCode" translate="no"></code>
+          </div>
+          <label class="checkbox" id="pcOpt" hidden><input type="checkbox" id="pcUse"><span>Pour cet appel, j’autorise l’envoi à ce PC du texte, des transcriptions provisoires, de la consigne et des six derniers messages.</span></label>
+          <label class="checkbox" id="pcSoundOpt" hidden><input type="checkbox" id="pcSound"><span>J’autorise aussi le traitement des extraits de ma voix et de la synthèse par ce PC, pour cet appel uniquement. Le serveur garde le relais.</span></label>
+          <p class="note" id="pcCapabilities"></p>
+          <button type="button" class="link" id="pcForget" hidden>Révoquer ce PC</button>
+          <p class="note" role="status" id="pcRoute"></p>
+          <p class="note" id="pcStages"></p>
+          <p class="note" id="pcFast"></p>
+          <p class="note" id="pcCPU"></p>
+        </details>
+        <button type="button" class="link" id="openLearning" aria-controls="learning">Gérer l’apprentissage facultatif</button>
+      </section>
+      <section class="card">
+        <h2>Réglages audio</h2>
+        <label for="lang">Langue</label>
+        <select id="lang">
+          <option value="fr">Français</option><option value="en">Anglais</option>
+          <option value="zh">Chinois mandarin</option><option value="auto">Détection automatique</option>
+        </select>
+        <div id="ttsControls">
+          <label for="voice" id="voiceLabel">Voix</label>
+          <select id="voice"></select>
+          <p class="note" id="license"></p>
+          <details id="catalog">
+            <summary>Catalogue <span id="voiceCount"></span></summary>
+            <label for="query">Rechercher par nom, moteur ou langue</label>
+            <input id="query" type="search" autocomplete="off" spellcheck="false" maxlength="64">
+            <p class="note" id="matches" role="status"></p>
+            <ul id="results"></ul>
+          </details>
+          <div class="row"><label for="speed">Débit</label><output for="speed" id="speedLabel">1,00 ×</output></div>
+          <input type="range" min="0.7" max="1.4" step="0.05" id="speed" value="1">
+        </div>
+        <div id="inputs"><label for="input">Microphone</label><select id="input"><option value="">Micro du système</option></select></div>
+        <div id="outputs"><label for="output">Sortie audio</label><select id="output"><option value="">Sortie du système</option></select></div>
+        <p class="note" id="deviceNote">Certains appareils ne sont visibles qu’après autorisation du micro.</p>
+      </section>
+      <section class="card">
+        <h2>Moteurs</h2>
+        <dl><dt>Reconnaissance</dt><dd id="recognizer">—</dd><dt>Conversation</dt><dd id="model">—</dd><dt>Synthèse</dt><dd id="synth">—</dd></dl>
+        <button class="link danger" id="forget">Effacer mes données vocales</button>
+        <div id="confirm" hidden>
+          <p class="note">La suppression concerne tous les compagnons de ce compte. Elle efface aussi les échanges et le brouillon de cette page.</p>
+          <div class="row"><button id="cancelDelete">Annuler</button><button class="danger" id="delete">Confirmer</button></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+  <noscript>Active JavaScript pour utiliser le studio.</noscript>
+</body>
+</html>

@@ -10,7 +10,6 @@ INTEGRATION_MICRO.md).
 """
 import os
 import re
-import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 
@@ -152,4 +151,3 @@ print("test_client_micro : OK "
       "HTTPS/consentement, pare-feu/sauvegarde/retour arrière)")
 print("Rappel honnête : micro non testé en vrai navigateur ici, "
       "tests statiques uniquement.")
-sys.exit(0)

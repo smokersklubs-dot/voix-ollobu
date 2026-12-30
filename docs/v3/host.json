@@ -1,0 +1,167 @@
+{
+  "question": "Où est ma commande ?",
+  "input": "Kokoro synthetic",
+  "store": "SQLite in-memory",
+  "clients": [
+    {
+      "recognized": "Où est ma commande ?",
+      "answer": "Votre commande est prête.",
+      "samples24k": 33533,
+      "timing": {
+        "pauseMs": 680,
+        "sttOverlapMs": 556.4,
+        "sttWorkMs": 2591.6,
+        "sttMs": 2035.3,
+        "hostMs": 2035.5,
+        "firstReplyMs": 2035.5,
+        "firstAudioMs": 2950.8
+      }
+    },
+    {
+      "recognized": "Où est ma commande ?",
+      "answer": "Votre commande est en route.",
+      "samples24k": 35840,
+      "timing": {
+        "pauseMs": 680,
+        "sttOverlapMs": 559.2,
+        "sttWorkMs": 1746.1,
+        "sttMs": 1186.9,
+        "hostMs": 1187.5,
+        "firstReplyMs": 1188.4,
+        "firstAudioMs": 2254.9
+      }
+    }
+  ],
+  "playback": "simulated credits only",
+  "browser": {
+    "chromium": "158.0.8127.0",
+    "single": [
+      {
+        "recognized": "Où est ma commande ?",
+        "answer": "Votre commande est prête.",
+        "played": 9,
+        "fromVadMs": {
+          "final": 602,
+          "reply": 602,
+          "render": 2259,
+          "signal": 2259,
+          "drained": 3650
+        },
+        "lastActiveInputToSignalMs": 2940
+      },
+      {
+        "recognized": "où est ma commande ?",
+        "answer": "Votre commande est prête.",
+        "played": 9,
+        "fromVadMs": {
+          "final": 445,
+          "reply": 445,
+          "render": 1079,
+          "signal": 1079,
+          "drained": 2640
+        },
+        "lastActiveInputToSignalMs": 1750
+      },
+      {
+        "recognized": "Où est ma commande ?",
+        "answer": "Votre commande est prête.",
+        "played": 9,
+        "fromVadMs": {
+          "final": 708,
+          "reply": 708,
+          "render": 1389,
+          "signal": 1389,
+          "drained": 2793
+        },
+        "lastActiveInputToSignalMs": 2120
+      }
+    ],
+    "pairs": [
+      [
+        {
+          "recognized": "où est ma commande ?",
+          "answer": "Votre commande est prête.",
+          "played": 9,
+          "fromVadMs": {
+            "final": 1335,
+            "reply": 1335,
+            "render": 2351,
+            "signal": 2351,
+            "drained": 3776
+          },
+          "lastActiveInputToSignalMs": 3053
+        },
+        {
+          "recognized": "Où est ma commande ?",
+          "answer": "Votre commande est en route.",
+          "played": 9,
+          "fromVadMs": {
+            "final": 2263,
+            "reply": 2263,
+            "render": 3272,
+            "signal": 3272,
+            "drained": 4770
+          },
+          "lastActiveInputToSignalMs": 3973
+        }
+      ],
+      [
+        {
+          "recognized": "où est ma commande ?",
+          "answer": "Votre commande est prête.",
+          "played": 9,
+          "fromVadMs": {
+            "final": 1749,
+            "reply": 1750,
+            "render": 2822,
+            "signal": 2822,
+            "drained": 4213
+          },
+          "lastActiveInputToSignalMs": 3530
+        },
+        {
+          "recognized": "Où est ma commande ?",
+          "answer": "Votre commande est en route.",
+          "played": 9,
+          "fromVadMs": {
+            "final": 997,
+            "reply": 998,
+            "render": 1812,
+            "signal": 1812,
+            "drained": 3339
+          },
+          "lastActiveInputToSignalMs": 2494
+        }
+      ],
+      [
+        {
+          "recognized": "Où est ma commande ?",
+          "answer": "Votre commande est prête.",
+          "played": 9,
+          "fromVadMs": {
+            "final": 1163,
+            "reply": 1163,
+            "render": 1899,
+            "signal": 1899,
+            "drained": 3370
+          },
+          "lastActiveInputToSignalMs": 2590
+        },
+        {
+          "recognized": "où est ma commande ?",
+          "answer": "Votre commande est en route.",
+          "played": 9,
+          "fromVadMs": {
+            "final": 1813,
+            "reply": 1814,
+            "render": 3080,
+            "signal": 3080,
+            "drained": 4566
+          },
+          "lastActiveInputToSignalMs": 3766
+        }
+      ]
+    ],
+    "playback": "AudioWorklet signal observed, no physical speaker"
+  }
+}

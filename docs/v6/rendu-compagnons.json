@@ -1,0 +1,82 @@
+{
+  "chromiumMockSpeech": {
+    "chromium": "158.0.8127.0",
+    "stt": "fixture",
+    "call": {
+      "animation": {
+        "acoustic": 0,
+        "phoneme": 49,
+        "energy": 33,
+        "none": 82,
+        "open": 78
+      },
+      "playback": {
+        "rendered": 14,
+        "signals": 1,
+        "played": 14,
+        "drainedWithAck": 1
+      },
+      "receipts": 1,
+      "signalMs": 79
+    },
+    "preview": {
+      "animation": {
+        "acoustic": 0,
+        "phoneme": 0,
+        "energy": 69,
+        "none": 41,
+        "open": 69
+      },
+      "playback": {
+        "rendered": 9,
+        "signals": 1,
+        "played": 9,
+        "drainedWithAck": 1
+      },
+      "receipts": 0,
+      "signalMs": 104
+    }
+  },
+  "chromiumKitten": {
+    "chromium": "158.0.8127.0",
+    "hardwareVerified": false,
+    "previews": [
+      {
+        "voice": "ff_amelie",
+        "gesture": "celebrate",
+        "interrupted": true,
+        "rendered": 2,
+        "played": 1,
+        "motion": 9,
+        "accents": 6
+      },
+      {
+        "voice": "ff_amelie",
+        "gesture": "question",
+        "interrupted": false,
+        "rendered": 13,
+        "played": 13,
+        "motion": 85,
+        "accents": 70
+      },
+      {
+        "voice": "fm_theo",
+        "gesture": "celebrate",
+        "interrupted": true,
+        "rendered": 3,
+        "played": 2,
+        "motion": 9,
+        "accents": 8
+      },
+      {
+        "voice": "fm_theo",
+        "gesture": "question",
+        "interrupted": false,
+        "rendered": 13,
+        "played": 13,
+        "motion": 80,
+        "accents": 71
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+    "whisper": true,
+    "actions": [
+        "enable",
+        "feedback",
+        "feedback",
+        "feedback",
+        "feedback",
+        "feedback",
+        "feedback",
+        "reject",
+        "accept",
+        "apply",
+        "keep",
+        "rollback",
+        "erase",
+        "enable",
+        "erase"
+    ]
+}

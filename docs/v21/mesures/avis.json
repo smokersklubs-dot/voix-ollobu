@@ -1,0 +1,124 @@
+{
+  "b3fe04aa89deb486c10becb167b6960814be0eaeb995a6e4cb49bf5e888e23cf": {
+    "turns": [
+      "temoin:4"
+    ],
+    "verdict": "correct"
+  },
+  "a6d3cd0ec7df8bbe86251d37c9ff051b5e5cf47bca226b1e942cb4aa0b74229a": {
+    "turns": [
+      "temoin:5"
+    ],
+    "verdict": "wrong"
+  },
+  "146b97a092d761d2b46237e12acddb5a5546571e98340fd939114efacab1c239": {
+    "turns": [
+      "temoin:6"
+    ],
+    "verdict": "correct"
+  },
+  "caa9e8d127b33996d78d005b52b3ae1f8009f3047fd522c6b84dbbbcba97b15a": {
+    "turns": [
+      "temoin:8"
+    ],
+    "verdict": "correct"
+  },
+  "fc6a27d04ceac4cc06bc3c09289463790362c7a988e2c4f94a598d791c5c7382": {
+    "turns": [
+      "temoin:9"
+    ],
+    "verdict": "wrong"
+  },
+  "16159da391d2beeec071164909dc2c6321247bcb54b7474f2aba9aaed21addfd": {
+    "turns": [
+      "temoin:11",
+      "candidat:11"
+    ],
+    "verdict": "wrong"
+  },
+  "cd4f71974811b9b986f979940fe80550f9a5cb93fa0afecaf396850a1441440a": {
+    "turns": [
+      "temoin:12"
+    ],
+    "verdict": "wrong"
+  },
+  "5e0a4f6a7a91b99dbf94dee2485ecd7633d4e8eda78f545797a42f13cd6261a1": {
+    "turns": [
+      "candidat:4"
+    ],
+    "verdict": "correct"
+  },
+  "601edb19998cf1efdc9a28eabcc2efb248d3c9cf9cb21417f7f05b1f4a80ffdc": {
+    "turns": [
+      "candidat:5"
+    ],
+    "verdict": "correct"
+  },
+  "864c750faf04e8dbe131e9282f920c564623b2fe59e0b702ea983bcc8c61542c": {
+    "turns": [
+      "candidat:6"
+    ],
+    "verdict": "correct"
+  },
+  "00af59f35bdb3de5af54562580d40246d191a84ad9243e8970d4947b29077035": {
+    "turns": [
+      "candidat:8"
+    ],
+    "verdict": "correct"
+  },
+  "282a513b19c12eb287ac08e51ebb539874640877cdf6833c66e18bfaa85659d0": {
+    "turns": [
+      "candidat:9"
+    ],
+    "verdict": "correct"
+  },
+  "8513d3f80bb0bef1e3d0ce19afdddaec1f4f1889290865b1dc747f2ec521d7fe": {
+    "turns": [
+      "candidat:12"
+    ],
+    "verdict": "correct"
+  },
+  "504335fb563df0fd3b251b84837e6db101264c5b3c37d35ecb27ac9362b8a6d9": {
+    "turns": [
+      "candidat:16"
+    ],
+    "verdict": "wrong"
+  },
+  "8857f2d6ba0853b189ed75eb627681e1c2d560362764eab8277c61b061dc9f16": {
+    "turns": [
+      "temoin-extra:2"
+    ],
+    "verdict": "correct"
+  },
+  "05b51859a4c52242952fc8beabed806223e7ee774bab3a41da955467569c20d2": {
+    "turns": [
+      "temoin-extra:4",
+      "candidat-extra:4"
+    ],
+    "verdict": "correct"
+  },
+  "6904de01a913d41cfcb55d9c8375f79ad384851e8021e2eaf21adf78721a3969": {
+    "turns": [
+      "temoin-extra:9"
+    ],
+    "verdict": "correct"
+  },
+  "982002befea84f200cfc5c72b40b16ff19d730c37dcce0599d4a30899fdfc6d6": {
+    "turns": [
+      "candidat-extra:1"
+    ],
+    "verdict": "correct"
+  },
+  "594c493bfbcc39bb225a2059a4e446f8c5bef52d2d50ff49031fff0c29cf65c9": {
+    "turns": [
+      "candidat-extra:2"
+    ],
+    "verdict": "correct"
+  },
+  "02c526d36fbe73703f586d6bfc9177242c42ac325d93825393c8087b974fe490": {
+    "turns": [
+      "candidat-extra:9"
+    ],
+    "verdict": "correct"
+  }
+}

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="fr" data-edition="studio">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Ollobu · Atelier vocal</title>
+  <link rel="stylesheet" href="/demo/atelier.css">
+</head>
+<body>
+  <aside class="rail">
+    <div class="brand"><svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true"><rect width="42" height="42" rx="14" fill="#12172d"/><path d="M9 19v4m6-11v18m6-22v26m6-20v14m6-10v6" stroke="#90eed5" stroke-width="3.5" stroke-linecap="round"/></svg>Ollobu</div>
+    <p class="caps">Studio voix</p>
+    <nav aria-label="Studio voix">
+      <button data-nav="home"><i data-icon="wave"></i><span class="long">Atelier vocal</span><span class="short">Atelier</span></button>
+      <button data-nav="compare"><i data-icon="flip"></i><span class="long">Comparaison</span><span class="short">Comparer</span></button>
+      <button data-nav="live"><i data-icon="phone"></i><span class="long">Appel et dictée</span><span class="short">Appel</span></button>
+    </nav>
+    <p class="caps">Pilotage</p>
+    <nav aria-label="Pilotage">
+      <button data-nav="metrics"><i data-icon="chart"></i><span class="long">Performances</span><span class="short">Mesures</span></button>
+      <button data-nav="plan"><i data-icon="layers"></i><span class="long">Construction</span><span class="short">Suivi</span></button>
+    </nav>
+    <div class="foot">
+      <button data-help><i data-icon="help"></i>Guide d’utilisation</button>
+      <div class="stamp"><i data-icon="lock"></i><div><b>Usage interne</b><span>Ollobu · Studio voix</span></div></div>
+    </div>
+  </aside>
+  <main>
+    <header>
+      <div class="titles"><p class="miniBrand">Ollobu · Studio voix</p><h1 id="pageTitle" tabindex="-1">Atelier vocal</h1></div>
+      <div class="tools"><span id="edition"><i data-icon="laptop"></i><span id="editionLabel">Mode local</span></span><button class="square" title="Guide d’utilisation" aria-label="Guide d’utilisation" data-help><i data-icon="help"></i></button></div>
+    </header>
+    <section id="home" class="view">
+      <div class="benchLinks">
+        <button id="v21Link" data-nav="metrics" hidden>
+          <span>V21</span><strong id="v21Label">Comparer les conversations</strong><i data-icon="right"></i>
+        </button>
+        <button id="replayLink" data-nav="metrics" hidden>
+          <i data-icon="volume"></i>Écouter les échanges<i data-icon="right"></i>
+        </button>
+        <div class="benchHistory">
+          <button id="tuningLink" data-nav="metrics" hidden>
+            <span>V20</span><em>Réglages</em><strong id="tuningLabel">Comparer les réglages</strong><i data-icon="right"></i>
+          </button>
+          <button id="latencyLink" data-nav="metrics" hidden>
+            <span>V19</span><em>Délais</em><b>Réponses utiles sous 800 ms</b>
+            <strong id="homeScore"></strong><i data-icon="right"></i>
+          </button>
+          <button id="modelsLink" data-nav="metrics" hidden>
+            <span>V18</span><em>Modèles</em><b>Comparer les 3 modèles Qwen</b><i data-icon="right"></i>
+          </button>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="player">
+          <div class="playerHead">
+            <div class="tag"><span class="dot"></span><span id="playerState" role="status">Extrait de référence</span></div>
+            <label class="speed"><select id="speed" aria-label="Vitesse de lecture">
+              <option value="0.75">0,75 ×</option><option value="0.9">0,9 ×</option><option value="1" selected>1,0 ×</option><option value="1.1">1,1 ×</option><option value="1.25">1,25 ×</option><option value="1.4">1,4 ×</option>
+            </select><i data-icon="down"></i></label>
+          </div>
+          <div class="identity"><h2 id="voiceName"></h2><span id="voiceLang"></span></div>
+          <p id="quote"></p>
+          <div id="art"><canvas id="silk" aria-hidden="true"></canvas></div>
+          <div class="transport">
+            <button id="play" class="round" aria-label="Lire l’extrait"><i data-icon="play"></i></button>
+            <span id="elapsed">0:00</span>
+            <div class="track"><canvas id="peaks" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Position dans l’extrait"></div>
+            <span id="duration"></span>
+            <button id="volume" class="plain" aria-label="Couper le son"><i data-icon="volume"></i></button>
+          </div>
+        </article>
+        <article class="panel library">
+          <div class="line"><h2>Voix disponibles</h2><span class="number" id="nbVoices"></span></div>
+          <div id="voices" role="group" aria-label="Extraits embarqués"></div>
+          <button class="link wide" data-nav="compare"><i data-icon="flip"></i>Comparer deux voix<i data-icon="right"></i></button>
+        </article>
+        <article class="panel snapshot">
+          <div class="line"><h2>Délai de réponse</h2><button class="link" data-nav="metrics">Détails<i data-icon="right"></i></button></div>
+          <p class="muted" id="reference"></p>
+          <div class="stats"><div><strong id="median"></strong><small id="medLabel"></small></div><div><strong id="fast"></strong><small>Sous 800 ms</small></div></div>
+          <div id="spark" aria-hidden="true"></div>
+          <div id="underBudget" aria-hidden="true" hidden></div>
+          <p id="dialogueHint" class="muted" hidden></p>
+          <div class="legend"><span>Fin de parole → première voix rendue</span></div>
+        </article>
+        <article class="panel mic">
+          <div class="line"><h2>Test du micro</h2><i data-icon="mic"></i></div>
+          <p class="muted">Niveau local, sans enregistrement.</p>
+          <div id="meter" aria-hidden="true"></div>
+          <div class="line micLine"><span id="micState" role="status">Micro fermé</span><output id="db">— dBFS</output></div>
+          <button class="outline wide" id="testMic"><i data-icon="mic"></i><span>Tester le micro</span></button>
+        </article>
+      </div>
+      <p class="smallprint"><i data-icon="info"></i><span>Extraits générés par le studio. La vitesse règle la lecture locale et prépare le débit du prochain essai.</span></p>
+    </section>
+    <section id="compare" class="view" hidden>
+      <p class="lede">Choisis deux voix et écoute-les au même débit. Les deux voix françaises lisent la même phrase.</p>
+      <div class="duo" id="ab"></div>
+      <div class="panel comparison">
+        <div class="line"><h2>Écoute successive</h2><span id="abSpeed"></span></div>
+        <div class="line"><button class="solid" id="both"><i data-icon="play"></i><span>Écouter A puis B</span></button><button class="outline" id="swap"><i data-icon="flip"></i>Inverser</button></div>
+        <p id="abStatus" role="status"></p>
+      </div>
+      <p class="smallprint">Pour comparer ton propre texte, ouvre le mode Synthèse A/B du studio connecté.</p>
+    </section>
+    <section id="live" class="view" hidden>
+      <p class="lede">Rejoins le studio du moteur pour parler, dicter un brouillon ou faire lire un texte. Aucun appel ne démarre ici.</p>
+      <article class="panel block">
+        <div class="line"><h2>Préparer la session</h2><span class="badge" id="checkAPI">Studio à ouvrir</span></div>
+        <div class="fields">
+          <label for="liveMode">Mode<select id="liveMode"><option value="call">Conversation</option><option value="dictation">Dictée privée</option><option value="preview">Synthèse A/B</option></select></label>
+          <label for="liveVoice" id="liveChoice">Voix souhaitée<select id="liveVoice"></select></label>
+        </div>
+        <label id="originField" for="origin" hidden>Adresse du studio interne<input id="origin" type="url" autocomplete="off" placeholder="http://127.0.0.1:8765" spellcheck="false"></label>
+        <p class="muted" id="originTip"></p>
+        <p id="liveInfo"></p>
+        <button class="solid" id="openStudio"><i data-icon="external"></i>Ouvrir le studio</button>
+        <p class="muted" id="liveStatus" role="status"></p>
+      </article>
+      <article class="panel block">
+        <h2>Accès et confidentialité</h2>
+        <p>Saisis ta clé uniquement dans ton studio de confiance. L’atelier ne la demande jamais. Vérifie la voix et le débit, puis donne ton accord dans le studio.</p>
+        <p>Pour tester le relais, associe le PC Windows à ton compte dans le studio. L’autorisation des extraits audio est distincte de celle du dialogue. Si le PC est indisponible, le serveur reprend le calcul.</p>
+        <p>Une fois l’essai réalisé, exporte tes mesures puis charge le fichier dans <button class="link" data-nav="metrics">Performances</button>.</p>
+      </article>
+    </section>
+    <section id="metrics" class="view" hidden>
+      <article id="v21Lab" class="panel block" aria-labelledby="v21Title" hidden>
+        <div class="line">
+          <h2 id="v21Title" tabindex="-1">Conversation · V21</h2>
+          <span class="badge">Objectif · 95 % sous 800 ms</span>
+        </div>
+        <p class="muted">Une réponse compte si sa première phrase est utile et que le premier son est rendu en moins de 800 ms après la fin de parole.</p>
+        <div class="line">
+          <div class="switchScope" role="group" aria-label="Tours de la campagne V21">
+            <button id="v21All" aria-pressed="true">Tous les tours</button>
+            <button id="v21Qwen" aria-pressed="false">Qwen seul</button>
+          </div>
+          <button class="link" id="emotionJump" hidden><i data-icon="volume"></i>Comparer les voix</button>
+        </div>
+        <div id="v21Cards" aria-live="polite"></div>
+        <p class="muted" id="v21Info"></p>
+        <p class="muted" id="v21Conclusion" hidden></p>
+        <p class="muted">Banc logiciel en français, entrée synthétique et sortie Chromium. La justesse est évaluée sur texte. La médiane et le P95 portent sur les rendus confirmés, erreurs comprises.</p>
+        <section id="emotionLab" aria-labelledby="emotionTitle" hidden>
+          <div class="line">
+            <h2 id="emotionTitle" tabindex="-1">La même phrase, deux intonations</h2>
+            <span class="badge">Extraits de synthèse</span>
+          </div>
+          <div class="emotionPair">
+            <label>Voix<select id="emotionVoice"></select></label>
+            <label>Intention ou situation<select id="emotionStyle"></select></label>
+          </div>
+          <div class="emotionPlayer">
+            <p id="emotionContext" aria-live="polite" hidden></p>
+            <blockquote id="emotionText"></blockquote>
+            <div class="emotionPair">
+              <button id="emotionNeutral" data-take="neutral" aria-pressed="false"><i data-icon="play"></i>A · Neutre</button>
+              <button id="emotionExpressive" data-take="expressive" aria-pressed="false"><i data-icon="play"></i><span id="emotionTakeLabel">B · Expressif</span></button>
+            </div>
+            <audio id="emotionAudio" hidden></audio>
+            <div id="emotionStatus" role="status"></div>
+          </div>
+          <div id="emotionVote" role="group" aria-labelledby="voteQuestion">
+            <strong id="voteQuestion">Quel rendu préfères-tu ?</strong>
+            <button data-choice="neutral" disabled aria-pressed="false">A · Neutre</button>
+            <button data-choice="expressive" disabled aria-pressed="false">B · Expressif</button>
+            <button data-choice="equal" disabled aria-pressed="false">Égalité</button>
+            <button id="emotionReset" class="link" hidden>Effacer mon avis</button>
+          </div>
+          <p class="muted">L’avis se débloque après les deux lectures. Il reste sur cette page, sans envoi, et disparaît au rechargement. Une lecture complète ne prouve pas une écoute humaine.</p>
+        </section>
+      </article>
+      <article id="tuningLab" class="panel block" aria-labelledby="tuningTitle" hidden>
+        <div class="line">
+          <h2 id="tuningTitle">Justesse et rapidité</h2>
+          <span class="badge">V20 · Objectif 95 %</span>
+        </div>
+        <p id="tuningSource" class="muted"></p>
+        <div class="line">
+          <div class="switchScope" role="group" aria-label="Tours de la campagne V20">
+            <button id="tuningAll" aria-pressed="true">Tous les tours</button>
+            <button id="tuningQwen" aria-pressed="false">Qwen seul</button>
+          </div>
+          <button class="link" id="gpuJump">Diagnostic GPU<i data-icon="right"></i></button>
+        </div>
+        <p id="tuningInfo" class="muted" aria-live="polite"></p>
+        <table id="tuningTable" aria-label="Réponses justes et délai du premier son par réglage">
+          <thead><tr>
+            <th scope="col">Réglage</th>
+            <th scope="col">Justes</th>
+            <th scope="col">Utiles sous 800 ms</th>
+            <th scope="col">Médiane (ms)</th>
+            <th scope="col">P95 (ms)</th>
+          </tr></thead>
+          <tbody id="tuningRows"></tbody>
+        </table>
+        <p class="muted">Une réponse utile donne la bonne information dès la première phrase. Le trait marque 95 %. Le P95 indique le délai dans lequel 95 % des lectures confirmées ont commencé, erreurs comprises.</p>
+      </article>
+      <article id="replayLab" class="panel block" aria-labelledby="replayTitle" hidden>
+        <div class="line">
+          <h2 id="replayTitle" tabindex="-1">Écouter les échanges</h2>
+          <span class="badge" id="replayVoice"></span>
+        </div>
+        <p class="muted">Les voix sont resynthétisées à partir des réponses écrites du banc. Les délais proviennent de l’essai initial. Aucun enregistrement d’appel.</p>
+        <label for="replaySelect">Choisir une question en français</label>
+        <select id="replaySelect"></select>
+        <div id="replayPrompt">
+          <small>Question posée</small>
+          <strong id="replayQuestion"></strong>
+        </div>
+        <div id="replayCards"></div>
+        <audio id="replayAudio" hidden></audio>
+        <div id="replayStatus" role="status"></div>
+        <p class="muted">Délais cumulés depuis la fin de parole jusqu’à la transcription, au premier segment de réponse et au premier son rendu dans Chromium. Les avis portent sur les textes.</p>
+      </article>
+      <article id="latencyLab" class="panel block" aria-labelledby="latencyTitle" hidden>
+        <div class="line">
+          <h2 id="latencyTitle">Réponses utiles sous 800 ms</h2>
+          <span class="badge">V19 · Objectif 95 %</span>
+        </div>
+        <p class="muted" id="latencyModel"></p>
+        <div class="switchScope" role="group" aria-label="Tours à comparer">
+          <button id="scopeAll" aria-pressed="true">Tous les tours</button>
+          <button id="scopeQwen" aria-pressed="false">Qwen seul</button>
+        </div>
+        <div id="latencySummary" aria-live="polite">
+          <div class="latencyScores">
+            <div class="rate"><span>Témoin</span><strong id="rateBefore"></strong><small id="countBefore"></small></div>
+            <div class="rate"><span>Candidat</span><strong id="rateAfter"></strong><small id="countAfter"></small></div>
+            <div class="goal">
+              <strong id="scoreChange"></strong>
+              <div class="qualityBar" aria-hidden="true"><div id="goalBar"></div></div>
+              <span id="gapToTarget"></span>
+            </div>
+          </div>
+          <p id="scopeInfo" class="muted"></p>
+          <table id="latencyTable" aria-label="Qualité des réponses et délai de rendu">
+            <thead><tr><th scope="col">Mesure</th><th scope="col">Témoin</th><th scope="col">Candidat</th></tr></thead>
+            <tbody id="latencyRows"></tbody>
+          </table>
+        </div>
+        <section id="latencyBreakdown" aria-labelledby="stageTitle">
+          <h3 id="stageTitle">Où passe le temps avec Qwen ?</h3>
+          <p class="muted" id="largestStage"></p>
+          <div id="stageRows"></div>
+          <p class="muted">Médianes des tours Qwen avec rendu confirmé. Elles ne s’additionnent pas. La première étape inclut le silence de fin de parole.</p>
+        </section>
+        <p class="muted">Qualité du texte évaluée par règles et par IA. L’écoute humaine et les appareils physiques restent à vérifier.</p>
+        <details id="latencyMethod">
+          <summary>Comment lire ces résultats</summary>
+          <p class="muted">Deux passages de 16 tours et 9 questions complémentaires en français. Les mêmes entrées synthétiques sont rejouées pour chaque version. Le score exige une réponse complète, jugée juste et informative dès le premier segment, avec un début audio strictement avant 800 ms.</p>
+          <p class="muted">Chromium mesure le délai de la fin de parole au premier son dans Web Audio. Le P95 correspond au délai dans lequel 95 % des rendus confirmés ont commencé, y compris les réponses erronées. Les erreurs incluent les incompréhensions et les réponses fausses.</p>
+        </details>
+      </article>
+      <article id="gpuLab" class="panel block" aria-labelledby="gpuTitle">
+        <div class="line">
+          <h2 id="gpuTitle" tabindex="-1">Diagnostic GPU du PC</h2>
+          <span class="badge">V19 · Texte uniquement</span>
+        </div>
+        <p class="muted">Vérifie si les modèles du PC ont répondu dans les 550 ms prévues pour le dialogue. Ce test local ne mesure ni le réseau ni le délai avant le premier son.</p>
+        <div class="btns">
+          <button class="solid" id="gpuImport"><i data-icon="import"></i>Importer le diagnostic RTX</button>
+          <input type="file" id="gpuFile" accept=".json,application/json" hidden>
+          <button class="outline" id="gpuClear" hidden>Effacer la vue</button>
+        </div>
+        <p class="muted" id="gpuStatus" role="status">Lecture dans cet onglet, sans envoi. Fichier JSON de 32 Kio maximum.</p>
+        <div id="gpuResults" hidden></div>
+        <details id="gpuHelp">
+          <summary>Où trouver le fichier sous Windows ?</summary>
+          <p class="muted">Entre deux appels, arrête l’agent Ollobu avec le choix 6 s’il tourne. Laisse Ollama ouvert et lance <code>Diagnostic-GPU.cmd</code> dans le dossier extrait de la V20. Le choix 18 de l’agent lance le même test. Relance l’agent avec le choix 4 s’il était actif.</p>
+          <p class="muted">Dans l’Explorateur, ouvre <code>%LOCALAPPDATA%\Ollobu\VoiceAgent</code>. Choisis le dernier fichier <code>gpu-*.json</code>. Garde <code>link.json</code> privé.</p>
+        </details>
+      </article>
+      <article id="quality" class="panel block" aria-labelledby="qualityTitle" hidden>
+        <div class="line"><h2 id="qualityTitle" tabindex="-1">Trois modèles Qwen · Réponses utiles sous 800 ms</h2><span class="badge">V18 · Objectif 95 %</span></div>
+        <label id="seriesLabel" hidden>Essai en français
+          <select id="series">
+            <option value="all">Tous les essais · 41 tours</option>
+            <option value="first">Premier passage · 16 tours</option>
+            <option value="repeat">Ordre inversé · 16 tours</option>
+            <option value="extra">Questions complémentaires · 9 tours</option>
+          </select>
+        </label>
+        <p class="muted" id="seriesInfo"></p>
+        <div id="qualityGrid" aria-live="polite"></div>
+        <p class="muted">Une réponse compte si elle est complète, juste et informative dès le premier segment, avec un premier son rendu en moins de 800 ms. Le total inclut les outils locaux, les demandes de précision et les échecs. La ligne « Qwen seul » exclut les outils et les demandes de précision du moteur.</p>
+        <p class="muted">Délais de la fin de parole au premier son rendu dans Chromium. Sur 16 rendus ou moins, le P95 correspond au délai le plus long. Voix synthétiques et évaluation du texte par règles et par IA, sans validation humaine ni téléphone physique.</p>
+      </article>
+      <article id="dialogue" class="panel block" hidden>
+        <div class="line"><h2 id="dialogueTitle">Conversation libre · Qwen</h2><span class="badge">V17 · CPU</span></div>
+        <p class="muted">De la fin de parole au premier son rendu dans Chromium. Deux passages de la même série en français, avec les mêmes voix. Seuls les tours attribués à Qwen figurent ici.</p>
+        <div class="tableWrap"><table aria-labelledby="dialogueTitle">
+          <thead><tr><th scope="col">Mesure</th><th scope="col">Avant</th><th scope="col">Après</th></tr></thead>
+          <tbody id="dialogueRows"></tbody>
+        </table></div>
+        <p class="muted">Le P90 indique le délai dans lequel 90 % des rendus confirmés ont commencé. Les trois dernières lignes donnent les médianes par étape. Elles ne s’additionnent pas.</p>
+        <p class="muted">Entrées synthétiques, sans appareil physique. Des réponses rapides contiennent des erreurs. Le seuil mesure uniquement la vitesse.</p>
+      </article>
+      <div class="line toolbar">
+        <div><h2 id="source"></h2><p class="muted" id="metricInfo"></p></div>
+        <div class="btns"><button id="resetData" class="outline" hidden>Revenir au banc</button><button class="solid" id="importBtn"><i data-icon="import"></i>Importer un bilan</button><input id="importFile" type="file" accept=".json,application/json" hidden></div>
+      </div>
+      <p id="importStatus" role="status"></p>
+      <article class="panel block">
+        <div class="stats" id="kpis"></div>
+        <div id="bars"></div>
+        <p id="rangeText"></p>
+        <p class="muted">Seuls les tours avec rendu confirmé sont retenus. Le délai mesure la fin de parole jusqu’au premier signal vocal dans Web Audio. Il ne prouve ni la pertinence de la réponse ni le son au haut-parleur.</p>
+      </article>
+      <article class="panel block">
+        <div class="line"><h2>Comparatif des modèles</h2><span class="badge">CPU Windows</span></div>
+        <p class="muted">Banc V16 du 28 décembre 2026 · 9 questions par modèle en français, anglais et chinois. Dialogue seul, hors synthèse et réseau.</p>
+        <div class="tableWrap"><table><thead><tr><th>Qwen3</th><th>Reconnues</th><th>1er texte médian</th><th>Réponse médiane</th></tr></thead>
+          <tbody><tr><td>0,6B</td><td>5/9</td><td>491 ms</td><td>689 ms</td></tr><tr><td>1,7B</td><td>6/9</td><td>1 255 ms</td><td>1 801 ms</td></tr><tr><td>4B Instruct</td><td>8/9</td><td>2 801 ms</td><td>3 176 ms</td></tr></tbody></table></div>
+        <p class="muted">Le barème automatique peut écarter une bonne réponse formulée autrement. Le 4B Instruct a modifié un numéro de lot. Les références doivent être vérifiées. Aucune mesure sur RTX 4060.</p>
+      </article>
+      <p class="smallprint">Import local de bilans JSON Ollobu, jusqu’à 1 Mio. Le bilan reste dans cet onglet jusqu’au rechargement.</p>
+    </section>
+    <section id="plan" class="view" hidden>
+      <p class="lede">Sépare les résultats du banc de tes propres essais. Un test marqué ici reste une observation personnelle.</p>
+      <article class="panel block">
+        <h2>État du moteur</h2>
+        <div id="milestones"></div>
+      </article>
+      <article class="panel block">
+        <div class="line"><h2>Ma recette interne</h2><button id="exportPlan" class="link"><i data-icon="download"></i>Exporter</button></div>
+        <p id="planCount" class="muted" role="status"></p>
+        <div id="checklist"></div>
+        <div class="line"><button class="outline" id="clearPlan">Réinitialiser</button><span class="muted" id="planStore"></span></div>
+      </article>
+    </section>
+    <p role="alert" id="error" hidden></p>
+  </main>
+  <dialog id="guide">
+    <div class="line"><h2>Utiliser l’atelier</h2><button class="square" id="closeHelp" aria-label="Fermer"><i data-icon="close"></i></button></div>
+    <p>Écoute les quatre extraits inclus. Compare Amélie et Théo, puis choisis une voix pour préparer un appel. Le son reste sur cet appareil.</p>
+    <p>Le test micro demande l’accès au microphone. Il affiche son niveau pendant 20 secondes puis se coupe. Aucune transcription n’a lieu pendant ce test.</p>
+    <p>Dans Appel et dictée, ouvre le studio de confiance sur lequel ton moteur est démarré. Ton accord et ton compte sont nécessaires. En l’absence du serveur, seuls les essais locaux sont disponibles.</p>
+    <p>Dans Performances, compare ton export JSON au banc de référence. Dans Construction, coche les vérifications faites sur tes appareils et exporte ton suivi.</p>
+    <button class="solid wide" id="goPlan">Voir la construction</button>
+  </dialog>
+  <noscript>Ouvre ce fichier dans un navigateur avec JavaScript activé.</noscript>
+  <script type="application/json" id="dataset">__DATASET__</script>
+  <script type="module" src="/demo/atelier.mjs"></script>
+</body>
+</html>

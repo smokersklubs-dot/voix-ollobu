@@ -1,0 +1,30 @@
+{
+  "scope": "loopback, synthetic PCM, no playback, simulated credits",
+  "jitterMs": [
+    50,
+    140,
+    80,
+    130
+  ],
+  "creditDelayMs": 75,
+  "clients": [
+    {
+      "lang": "fr",
+      "transcript": "Quelle est la capitale de la France ?",
+      "voice": "ff_siwis",
+      "chunks": 10,
+      "pcmMs": 1835,
+      "elapsedMs": 4954,
+      "freshSession": true
+    },
+    {
+      "lang": "en",
+      "transcript": "What is the capital of England?",
+      "voice": "am_michael",
+      "chunks": 12,
+      "pcmMs": 2176,
+      "elapsedMs": 5902,
+      "freshSession": true
+    }
+  ]
+}

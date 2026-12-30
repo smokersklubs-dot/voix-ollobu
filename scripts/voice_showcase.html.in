@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data:">
+<title>Ollobu · Studio des voix</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f0;color:#153832;font:16px/1.45 system-ui,-apple-system,sans-serif}
+main{width:min(1040px,93%);margin:auto}header,.row,.rail,.filters,.toolbar,.profile,.options{display:flex;align-items:center;gap:12px}
+header,.row,.toolbar{justify-content:space-between}header{padding:24px 0;border-bottom:1px solid #dfe3da}
+.brand{font-size:26px;letter-spacing:-1.6px;font-weight:800;display:flex;align-items:center;gap:9px}
+small,.eyebrow,time{font-size:12px;letter-spacing:.03em}small{color:#546b64}.eyebrow{font-weight:750;text-transform:uppercase;letter-spacing:.13em}
+.dot{width:7px;height:7px;border-radius:100%;display:inline-block;background:#239b76;margin-right:6px}
+h1,h2,p{margin:0}a{color:#196755;text-underline-offset:3px;font-weight:650;font-size:14px}#world{scroll-margin-top:16px}h1{font-size:clamp(32px,5vw,47px);letter-spacing:-.05em;line-height:1.15;margin:28px 0 7px}h2{font-size:23px;letter-spacing:-.04em}
+.sub{color:#4b645e;font-size:15px;margin-bottom:24px}button{border:none;background:none;cursor:pointer;font:inherit;color:inherit;padding:0;touch-action:manipulation}
+button:focus-visible{outline:3px solid #eb824e;outline-offset:3px}button:disabled{opacity:.5;cursor:default}
+.player{background:#113832;color:#f9fff8;padding:26px 32px;border-radius:26px}
+.player .eyebrow{color:#b7efce}.player .options{background:#234c45}
+.options{gap:2px;background:#e8ebe4;border-radius:30px;padding:4px;width:max-content}
+.options button,.soft{padding:9px 16px;font-size:14px;border-radius:25px;font-weight:600}
+.options button[aria-pressed=true]{background:#fff;box-shadow:0 1px 5px #19332c15}
+.player .options button[aria-pressed=true],#play{background:#cefc95;color:#153832}
+#quote{font-size:clamp(20px,3vw,30px);letter-spacing:-.03em;line-height:1.22;margin:22px 0 24px;font-weight:500}
+.rail{gap:18px}#play{display:grid;place-items:center;flex:none;width:62px;height:62px;border-radius:50%}#play svg{width:30px;height:30px}
+#track{width:100%;height:68px;display:block;cursor:pointer;min-width:0}time{font-variant-numeric:tabular-nums;white-space:nowrap;color:#c5dcd5}
+.toolbar{margin:15px 0;flex-wrap:wrap}.soft{border:1px solid #b2c7bf}.soft:not(:disabled):hover{background:#e8eee8}
+.heading{margin-top:30px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.voice{display:flex;align-items:center;justify-content:space-between;border-radius:17px;background:#fff;border:1px solid #e0e5dd;padding:8px}
+.voice:hover{border-color:#6e9789}.voice.active{border-color:#16735f;background:#edf8e7;box-shadow:inset 0 0 0 1px #16735f}
+.profile{flex:1;text-align:left;padding:7px}.profile b{font-size:17px;display:block}.avatar{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:#e5eee6;flex:none}
+.active .avatar{background:#1b6a58;color:#fff}.heart{font-size:26px;width:42px;height:44px}.heart[aria-pressed=true]{color:#a2452d}
+footer{padding:26px 0;color:#4b645e;font-size:14px}#ref{border-top:1px solid #dfe3da;margin-top:27px;padding-top:21px}
+#ref button[aria-pressed=true]{background:#113832;color:white}#ref p{font-size:14px;margin:6px 0 10px}
+#notice{color:#963921}#notice:empty{display:none}#empty{padding:15px 0}
+@media(max-width:780px){.grid{grid-template-columns:1fr 1fr}.player{padding:22px}#play{width:50px;height:50px}.rail{gap:10px}}
+@media(max-width:570px){main{width:91%}header{padding:15px 0}.brand{font-size:22px}.grid{grid-template-columns:1fr;gap:7px}
+h1{margin-top:20px}.player{padding:18px 16px;border-radius:20px}.player .row{align-items:flex-start;flex-direction:column;gap:10px}
+.eyebrow{font-size:11px}.options button,.soft{font-size:13px;padding:9px 11px}.filters{gap:4px}.toolbar{gap:8px;margin:12px 0}
+#quote{margin:14px 0;min-height:50px}.rail{display:grid;grid-template-columns:47px minmax(0,1fr);gap:0 9px}#track{height:51px}time{grid-column:2;text-align:right}
+#play{width:46px;height:46px}.profile b{font-size:16px}.heading{margin-top:24px}.sub{margin-bottom:16px}.profile{padding:4px 7px}}
+
+#world{border:1px solid #d6e3d6;border-radius:20px;margin-top:27px;padding:20px;background:#fff}
+#world p{margin:8px 0 16px}select{font:inherit;min-width:0;max-width:100%;border-radius:11px;background:#f6f7f3;border:1px solid #c9d6d2;padding:10px;color:inherit}
+#compare{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+#listen{background:#113832;color:#fff}#gain{max-width:100%}#gain button{min-height:40px}
+@media(max-width:570px){#gain button{padding:7px 10px}#world{padding:14px}#compare select{width:100%}}
+</style></head>
+<body><main id="top">
+<header><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#133b33"/><path d="M8 16v5m5-10v14m5-18v22m5-17v12m5-9v6" stroke="#cefc95" stroke-width="3" stroke-linecap="round"/></svg>Ollobu</div>
+<small><span class="dot"></span>Écoute hors ligne</small></header>
+<h1>Studio des voix</h1>
+<p class="sub">Comparez 15 voix françaises sur les mêmes phrases. Gardez vos préférées pour votre compagnon. <a id="jump" href="#world" hidden>Écouter les autres langues ↓</a></p>
+<section class="player" aria-label="Lecteur">
+<div class="row"><span id="who" class="eyebrow" aria-live="polite"></span>
+<div class="options" id="phrase" role="group" aria-label="Phrase"><button data-set="pause">Question</button><button data-set="atelier">Livraison</button></div></div>
+<p id="quote"></p>
+<div class="rail"><button id="play" aria-label="Lire"></button>
+<svg id="track" viewBox="0 0 410 100" preserveAspectRatio="none" role="img" aria-label="Énergie et progression du son réglé"></svg>
+<time id="time"></time></div>
+</section>
+<div class="toolbar"><div class="options" id="gain" role="group" aria-label="Niveau"><button data-set="raw">Son brut</button><button data-set="balanced">Ajusté</button><button data-set="expressive">Expressif</button></div><small id="hint">Volume ajusté, durée identique.</small></div>
+<p id="notice" role="alert"></p>
+<div class="row heading"><h2>Voix <span id="count"></span></h2><button class="soft" id="export" disabled>Exporter les favoris</button></div>
+<div class="toolbar"><div class="options" id="filter" role="group" aria-label="Filtrer">
+<button data-set="all">Toutes</button><button data-set="female">Femmes</button><button data-set="male">Hommes</button><button data-set="fav">Favoris <span id="total">0</span></button></div><small>Cliquez sur un nom pour écouter.</small></div>
+<section class="grid" id="voices" aria-label="Catalogue des voix"></section>
+<p id="empty" hidden>Appuyez sur le cœur d’une voix pour l’ajouter à vos favoris.</p>
+<section id="world" hidden><div class="eyebrow">Laboratoire multilingue</div><h2 id="labs"></h2>
+<p>Écoutez une phrase de livraison et comparez ce que Whisper a reconnu. Le test porte sur un seul exemple synthétique par voix.</p>
+<div id="compare"><select id="lang" aria-label="Langue du test"></select><select id="speaker" aria-label="Voix du test"></select><button class="soft" id="listen">Écouter</button></div>
+<small>Texte à lire</small><p id="target" dir="auto"></p>
+<small>Transcription automatique</small><p id="heard" dir="auto"></p>
+<small id="match"></small><p style="margin-bottom:0"><a href="#top">↑ Retour aux voix françaises</a></p></section>
+<section id="ref" hidden><h2>Vos références V2</h2><p>Les extraits d’origine utilisent un autre texte. Comparez les timbres à l’oreille.</p><div class="filters" id="older"></div></section>
+<footer>Voix synthétiques KittenTTS 2 et Kokoro · Aucun accès au micro. La sélection reste en mémoire jusqu’à la fermeture de cette page. L’export JSON contient uniquement les noms, identifiants et réglages choisis.</footer>
+<audio id="sound" preload="metadata"></audio></main>
+<script>
+'use strict';
+const {clips,phrases,reference,world}=__VOICE_DATA__;
+const $=id=>document.getElementById(id), sound=$('sound'), favorites=new Set();
+let voice=clips[0], phrase='pause', gain='balanced', filter='all', old='', revision=0;
+const icon=on=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+(on?'M5 4h5v16H5z M14 4h5v16h-5z':'M6 3.5L21 12 6 20.5Z')+'"/></svg>';
+const set=(b,on)=>b.setAttribute('aria-pressed',String(on));
+function group(id,value,select){
+  for(const b of $(id).children){
+    set(b,b.dataset.set===value);
+    b.onclick=()=>{ for(const k of $(id).children)set(k,b===k);select(b.dataset.set) };
+  }
+}
+function controls(){
+  const playing=!sound.paused&&!sound.ended;
+  $('play').innerHTML=icon(playing&&!old);
+  $('play').setAttribute('aria-label',playing&&!old?'Pause':'Lire '+voice.name);
+  for(const box of $('voices').children){
+    const active=box.dataset.id===voice.id&&!old;
+    box.classList.toggle('active',active);
+    box.querySelector('.avatar').innerHTML=icon(active&&playing);
+    box.querySelector('button').setAttribute('aria-label',(active&&playing?'Pause ':'Écouter ')+box.dataset.name);
+  }
+  $('listen').textContent=playing&&old==='lab'?'Pause':'Écouter';
+  for(const b of $('older').children){
+    const active=old===b.dataset.name&&playing;
+    set(b,active);b.textContent=(active?'Pause · ':'Écouter · ')+b.dataset.name;
+  }
+}
+function draw(){
+  const sample=voice.samples[phrase], now=old?0:sound.currentTime;
+  const stamp=t=>'0:'+String(Math.floor(t)).padStart(2,'0')+'.'+Math.floor(t*10)%10;
+  $('time').textContent=stamp(now)+' / '+stamp(sample.duration);
+  const items=$('track').children;
+  for(let i=0;i<items.length;i++) items[i].setAttribute('fill',i<items.length*now/sample.duration?'#cefc95':'#7daaa1');
+}
+function start(){
+  const id=revision;
+  sound.play().catch(e=>{if(id===revision&&e.name!=='AbortError')$('notice').textContent='Lecture bloquée. Ouvrez le fichier dans un navigateur et appuyez sur Lire.';});
+}
+function change(play=false,ref=''){
+  ++revision;sound.pause();old=ref;$('notice').textContent='';
+  const sample=voice.samples[phrase];
+  sound.src=old==='lab'?world[Number($('speaker').value)].audio:old?reference[old]:sample[gain];
+  $('hint').textContent=({raw:'Sortie brute du modèle.',balanced:'Volume ajusté, durée identique.',expressive:phrase==='pause'?'Volume ajusté et intonation chaleureuse.':'Volume ajusté et intonation enjouée.'})[gain];
+  $('who').textContent=voice.name+'  /  '+voice.pack+'  ·  FR';
+  $('quote').textContent='« '+phrases[phrase]+' »';
+  $('track').innerHTML=sample.bars.map((h,i)=>'<rect x="'+(i*5)+'" width="3" rx="1.5" y="'+((100-h)/2)+'" height="'+h+'"/>').join('');
+  draw();controls();if(play)start();
+}
+function toggle(){if(old)change(true);else if(sound.paused)start();else sound.pause()}
+function list(){
+  const shown=clips.filter(v=>filter==='all'||filter===v.gender||(filter==='fav'&&favorites.has(v.id)));
+  $('voices').replaceChildren();$('empty').hidden=!!shown.length;
+  $('count').textContent='· '+shown.length;$('total').textContent=favorites.size;$('export').disabled=!favorites.size;
+  for(const v of shown){
+    const box=document.createElement('article');box.className='voice';box.dataset.id=v.id;box.dataset.name=v.name;
+    box.innerHTML='<button class="profile"><span class="avatar"></span><span><b></b><small></small></span></button><button class="heart"></button>';
+    box.querySelector('b').textContent=v.name;
+    box.querySelector('small').textContent=(v.gender==='female'?'Féminine':'Masculine')+' · '+v.pack;
+    box.querySelector('.profile').onclick=()=>{if(v===voice&&!old)toggle();else{voice=v;change(true)}};
+    const h=box.querySelector('.heart');set(h,favorites.has(v.id));h.textContent=favorites.has(v.id)?'♥':'♡';
+    h.setAttribute('aria-label','Favori '+v.name);
+    h.onclick=()=>{if(favorites.has(v.id))favorites.delete(v.id);else favorites.add(v.id);list();$('voices').querySelector('[data-id="'+v.id+'"] .heart')?.focus({preventScroll:true})};
+    $('voices').append(box);
+  }
+  controls();
+}
+$('export').onclick=()=>{
+  const data={voices:clips.filter(v=>favorites.has(v.id)).map(({id,name})=>({id,name})),gain,phrase};
+  const link=document.createElement('a');link.download='Ollobu-favoris.json';
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+$('play').onclick=toggle;
+$('track').onclick=e=>{if(!old&&Number.isFinite(sound.duration))sound.currentTime=sound.duration*(e.clientX-e.currentTarget.getBoundingClientRect().left)/e.currentTarget.clientWidth};
+for(const name of Object.keys(reference)){
+  $('ref').hidden=false;
+  const b=document.createElement('button');b.className='soft';b.dataset.name=name;
+  b.onclick=()=>old===name&&!sound.paused?sound.pause():change(true,name);$('older').append(b);
+}
+if(world.length){
+  const names={fr:'Français',en:'Anglais',zh:'Mandarin',es:'Espagnol',it:'Italien',pt:'Portugais du Brésil',hi:'Hindi'};
+  $('world').hidden=false;$('jump').hidden=false;
+  for(const [key,name] of Object.entries(names)){
+    const count=world.filter(r=>r.lang===key).length;
+    if(count)$('lang').add(new Option(name+' · '+count,key));
+  }
+  $('labs').textContent=world.length+' profils en '+$('lang').length+' langues';
+  $('speaker').onchange=()=>{
+    if(old==='lab')change();
+    const row=world[Number($('speaker').value)];
+    $('target').textContent=row.phrase;$('heard').textContent=row.heard||'Aucune transcription';
+    for(const id of ['target','heard'])$(id).lang=row.lang;
+    const traditional=row.lang==='zh'&&row.phrase==='你好，你的订单已经准备好了。'&&row.heard.replace(/[，,。\s]/g,'')==='你好你的訂單已經準備好了';
+    $('match').textContent=row.exact?'Texte identique après normalisation.':traditional?'Même phrase en caractères traditionnels. Le comptage strict distingue les deux écritures.':'Différence détectée. Vérifiez la prononciation et la transcription.';
+  };
+  $('lang').onchange=()=>{
+    $('speaker').replaceChildren();
+    world.forEach((v,i)=>{if(v.lang===$('lang').value)$('speaker').add(new Option(v.label+' · '+v.id,i))});
+    $('speaker').onchange();
+  };
+  $('lang').onchange();
+  $('listen').onclick=()=>old==='lab'&&!sound.paused?sound.pause():change(true,'lab');
+}
+group('phrase',phrase,v=>{phrase=v;change(!sound.paused&&!old)});
+group('gain',gain,v=>{gain=v;change(!sound.paused&&!old)});
+group('filter',filter,v=>{filter=v;list()});
+sound.ontimeupdate=draw;sound.onplay=sound.onpause=sound.onended=()=>{controls();draw()};
+sound.onerror=()=>{$('notice').textContent='Format non lisible avec ce navigateur.'};
+list();change();
+</script></body></html>

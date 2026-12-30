@@ -1,0 +1,281 @@
+[
+  {
+    "model": "qwen3:0.6b",
+    "layer": "sha256:7f4030143c1c477224c5434f8272c662a8b042079a0a584f0a27a1684fe2e1fa",
+    "threads": 4,
+    "backend": "llama.cpp CPU, Q4_K_M",
+    "rows": [
+      {
+        "index": 1,
+        "lang": "fr",
+        "firstMs": 286,
+        "totalMs": 402,
+        "complete": true,
+        "score": "non reconnu",
+        "answer": "Mme. Chabert."
+      },
+      {
+        "index": 2,
+        "lang": "fr",
+        "firstMs": 344,
+        "totalMs": 359,
+        "complete": true,
+        "score": "non reconnu",
+        "answer": "7"
+      },
+      {
+        "index": 3,
+        "lang": "fr",
+        "firstMs": 431,
+        "totalMs": 493,
+        "complete": true,
+        "score": "exact",
+        "answer": "631."
+      },
+      {
+        "index": 4,
+        "lang": "en",
+        "firstMs": 245,
+        "totalMs": 353,
+        "complete": true,
+        "score": "équivalent",
+        "answer": "The capital of Portugal is Lisbon."
+      },
+      {
+        "index": 5,
+        "lang": "en",
+        "firstMs": 270,
+        "totalMs": 396,
+        "complete": true,
+        "score": "non reconnu",
+        "answer": "6 boxes can fit 8 cards."
+      },
+      {
+        "index": 6,
+        "lang": "en",
+        "firstMs": 374,
+        "totalMs": 467,
+        "complete": true,
+        "score": "équivalent",
+        "answer": "Order 294."
+      },
+      {
+        "index": 7,
+        "lang": "zh",
+        "firstMs": 263,
+        "totalMs": 331,
+        "complete": true,
+        "score": "non reconnu",
+        "answer": "中国首都北京。"
+      },
+      {
+        "index": 8,
+        "lang": "zh",
+        "firstMs": 277,
+        "totalMs": 417,
+        "complete": true,
+        "score": "équivalent",
+        "answer": "5箱共有45个盒子。"
+      },
+      {
+        "index": 9,
+        "lang": "zh",
+        "firstMs": 380,
+        "totalMs": 485,
+        "complete": true,
+        "score": "équivalent",
+        "answer": "批号735。"
+      }
+    ],
+    "exact": 1,
+    "recognized": 5,
+    "firstMedianMs": 286,
+    "totalMedianMs": 402
+  },
+  {
+    "model": "qwen3:1.7b",
+    "layer": "sha256:3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6",
+    "threads": 4,
+    "backend": "llama.cpp CPU, Q4_K_M",
+    "rows": [
+      {
+        "index": 1,
+        "lang": "fr",
+        "firstMs": 788,
+        "totalMs": 886,
+        "complete": true,
+        "score": "exact",
+        "answer": "Victor Hugo"
+      },
+      {
+        "index": 2,
+        "lang": "fr",
+        "firstMs": 949,
+        "totalMs": 1182,
+        "complete": true,
+        "score": "non reconnu",
+        "answer": "12×7=84"
+      },
+      {
+        "index": 3,
+        "lang": "fr",
+        "firstMs": 1194,
+        "totalMs": 1296,
+        "complete": true,
+        "score": "exact",
+        "answer": "631"
+      },
+      {
+        "index": 4,
+        "lang": "en",
+        "firstMs": 660,
+        "totalMs": 759,
+        "complete": true,
+        "score": "exact",
+        "answer": "Lisbon"
+      },
+      {
+        "index": 5,
+        "lang": "en",
+        "firstMs": 731,
+        "totalMs": 1207,
+        "complete": true,
+        "score": "non reconnu",
+        "answer": "6 boxes × 8 cards per box = 48 cards."
+      },
+      {
+        "index": 6,
+        "lang": "en",
+        "firstMs": 1014,
+        "totalMs": 1114,
+        "complete": true,
+        "score": "non reconnu",
+        "answer": "123"
+      },
+      {
+        "index": 7,
+        "lang": "zh",
+        "firstMs": 700,
+        "totalMs": 738,
+        "complete": true,
+        "score": "exact",
+        "answer": "北京"
+      },
+      {
+        "index": 8,
+        "lang": "zh",
+        "firstMs": 800,
+        "totalMs": 875,
+        "complete": true,
+        "score": "exact",
+        "answer": "45"
+      },
+      {
+        "index": 9,
+        "lang": "zh",
+        "firstMs": 1067,
+        "totalMs": 1168,
+        "complete": true,
+        "score": "exact",
+        "answer": "735"
+      }
+    ],
+    "exact": 6,
+    "recognized": 6,
+    "firstMedianMs": 800,
+    "totalMedianMs": 1114
+  },
+  {
+    "model": "qwen3:4b-instruct",
+    "layer": "sha256:85e4a5b7b8ef0e48af0e8658f5aaab9c2324c76c1641493f4d1e25fce54b18b9",
+    "threads": 4,
+    "backend": "llama.cpp CPU, Q4_K_M",
+    "rows": [
+      {
+        "index": 1,
+        "lang": "fr",
+        "firstMs": 1772,
+        "totalMs": 1977,
+        "complete": true,
+        "score": "exact",
+        "answer": "Victor Hugo"
+      },
+      {
+        "index": 2,
+        "lang": "fr",
+        "firstMs": 2292,
+        "totalMs": 2425,
+        "complete": true,
+        "score": "exact",
+        "answer": "84"
+      },
+      {
+        "index": 3,
+        "lang": "fr",
+        "firstMs": 2764,
+        "totalMs": 2963,
+        "complete": true,
+        "score": "non reconnu",
+        "answer": "632"
+      },
+      {
+        "index": 4,
+        "lang": "en",
+        "firstMs": 1480,
+        "totalMs": 1682,
+        "complete": true,
+        "score": "exact",
+        "answer": "Lisbon"
+      },
+      {
+        "index": 5,
+        "lang": "en",
+        "firstMs": 1699,
+        "totalMs": 1839,
+        "complete": true,
+        "score": "exact",
+        "answer": "48"
+      },
+      {
+        "index": 6,
+        "lang": "en",
+        "firstMs": 2358,
+        "totalMs": 2561,
+        "complete": true,
+        "score": "exact",
+        "answer": "294"
+      },
+      {
+        "index": 7,
+        "lang": "zh",
+        "firstMs": 1518,
+        "totalMs": 1591,
+        "complete": true,
+        "score": "exact",
+        "answer": "北京"
+      },
+      {
+        "index": 8,
+        "lang": "zh",
+        "firstMs": 1793,
+        "totalMs": 1932,
+        "complete": true,
+        "score": "exact",
+        "answer": "45"
+      },
+      {
+        "index": 9,
+        "lang": "zh",
+        "firstMs": 2472,
+        "totalMs": 2681,
+        "complete": true,
+        "score": "exact",
+        "answer": "735"
+      }
+    ],
+    "exact": 8,
+    "recognized": 8,
+    "firstMedianMs": 1793,
+    "totalMedianMs": 1977
+  }
+]

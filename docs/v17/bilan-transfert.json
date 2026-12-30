@@ -1,0 +1,149 @@
+{
+  "passes": 1,
+  "reference": {
+    "all": {
+      "attempts": 9,
+      "confirmed": 9,
+      "failed": 0,
+      "clarifications": 1,
+      "below800": 6,
+      "p50Ms": 610,
+      "p90Ms": 1309,
+      "maxMs": 1309,
+      "phases": {
+        "lastInputToFinal": {
+          "p50Ms": 421,
+          "p90Ms": 680,
+          "maxMs": 680
+        },
+        "finalToFirstClause": {
+          "p50Ms": 0,
+          "p90Ms": 379,
+          "maxMs": 379
+        },
+        "firstClauseToOutput": {
+          "p50Ms": 185,
+          "p90Ms": 321,
+          "maxMs": 321
+        }
+      },
+      "missedBeforeFinal": 0,
+      "missedWhileGenerating": 2,
+      "missedWhileRendering": 0
+    },
+    "llm": {
+      "attempts": 6,
+      "confirmed": 6,
+      "failed": 0,
+      "clarifications": 0,
+      "below800": 4,
+      "p50Ms": 670.5,
+      "p90Ms": 1309,
+      "maxMs": 1309,
+      "phases": {
+        "lastInputToFinal": {
+          "p50Ms": 422.5,
+          "p90Ms": 680,
+          "maxMs": 680
+        },
+        "finalToFirstClause": {
+          "p50Ms": 36.5,
+          "p90Ms": 379,
+          "maxMs": 379
+        },
+        "firstClauseToOutput": {
+          "p50Ms": 215.5,
+          "p90Ms": 321,
+          "maxMs": 321
+        }
+      },
+      "missedBeforeFinal": 0,
+      "missedWhileGenerating": 2,
+      "missedWhileRendering": 0
+    }
+  },
+  "candidate": {
+    "all": {
+      "attempts": 9,
+      "confirmed": 9,
+      "failed": 0,
+      "clarifications": 1,
+      "below800": 7,
+      "p50Ms": 590,
+      "p90Ms": 1180,
+      "maxMs": 1180,
+      "phases": {
+        "lastInputToFinal": {
+          "p50Ms": 424,
+          "p90Ms": 681,
+          "maxMs": 681
+        },
+        "finalToFirstClause": {
+          "p50Ms": 1,
+          "p90Ms": 393,
+          "maxMs": 393
+        },
+        "firstClauseToOutput": {
+          "p50Ms": 160,
+          "p90Ms": 276,
+          "maxMs": 276
+        }
+      },
+      "missedBeforeFinal": 0,
+      "missedWhileGenerating": 1,
+      "missedWhileRendering": 0
+    },
+    "llm": {
+      "attempts": 6,
+      "confirmed": 6,
+      "failed": 0,
+      "clarifications": 0,
+      "below800": 5,
+      "p50Ms": 615.0,
+      "p90Ms": 1180,
+      "maxMs": 1180,
+      "phases": {
+        "lastInputToFinal": {
+          "p50Ms": 427.5,
+          "p90Ms": 681,
+          "maxMs": 681
+        },
+        "finalToFirstClause": {
+          "p50Ms": 1.0,
+          "p90Ms": 393,
+          "maxMs": 393
+        },
+        "firstClauseToOutput": {
+          "p50Ms": 153.0,
+          "p90Ms": 276,
+          "maxMs": 276
+        }
+      },
+      "missedBeforeFinal": 0,
+      "missedWhileGenerating": 1,
+      "missedWhileRendering": 0
+    }
+  },
+  "changedTextOrSourceOnCompletePairs": [
+    8,
+    9
+  ],
+  "changedByField": {
+    "recognized": [
+      9
+    ],
+    "source": [],
+    "answer": [
+      8
+    ]
+  },
+  "sameTextLlmOnsetDelta": {
+    "pairs": 5,
+    "p50Ms": -36,
+    "p90Ms": -30,
+    "maxMs": -30
+  },
+  "require800Met": false,
+  "physical": false,
+  "semanticsVerified": false
+}

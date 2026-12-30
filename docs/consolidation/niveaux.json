@@ -1,0 +1,623 @@
+{
+  "corpus": {
+    "calibration": {
+      "bonjour": "Bonjour, comment vas-tu ce matin ?",
+      "demain": "Le colis arrivera demain matin.",
+      "choix": "D’accord, je vais vérifier les couleurs."
+    },
+    "validation": {
+      "pause": "On reprend là où tu t’es arrêté ?",
+      "atelier": "Les boîtes sont prêtes pour la livraison."
+    }
+  },
+  "packRevisions": {
+    "pico": "a5632deac7d92f6178db814d933eba746a97f2dc",
+    "nano": "0843ae614780b04e4260c91b601e374c4b81250d",
+    "mini": "8e89ae2a718ee4bb893c67d67657e520e6112faf"
+  },
+  "format": "PCM s16le mono 24000 Hz",
+  "meter": "FFmpeg ebur128=peak=true, integrated LUFS and estimated dBTP",
+  "meterVersion": "7.1.6-0+deb13u1",
+  "targetLUFS": -23.6,
+  "gainUsedDB": {
+    "ff_amelie": 2.5,
+    "ff_lea": -0.1,
+    "fm_theo": 1.2,
+    "fm_baptiste": -5.8,
+    "ff_juliette": 0.0,
+    "fm_gabriel": -5.9,
+    "fm_nicolas": -0.5,
+    "ff_camille": 3.7,
+    "ff_chloe": 4.7,
+    "ff_manon": 1.2,
+    "fm_louis": 1.2,
+    "fm_antoine": -3.5,
+    "fm_julien": -5.5,
+    "fm_mathis": -2.8,
+    "fm_etienne": 4.6
+  },
+  "gainFittedDB": {
+    "ff_amelie": 2.5,
+    "ff_lea": -0.1,
+    "fm_theo": 1.2,
+    "fm_baptiste": -5.8,
+    "ff_juliette": 0.0,
+    "fm_gabriel": -5.9,
+    "fm_nicolas": -0.5,
+    "ff_camille": 3.7,
+    "ff_chloe": 4.7,
+    "ff_manon": 1.2,
+    "fm_louis": 1.2,
+    "fm_antoine": -3.5,
+    "fm_julien": -5.5,
+    "fm_mathis": -2.8,
+    "fm_etienne": 4.6
+  },
+  "validationSpanLU": {
+    "pause": {
+      "rawLUFS": 10.0,
+      "outputLUFS": 3.0
+    },
+    "atelier": {
+      "rawLUFS": 10.0,
+      "outputLUFS": 2.7
+    }
+  },
+  "measurements": {
+    "ff_amelie": {
+      "bonjour": {
+        "samples": 47206,
+        "rawLUFS": -26.5,
+        "outputLUFS": -24.0,
+        "rawTruePeakDBTP": -13.3,
+        "outputTruePeakDBTP": -10.8
+      },
+      "demain": {
+        "samples": 41738,
+        "rawLUFS": -25.3,
+        "outputLUFS": -22.8,
+        "rawTruePeakDBTP": -10.0,
+        "outputTruePeakDBTP": -7.5
+      },
+      "choix": {
+        "samples": 51487,
+        "rawLUFS": -26.1,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -11.7,
+        "outputTruePeakDBTP": -9.2
+      },
+      "pause": {
+        "samples": 42187,
+        "rawLUFS": -26.6,
+        "outputLUFS": -24.1,
+        "rawTruePeakDBTP": -10.4,
+        "outputTruePeakDBTP": -7.9
+      },
+      "atelier": {
+        "samples": 45960,
+        "rawLUFS": -26.6,
+        "outputLUFS": -24.1,
+        "rawTruePeakDBTP": -9.7,
+        "outputTruePeakDBTP": -7.2
+      }
+    },
+    "ff_lea": {
+      "bonjour": {
+        "samples": 47599,
+        "rawLUFS": -23.5,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -8.6,
+        "outputTruePeakDBTP": -8.7
+      },
+      "demain": {
+        "samples": 41058,
+        "rawLUFS": -23.4,
+        "outputLUFS": -23.5,
+        "rawTruePeakDBTP": -6.0,
+        "outputTruePeakDBTP": -6.1
+      },
+      "choix": {
+        "samples": 52322,
+        "rawLUFS": -23.5,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -6.9,
+        "outputTruePeakDBTP": -7.0
+      },
+      "pause": {
+        "samples": 42630,
+        "rawLUFS": -23.6,
+        "outputLUFS": -23.7,
+        "rawTruePeakDBTP": -8.1,
+        "outputTruePeakDBTP": -8.2
+      },
+      "atelier": {
+        "samples": 44474,
+        "rawLUFS": -24.0,
+        "outputLUFS": -24.1,
+        "rawTruePeakDBTP": -7.7,
+        "outputTruePeakDBTP": -7.8
+      }
+    },
+    "fm_theo": {
+      "bonjour": {
+        "samples": 50307,
+        "rawLUFS": -26.0,
+        "outputLUFS": -24.8,
+        "rawTruePeakDBTP": -5.6,
+        "outputTruePeakDBTP": -4.4
+      },
+      "demain": {
+        "samples": 46724,
+        "rawLUFS": -24.5,
+        "outputLUFS": -23.3,
+        "rawTruePeakDBTP": -6.1,
+        "outputTruePeakDBTP": -4.9
+      },
+      "choix": {
+        "samples": 56050,
+        "rawLUFS": -24.8,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -5.4,
+        "outputTruePeakDBTP": -4.2
+      },
+      "pause": {
+        "samples": 45810,
+        "rawLUFS": -25.5,
+        "outputLUFS": -24.3,
+        "rawTruePeakDBTP": -5.9,
+        "outputTruePeakDBTP": -4.7
+      },
+      "atelier": {
+        "samples": 49134,
+        "rawLUFS": -25.1,
+        "outputLUFS": -23.9,
+        "rawTruePeakDBTP": -5.0,
+        "outputTruePeakDBTP": -3.8
+      }
+    },
+    "fm_baptiste": {
+      "bonjour": {
+        "samples": 42555,
+        "rawLUFS": -17.1,
+        "outputLUFS": -22.9,
+        "rawTruePeakDBTP": -0.3,
+        "outputTruePeakDBTP": -6.1
+      },
+      "demain": {
+        "samples": 40593,
+        "rawLUFS": -17.8,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -0.4,
+        "outputTruePeakDBTP": -6.2
+      },
+      "choix": {
+        "samples": 48468,
+        "rawLUFS": -18.0,
+        "outputLUFS": -23.8,
+        "rawTruePeakDBTP": -0.3,
+        "outputTruePeakDBTP": -6.1
+      },
+      "pause": {
+        "samples": 39365,
+        "rawLUFS": -18.3,
+        "outputLUFS": -24.1,
+        "rawTruePeakDBTP": -0.4,
+        "outputTruePeakDBTP": -6.2
+      },
+      "atelier": {
+        "samples": 45058,
+        "rawLUFS": -18.9,
+        "outputLUFS": -24.7,
+        "rawTruePeakDBTP": -0.4,
+        "outputTruePeakDBTP": -6.2
+      }
+    },
+    "ff_juliette": {
+      "bonjour": {
+        "samples": 48266,
+        "rawLUFS": -23.7,
+        "outputLUFS": -23.7,
+        "rawTruePeakDBTP": -10.0,
+        "outputTruePeakDBTP": -10.0
+      },
+      "demain": {
+        "samples": 44545,
+        "rawLUFS": -23.3,
+        "outputLUFS": -23.3,
+        "rawTruePeakDBTP": -9.9,
+        "outputTruePeakDBTP": -9.9
+      },
+      "choix": {
+        "samples": 49851,
+        "rawLUFS": -23.6,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -10.3,
+        "outputTruePeakDBTP": -10.3
+      },
+      "pause": {
+        "samples": 45830,
+        "rawLUFS": -23.7,
+        "outputLUFS": -23.7,
+        "rawTruePeakDBTP": -9.4,
+        "outputTruePeakDBTP": -9.4
+      },
+      "atelier": {
+        "samples": 53496,
+        "rawLUFS": -23.9,
+        "outputLUFS": -23.9,
+        "rawTruePeakDBTP": -9.5,
+        "outputTruePeakDBTP": -9.5
+      }
+    },
+    "fm_gabriel": {
+      "bonjour": {
+        "samples": 47740,
+        "rawLUFS": -17.7,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -1.6,
+        "outputTruePeakDBTP": -7.5
+      },
+      "demain": {
+        "samples": 44962,
+        "rawLUFS": -17.3,
+        "outputLUFS": -23.2,
+        "rawTruePeakDBTP": -2.6,
+        "outputTruePeakDBTP": -8.5
+      },
+      "choix": {
+        "samples": 47883,
+        "rawLUFS": -17.7,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -2.1,
+        "outputTruePeakDBTP": -8.0
+      },
+      "pause": {
+        "samples": 45268,
+        "rawLUFS": -17.5,
+        "outputLUFS": -23.4,
+        "rawTruePeakDBTP": -2.3,
+        "outputTruePeakDBTP": -8.2
+      },
+      "atelier": {
+        "samples": 49852,
+        "rawLUFS": -17.4,
+        "outputLUFS": -23.3,
+        "rawTruePeakDBTP": -2.0,
+        "outputTruePeakDBTP": -7.9
+      }
+    },
+    "fm_nicolas": {
+      "bonjour": {
+        "samples": 48987,
+        "rawLUFS": -23.1,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -8.9,
+        "outputTruePeakDBTP": -9.4
+      },
+      "demain": {
+        "samples": 64400,
+        "rawLUFS": -23.5,
+        "outputLUFS": -24.0,
+        "rawTruePeakDBTP": -10.5,
+        "outputTruePeakDBTP": -11.0
+      },
+      "choix": {
+        "samples": 45918,
+        "rawLUFS": -23.1,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -10.1,
+        "outputTruePeakDBTP": -10.6
+      },
+      "pause": {
+        "samples": 44796,
+        "rawLUFS": -23.3,
+        "outputLUFS": -23.8,
+        "rawTruePeakDBTP": -10.1,
+        "outputTruePeakDBTP": -10.6
+      },
+      "atelier": {
+        "samples": 50280,
+        "rawLUFS": -23.3,
+        "outputLUFS": -23.8,
+        "rawTruePeakDBTP": -9.9,
+        "outputTruePeakDBTP": -10.4
+      }
+    },
+    "ff_camille": {
+      "bonjour": {
+        "samples": 44170,
+        "rawLUFS": -28.1,
+        "outputLUFS": -24.4,
+        "rawTruePeakDBTP": -14.5,
+        "outputTruePeakDBTP": -10.8
+      },
+      "demain": {
+        "samples": 44314,
+        "rawLUFS": -26.3,
+        "outputLUFS": -22.6,
+        "rawTruePeakDBTP": -8.2,
+        "outputTruePeakDBTP": -4.5
+      },
+      "choix": {
+        "samples": 50453,
+        "rawLUFS": -27.3,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -11.2,
+        "outputTruePeakDBTP": -7.5
+      },
+      "pause": {
+        "samples": 45827,
+        "rawLUFS": -26.9,
+        "outputLUFS": -23.2,
+        "rawTruePeakDBTP": -11.5,
+        "outputTruePeakDBTP": -7.8
+      },
+      "atelier": {
+        "samples": 50924,
+        "rawLUFS": -27.4,
+        "outputLUFS": -23.7,
+        "rawTruePeakDBTP": -11.3,
+        "outputTruePeakDBTP": -7.6
+      }
+    },
+    "ff_chloe": {
+      "bonjour": {
+        "samples": 47096,
+        "rawLUFS": -28.3,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -15.9,
+        "outputTruePeakDBTP": -11.2
+      },
+      "demain": {
+        "samples": 45754,
+        "rawLUFS": -28.3,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -12.9,
+        "outputTruePeakDBTP": -8.2
+      },
+      "choix": {
+        "samples": 49410,
+        "rawLUFS": -26.6,
+        "outputLUFS": -21.9,
+        "rawTruePeakDBTP": -10.1,
+        "outputTruePeakDBTP": -5.4
+      },
+      "pause": {
+        "samples": 46983,
+        "rawLUFS": -26.9,
+        "outputLUFS": -22.2,
+        "rawTruePeakDBTP": -9.6,
+        "outputTruePeakDBTP": -4.9
+      },
+      "atelier": {
+        "samples": 52766,
+        "rawLUFS": -26.9,
+        "outputLUFS": -22.2,
+        "rawTruePeakDBTP": -6.9,
+        "outputTruePeakDBTP": -2.2
+      }
+    },
+    "ff_manon": {
+      "bonjour": {
+        "samples": 42936,
+        "rawLUFS": -24.9,
+        "outputLUFS": -23.7,
+        "rawTruePeakDBTP": -10.5,
+        "outputTruePeakDBTP": -9.3
+      },
+      "demain": {
+        "samples": 44392,
+        "rawLUFS": -23.9,
+        "outputLUFS": -22.7,
+        "rawTruePeakDBTP": -7.3,
+        "outputTruePeakDBTP": -6.1
+      },
+      "choix": {
+        "samples": 50289,
+        "rawLUFS": -24.8,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -9.4,
+        "outputTruePeakDBTP": -8.2
+      },
+      "pause": {
+        "samples": 46256,
+        "rawLUFS": -24.5,
+        "outputLUFS": -23.3,
+        "rawTruePeakDBTP": -8.2,
+        "outputTruePeakDBTP": -7.0
+      },
+      "atelier": {
+        "samples": 50678,
+        "rawLUFS": -25.2,
+        "outputLUFS": -24.0,
+        "rawTruePeakDBTP": -8.0,
+        "outputTruePeakDBTP": -6.8
+      }
+    },
+    "fm_louis": {
+      "bonjour": {
+        "samples": 44707,
+        "rawLUFS": -24.8,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -7.2,
+        "outputTruePeakDBTP": -6.0
+      },
+      "demain": {
+        "samples": 43363,
+        "rawLUFS": -26.5,
+        "outputLUFS": -25.3,
+        "rawTruePeakDBTP": -7.4,
+        "outputTruePeakDBTP": -6.2
+      },
+      "choix": {
+        "samples": 54939,
+        "rawLUFS": -23.3,
+        "outputLUFS": -22.1,
+        "rawTruePeakDBTP": -3.1,
+        "outputTruePeakDBTP": -1.9
+      },
+      "pause": {
+        "samples": 48054,
+        "rawLUFS": -23.9,
+        "outputLUFS": -22.7,
+        "rawTruePeakDBTP": -4.9,
+        "outputTruePeakDBTP": -3.7
+      },
+      "atelier": {
+        "samples": 53578,
+        "rawLUFS": -23.3,
+        "outputLUFS": -22.1,
+        "rawTruePeakDBTP": -4.2,
+        "outputTruePeakDBTP": -3.0
+      }
+    },
+    "fm_antoine": {
+      "bonjour": {
+        "samples": 47426,
+        "rawLUFS": -20.1,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -6.2,
+        "outputTruePeakDBTP": -9.7
+      },
+      "demain": {
+        "samples": 44612,
+        "rawLUFS": -19.6,
+        "outputLUFS": -23.1,
+        "rawTruePeakDBTP": -5.5,
+        "outputTruePeakDBTP": -9.0
+      },
+      "choix": {
+        "samples": 51980,
+        "rawLUFS": -20.7,
+        "outputLUFS": -24.2,
+        "rawTruePeakDBTP": -5.4,
+        "outputTruePeakDBTP": -8.9
+      },
+      "pause": {
+        "samples": 49418,
+        "rawLUFS": -21.0,
+        "outputLUFS": -24.5,
+        "rawTruePeakDBTP": -4.4,
+        "outputTruePeakDBTP": -7.9
+      },
+      "atelier": {
+        "samples": 55821,
+        "rawLUFS": -21.3,
+        "outputLUFS": -24.8,
+        "rawTruePeakDBTP": -4.3,
+        "outputTruePeakDBTP": -7.8
+      }
+    },
+    "fm_julien": {
+      "bonjour": {
+        "samples": 45844,
+        "rawLUFS": -18.1,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -0.1,
+        "outputTruePeakDBTP": -5.6
+      },
+      "demain": {
+        "samples": 43800,
+        "rawLUFS": -18.9,
+        "outputLUFS": -24.4,
+        "rawTruePeakDBTP": -0.3,
+        "outputTruePeakDBTP": -5.8
+      },
+      "choix": {
+        "samples": 48781,
+        "rawLUFS": -18.1,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -0.4,
+        "outputTruePeakDBTP": -5.9
+      },
+      "pause": {
+        "samples": 46812,
+        "rawLUFS": -19.7,
+        "outputLUFS": -25.2,
+        "rawTruePeakDBTP": -0.3,
+        "outputTruePeakDBTP": -5.8
+      },
+      "atelier": {
+        "samples": 45238,
+        "rawLUFS": -17.5,
+        "outputLUFS": -23.0,
+        "rawTruePeakDBTP": -0.3,
+        "outputTruePeakDBTP": -5.8
+      }
+    },
+    "fm_mathis": {
+      "bonjour": {
+        "samples": 41277,
+        "rawLUFS": -21.1,
+        "outputLUFS": -23.9,
+        "rawTruePeakDBTP": -4.2,
+        "outputTruePeakDBTP": -7.0
+      },
+      "demain": {
+        "samples": 38109,
+        "rawLUFS": -20.8,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -2.6,
+        "outputTruePeakDBTP": -5.4
+      },
+      "choix": {
+        "samples": 41427,
+        "rawLUFS": -20.7,
+        "outputLUFS": -23.5,
+        "rawTruePeakDBTP": -4.1,
+        "outputTruePeakDBTP": -6.9
+      },
+      "pause": {
+        "samples": 42391,
+        "rawLUFS": -20.6,
+        "outputLUFS": -23.4,
+        "rawTruePeakDBTP": -4.6,
+        "outputTruePeakDBTP": -7.4
+      },
+      "atelier": {
+        "samples": 42125,
+        "rawLUFS": -20.9,
+        "outputLUFS": -23.7,
+        "rawTruePeakDBTP": -7.1,
+        "outputTruePeakDBTP": -9.9
+      }
+    },
+    "fm_etienne": {
+      "bonjour": {
+        "samples": 40503,
+        "rawLUFS": -28.2,
+        "outputLUFS": -23.6,
+        "rawTruePeakDBTP": -14.6,
+        "outputTruePeakDBTP": -10.0
+      },
+      "demain": {
+        "samples": 36763,
+        "rawLUFS": -27.1,
+        "outputLUFS": -22.5,
+        "rawTruePeakDBTP": -12.7,
+        "outputTruePeakDBTP": -8.1
+      },
+      "choix": {
+        "samples": 43006,
+        "rawLUFS": -28.3,
+        "outputLUFS": -23.7,
+        "rawTruePeakDBTP": -13.3,
+        "outputTruePeakDBTP": -8.7
+      },
+      "pause": {
+        "samples": 44078,
+        "rawLUFS": -27.5,
+        "outputLUFS": -22.9,
+        "rawTruePeakDBTP": -11.7,
+        "outputTruePeakDBTP": -7.1
+      },
+      "atelier": {
+        "samples": 43416,
+        "rawLUFS": -27.4,
+        "outputLUFS": -22.8,
+        "rawTruePeakDBTP": -10.9,
+        "outputTruePeakDBTP": -6.3
+      }
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "trace": [
+    {
+      "event": "lastInput",
+      "ms": 2478
+    },
+    {
+      "event": "vad",
+      "ms": 2979,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "final",
+      "ms": 3077,
+      "turn": 1,
+      "text": "Bonjour, sur quoi vous voulez vous travailler aujourd'hui."
+    },
+    {
+      "event": "rendered",
+      "ms": 4298,
+      "turn": 1,
+      "text": "Bonjour!"
+    },
+    {
+      "event": "signal",
+      "ms": 4298,
+      "turn": 1,
+      "text": null
+    },
+    {
+      "event": "rendered",
+      "ms": 5818,
+      "turn": 1,
+      "text": "Je peux vous aider à résoudre des problèmes ou à planifier une journée."
+    },
+    {
+      "event": "rendered",
+      "ms": 9608,
+      "turn": 1,
+      "text": "Voulez-vous me dire ce que vous avez en tête ?"
+    },
+    {
+      "event": "drained",
+      "ms": 11968,
+      "turn": 1,
+      "text": null
+    }
+  ],
+  "metrics": [
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.2,
+      "sttWorkMs": 438.1,
+      "sttMs": 97.9,
+      "firstTokenMs": 485.9,
+      "firstReplyMs": 538.7,
+      "firstAudioMs": 1305.1,
+      "renderAckMs": 1319.5
+    },
+    {
+      "turn": 1,
+      "pauseMs": 500,
+      "sttOverlapMs": 340.2,
+      "sttWorkMs": 438.1,
+      "sttMs": 97.9,
+      "firstTokenMs": 485.9,
+      "firstReplyMs": 538.7,
+      "firstAudioMs": 1305.1,
+      "renderAckMs": 1319.5
+    }
+  ],
+  "input": [
+    "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?"
+  ],
+  "caller": "ff_siwis",
+  "agent": "ff_siwis",
+  "chromium": "141.0.7390.37",
+  "sha256": "d699e8b15e819b32fa8294390d26ff3a3889c6498db5a2fe229a87b606cbf021"
+}

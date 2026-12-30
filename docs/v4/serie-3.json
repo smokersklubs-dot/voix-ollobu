@@ -1,0 +1,60 @@
+{
+  "protocol": "small q5 fr 1.6–8s + base / Qwen3 0.6B Q8 / Siwis FR input / 3 threads except whisperThreads / warm / partials",
+  "clock": "Client VAD end to signal. inputToSignalMs starts at last active mic frame. Synthetic microphone.",
+  "frOutput": "KittenTTS 2 Pico",
+  "whisperThreads": 3,
+  "runs": [
+    {
+      "input": "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?",
+      "lang": "fr",
+      "voices": [
+        "ff_amelie",
+        "fm_theo"
+      ],
+      "style": "neutral",
+      "chromium": "158.0.8127.0",
+      "denied": true,
+      "preview1_localMs": 183,
+      "preview1_firstAudioMs": 170,
+      "preview1_renderAckMs": 183,
+      "preview1_signalMs": 183,
+      "preview2_localMs": 485,
+      "preview2_firstAudioMs": 481,
+      "preview2_renderAckMs": 487,
+      "preview2_signalMs": 506,
+      "previewStopped": true,
+      "call_sttMs": 510,
+      "call_firstTokenMs": 691,
+      "call_firstReplyMs": 1005,
+      "call_firstAudioMs": 1326,
+      "call_renderAckMs": 1340,
+      "call_localMs": 1339,
+      "call_signalMs": 1340,
+      "call_inputToSignalMs": 1861,
+      "syntheticDisplayed": {
+        "transcript": [
+          "Bonjour sur quoi voulez vous travailler aujourd'hui."
+        ],
+        "replyBeforeInterrupt": [
+          "Bonjour, je peux vous aider à rédiger,"
+        ]
+      },
+      "voiceSwitch": true,
+      "dictation": true
+    }
+  ],
+  "overlap": {
+    "first": "Bonjour, sur quoi voulez-vous travailler aujourd’hui ?",
+    "second": "Quelle est la capitale de la France ?",
+    "lang": "fr",
+    "voice": "ff_amelie",
+    "turns": 2,
+    "partials": 2,
+    "lateEvents": 0,
+    "onsetAfterFirstRenderMs": 250,
+    "lastOutputAfterOnsetMs": 30,
+    "bargeInAfterOnsetMs": 61,
+    "secondTurnDrained": true,
+    "chromium": "158.0.8127.0"
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "protocol": "synthetic ff_siwis + ff_amelie, real STT and WebSocket, scripted feedback",
+  "recognizer": "whisper.cpp small Q5_1 FR, 3 threads",
+  "dictation": true,
+  "clock": "sttMs from VAD decision; no audio playback",
+  "pcm": [
+    {
+      "phrase": "Prépare la commande Dupont.",
+      "voice": "ff_siwis",
+      "sha256": "fbdcd0d232cf8f919eab9e45eea68b873c866fa4725ecedff4516d9c88ab4f88",
+      "durationMs": 2620
+    },
+    {
+      "phrase": "Nous passons près du pont.",
+      "voice": "ff_siwis",
+      "sha256": "cddb9fd9105766d17caae4cc2c2d8d9ec5e07f1d7d496a8b72aaead698735adc",
+      "durationMs": 2460
+    },
+    {
+      "phrase": "Cinq cents boîtes rigides avec dorure pour Dupont.",
+      "voice": "ff_amelie",
+      "sha256": "1e4675554f81a3b08abd600cf6c70ba54020e3d2abab075ddf30632c18da07cb",
+      "durationMs": 3760
+    }
+  ],
+  "events": [
+    {
+      "draft": "prépare la commande du pont.",
+      "sttMs": 679.5,
+      "pauseMs": 500,
+      "phase": "off",
+      "account": "A"
+    },
+    {
+      "draft": "prépare la commande du pont.",
+      "sttMs": 837.5,
+      "pauseMs": 500,
+      "phase": "observe",
+      "account": "A"
+    },
+    {
+      "draft": "prépare la commande du pont.",
+      "sttMs": 771.5,
+      "pauseMs": 500,
+      "phase": "observe",
+      "account": "A"
+    },
+    {
+      "draft": "prépare la commande du pont.",
+      "sttMs": 760.3,
+      "pauseMs": 500,
+      "phase": "observe",
+      "account": "A"
+    },
+    {
+      "draft": "prépare la commande du pont.",
+      "sttMs": 562.6,
+      "pauseMs": 500,
+      "phase": "accepted",
+      "account": "A"
+    },
+    {
+      "draft": "prépare la commande Dupont.",
+      "sttMs": 788.4,
+      "pauseMs": 500,
+      "phase": "trial",
+      "account": "A"
+    },
+    {
+      "draft": "prépare la commande du pont.",
+      "sttMs": 1479.0,
+      "pauseMs": 500,
+      "phase": "control",
+      "account": "B"
+    },
+    {
+      "draft": "prépare la commande Dupont.",
+      "sttMs": 770.9,
+      "pauseMs": 500,
+      "phase": "trial",
+      "account": "A"
+    },
+    {
+      "draft": "prépare la commande Dupont.",
+      "sttMs": 872.0,
+      "pauseMs": 500,
+      "phase": "trial",
+      "account": "A"
+    },
+    {
+      "draft": "Nous passons près du pont.",
+      "sttMs": 793.9,
+      "pauseMs": 500,
+      "phase": "bridge",
+      "account": "A"
+    },
+    {
+      "draft": "500 boîtes rigides avec dorure pour du pont.",
+      "sttMs": 824.2,
+      "pauseMs": 500,
+      "phase": "holdout_control",
+      "account": "B"
+    },
+    {
+      "draft": "500 boîtes rigides avec dorure pour Dupont.",
+      "sttMs": 879.3,
+      "pauseMs": 500,
+      "phase": "holdout",
+      "account": "A"
+    },
+    {
+      "draft": "prépare la commande du pont.",
+      "sttMs": 1038.2,
+      "pauseMs": 500,
+      "phase": "rollback",
+      "account": "A"
+    }
+  ],
+  "statuses": [
+    "pending",
+    "accepted",
+    "trial",
+    "rolled_back"
+  ],
+  "proofsAtAcceptance": 3,
+  "before": {
+    "lang": "fr",
+    "mode": "dictation",
+    "turns": 4,
+    "ratings": 0,
+    "positive": 0,
+    "corrections": 3,
+    "measured": 4,
+    "latencyMs": 733.0
+  },
+  "after": {
+    "lang": "fr",
+    "mode": "dictation",
+    "turns": 3,
+    "ratings": 0,
+    "positive": 0,
+    "corrections": 0,
+    "measured": 3,
+    "latencyMs": 810.4
+  },
+  "serverRestartedDuringTrial": true,
+  "concurrentControlIsolated": true,
+  "accountEraseIsolated": true,
+  "syntheticPhrasesAbsentInSQLiteRows": true
+}

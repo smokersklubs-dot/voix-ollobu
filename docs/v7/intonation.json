@@ -1,0 +1,496 @@
+[
+  {
+    "file": "ff_amelie-joie-v6.wav",
+    "voice": "ff_amelie",
+    "style": "lively",
+    "text": "Bravo, tu as réussi du premier coup !",
+    "slug": "joie",
+    "version": "v6",
+    "sourceSha256": [
+      "783ee3f8aba90eb7e76f8175e2b1ac440835b48213c802d42cdb6b9ef0e64702"
+    ],
+    "pitchProcessing": null,
+    "pitchEstimate": {
+      "first12Hz": 164.2,
+      "last12Hz": 142.5,
+      "voicedFrames": 131
+    },
+    "predictedMarks": 0,
+    "longestInnerQuietMs": 144.0,
+    "durationMs": 2015.5,
+    "firstSignalMs": 57.2,
+    "trailingQuietMs": 119.0,
+    "rateHz": 24000,
+    "peakDbfs": -9.94,
+    "rmsDbfs": -25.08,
+    "samplesAtLimit": 0,
+    "sha256": "6b0798f2916d38c71dc8a30f1317319914715dc87a7013fbaa43502c0f282c78"
+  },
+  {
+    "file": "ff_amelie-joie-v7.wav",
+    "voice": "ff_amelie",
+    "style": "lively",
+    "text": "Bravo, tu as réussi du premier coup !",
+    "slug": "joie",
+    "version": "v7",
+    "sourceSha256": [
+      "783ee3f8aba90eb7e76f8175e2b1ac440835b48213c802d42cdb6b9ef0e64702"
+    ],
+    "pitchProcessing": [
+      {
+        "sha256": "783ee3f8aba90eb7e76f8175e2b1ac440835b48213c802d42cdb6b9ef0e64702",
+        "beforeSamples": 49798,
+        "afterSamples": 49798
+      }
+    ],
+    "pitchEstimate": {
+      "first12Hz": 160.6,
+      "last12Hz": 139.8,
+      "voicedFrames": 137
+    },
+    "predictedMarks": 30,
+    "longestInnerQuietMs": 144.5,
+    "durationMs": 2074.9,
+    "firstSignalMs": 57.2,
+    "trailingQuietMs": 119.1,
+    "rateHz": 24000,
+    "peakDbfs": -9.83,
+    "rmsDbfs": -24.85,
+    "samplesAtLimit": 0,
+    "sha256": "f87c0d64db45913f9c46623c80bb7dcf5105c85b0b6ee5544d3afdd5211df00e"
+  },
+  {
+    "file": "ff_amelie-confort-v6.wav",
+    "voice": "ff_amelie",
+    "style": "warm",
+    "text": "Prends ton temps, on peut revoir chaque détail du projet ensemble, tranquillement.",
+    "slug": "confort",
+    "version": "v6",
+    "sourceSha256": [
+      "78c6d57b503160824d54ee7b455351e0ffbe9e0620cdecb1eb8bb6171e1cce40"
+    ],
+    "pitchProcessing": null,
+    "pitchEstimate": {
+      "first12Hz": 207.7,
+      "last12Hz": 144.0,
+      "voicedFrames": 262
+    },
+    "predictedMarks": 0,
+    "longestInnerQuietMs": 358.0,
+    "durationMs": 4743.8,
+    "firstSignalMs": 55.6,
+    "trailingQuietMs": 124.0,
+    "rateHz": 24000,
+    "peakDbfs": -9.52,
+    "rmsDbfs": -26.32,
+    "samplesAtLimit": 0,
+    "sha256": "e913b6e7656bba8fc9dd32b16c80720cbd5be4837f4ea178da87490c9188ecb1"
+  },
+  {
+    "file": "ff_amelie-confort-v7.wav",
+    "voice": "ff_amelie",
+    "style": "warm",
+    "text": "Prends ton temps, on peut revoir chaque détail du projet ensemble, tranquillement.",
+    "slug": "confort",
+    "version": "v7",
+    "sourceSha256": [
+      "78c6d57b503160824d54ee7b455351e0ffbe9e0620cdecb1eb8bb6171e1cce40"
+    ],
+    "pitchProcessing": [
+      {
+        "sha256": "78c6d57b503160824d54ee7b455351e0ffbe9e0620cdecb1eb8bb6171e1cce40",
+        "beforeSamples": 108765,
+        "afterSamples": 108765
+      }
+    ],
+    "pitchEstimate": {
+      "first12Hz": 210.2,
+      "last12Hz": 134.6,
+      "voicedFrames": 260
+    },
+    "predictedMarks": 61,
+    "longestInnerQuietMs": 351.3,
+    "durationMs": 4706.9,
+    "firstSignalMs": 55.6,
+    "trailingQuietMs": 119.0,
+    "rateHz": 24000,
+    "peakDbfs": -9.47,
+    "rmsDbfs": -26.33,
+    "samplesAtLimit": 0,
+    "sha256": "6a3b66fa0664ee1a30219bd7a5d6e80fef1969be53aae0053d2fab8ab9fa8918"
+  },
+  {
+    "file": "ff_amelie-question-v6.wav",
+    "voice": "ff_amelie",
+    "style": "warm",
+    "text": "Tu veux que je te montre les deux versions ?",
+    "slug": "question",
+    "version": "v6",
+    "sourceSha256": [
+      "5cf05b9ac34d314ebcecc6501cd002eb3b852fdd8904c4b580c0c1e25c721f34"
+    ],
+    "pitchProcessing": null,
+    "pitchEstimate": {
+      "first12Hz": 204.8,
+      "last12Hz": 161.1,
+      "voicedFrames": 131
+    },
+    "predictedMarks": 0,
+    "longestInnerQuietMs": 61.0,
+    "durationMs": 2124.5,
+    "firstSignalMs": 50.4,
+    "trailingQuietMs": 165.0,
+    "rateHz": 24000,
+    "peakDbfs": -11.29,
+    "rmsDbfs": -25.95,
+    "samplesAtLimit": 0,
+    "sha256": "4cf2a7f1e14bd60b4d86a2a5d6a0e7ce6195ffe72c08b3f5ef566d89dad5b3c6"
+  },
+  {
+    "file": "ff_amelie-question-v7.wav",
+    "voice": "ff_amelie",
+    "style": "warm",
+    "text": "Tu veux que je te montre les deux versions ?",
+    "slug": "question",
+    "version": "v7",
+    "sourceSha256": [
+      "5cf05b9ac34d314ebcecc6501cd002eb3b852fdd8904c4b580c0c1e25c721f34"
+    ],
+    "pitchProcessing": [
+      {
+        "sha256": "5cf05b9ac34d314ebcecc6501cd002eb3b852fdd8904c4b580c0c1e25c721f34",
+        "beforeSamples": 50130,
+        "afterSamples": 50130
+      }
+    ],
+    "pitchEstimate": {
+      "first12Hz": 204.9,
+      "last12Hz": 172.0,
+      "voicedFrames": 134
+    },
+    "predictedMarks": 32,
+    "longestInnerQuietMs": 61.8,
+    "durationMs": 2146.5,
+    "firstSignalMs": 50.4,
+    "trailingQuietMs": 163.1,
+    "rateHz": 24000,
+    "peakDbfs": -11.43,
+    "rmsDbfs": -25.99,
+    "samplesAtLimit": 0,
+    "sha256": "1cb5c3de8241ae49e6279178362bc90f060aea55e260b0a4d8ab29f5cdafcdd5"
+  },
+  {
+    "file": "ff_amelie-pause-v6.wav",
+    "voice": "ff_amelie",
+    "style": "calm",
+    "text": "Je comprends… On fait une petite pause.",
+    "slug": "pause",
+    "version": "v6",
+    "sourceSha256": [
+      "907658d43e8c9bee8bcb6fae4facb840788b651f0eaa472f96d4e3e402fd1017",
+      "9070292c5414564117753c2114e0f5af552a68bd2fcc5250fccf9d04d94e2dfa"
+    ],
+    "pitchProcessing": null,
+    "pitchEstimate": {
+      "first12Hz": 193.0,
+      "last12Hz": 154.5,
+      "voicedFrames": 120
+    },
+    "predictedMarks": 0,
+    "longestInnerQuietMs": 382.4,
+    "durationMs": 2701.0,
+    "firstSignalMs": 51.0,
+    "trailingQuietMs": 183.8,
+    "rateHz": 24000,
+    "peakDbfs": -11.41,
+    "rmsDbfs": -28.26,
+    "samplesAtLimit": 0,
+    "sha256": "88a5a44e6b380f7c0e1f6ffbea959d0dd37f4b26b9d4522d5d31e5d0e20b5314"
+  },
+  {
+    "file": "ff_amelie-pause-v7.wav",
+    "voice": "ff_amelie",
+    "style": "calm",
+    "text": "Je comprends… On fait une petite pause.",
+    "slug": "pause",
+    "version": "v7",
+    "sourceSha256": [
+      "907658d43e8c9bee8bcb6fae4facb840788b651f0eaa472f96d4e3e402fd1017",
+      "9070292c5414564117753c2114e0f5af552a68bd2fcc5250fccf9d04d94e2dfa"
+    ],
+    "pitchProcessing": [
+      {
+        "sha256": "907658d43e8c9bee8bcb6fae4facb840788b651f0eaa472f96d4e3e402fd1017",
+        "beforeSamples": 18850,
+        "afterSamples": 18850
+      },
+      {
+        "sha256": "9070292c5414564117753c2114e0f5af552a68bd2fcc5250fccf9d04d94e2dfa",
+        "beforeSamples": 38396,
+        "afterSamples": 38396
+      }
+    ],
+    "pitchEstimate": {
+      "first12Hz": 190.9,
+      "last12Hz": 147.4,
+      "voicedFrames": 117
+    },
+    "predictedMarks": 30,
+    "longestInnerQuietMs": 382.4,
+    "durationMs": 2683.1,
+    "firstSignalMs": 51.0,
+    "trailingQuietMs": 190.0,
+    "rateHz": 24000,
+    "peakDbfs": -11.58,
+    "rmsDbfs": -28.29,
+    "samplesAtLimit": 0,
+    "sha256": "00dc99b8b62c6be1dfa4c5283ae838b55d59704bbdce9c0502956eee74ed3a0b"
+  },
+  {
+    "file": "fm_theo-joie-v6.wav",
+    "voice": "fm_theo",
+    "style": "lively",
+    "text": "Bravo, tu as réussi du premier coup !",
+    "slug": "joie",
+    "version": "v6",
+    "sourceSha256": [
+      "da786889a6ddb34c64837088ffe383386ae82320e33c667e7988e0a2d83c3815"
+    ],
+    "pitchProcessing": null,
+    "pitchEstimate": {
+      "first12Hz": 128.1,
+      "last12Hz": 87.8,
+      "voicedFrames": 78
+    },
+    "predictedMarks": 0,
+    "longestInnerQuietMs": 129.1,
+    "durationMs": 2060.6,
+    "firstSignalMs": 50.8,
+    "trailingQuietMs": 112.2,
+    "rateHz": 24000,
+    "peakDbfs": -5.06,
+    "rmsDbfs": -25.65,
+    "samplesAtLimit": 0,
+    "sha256": "38e48530789fe08b1614180d1c2ce9b1f6d5fd9cb2e35a052ff43081e5fa0c1a"
+  },
+  {
+    "file": "fm_theo-joie-v7.wav",
+    "voice": "fm_theo",
+    "style": "lively",
+    "text": "Bravo, tu as réussi du premier coup !",
+    "slug": "joie",
+    "version": "v7",
+    "sourceSha256": [
+      "da786889a6ddb34c64837088ffe383386ae82320e33c667e7988e0a2d83c3815"
+    ],
+    "pitchProcessing": [
+      {
+        "sha256": "da786889a6ddb34c64837088ffe383386ae82320e33c667e7988e0a2d83c3815",
+        "beforeSamples": 50889,
+        "afterSamples": 50889
+      }
+    ],
+    "pitchEstimate": {
+      "first12Hz": 133.0,
+      "last12Hz": 86.2,
+      "voicedFrames": 84
+    },
+    "predictedMarks": 31,
+    "longestInnerQuietMs": 131.9,
+    "durationMs": 2120.4,
+    "firstSignalMs": 50.8,
+    "trailingQuietMs": 113.0,
+    "rateHz": 24000,
+    "peakDbfs": -6.67,
+    "rmsDbfs": -25.91,
+    "samplesAtLimit": 0,
+    "sha256": "87d424c0b7837845ae3f13acfe199c4b5e33cdc4f68e144e00ae22f83549a615"
+  },
+  {
+    "file": "fm_theo-confort-v6.wav",
+    "voice": "fm_theo",
+    "style": "warm",
+    "text": "Prends ton temps, on peut revoir chaque détail du projet ensemble, tranquillement.",
+    "slug": "confort",
+    "version": "v6",
+    "sourceSha256": [
+      "a6c3b431db55070e7eb21312a7627c532df0f605c607dbf02b38e2e0d5c4826b"
+    ],
+    "pitchProcessing": null,
+    "pitchEstimate": {
+      "first12Hz": 134.9,
+      "last12Hz": 88.2,
+      "voicedFrames": 197
+    },
+    "predictedMarks": 0,
+    "longestInnerQuietMs": 154.0,
+    "durationMs": 4710.5,
+    "firstSignalMs": 50.7,
+    "trailingQuietMs": 112.5,
+    "rateHz": 24000,
+    "peakDbfs": -4.88,
+    "rmsDbfs": -25.05,
+    "samplesAtLimit": 0,
+    "sha256": "465618bb4c40edf870dd8de47ae119ac219e0a08ff5d892c29c13bd4f620993b"
+  },
+  {
+    "file": "fm_theo-confort-v7.wav",
+    "voice": "fm_theo",
+    "style": "warm",
+    "text": "Prends ton temps, on peut revoir chaque détail du projet ensemble, tranquillement.",
+    "slug": "confort",
+    "version": "v7",
+    "sourceSha256": [
+      "a6c3b431db55070e7eb21312a7627c532df0f605c607dbf02b38e2e0d5c4826b"
+    ],
+    "pitchProcessing": [
+      {
+        "sha256": "a6c3b431db55070e7eb21312a7627c532df0f605c607dbf02b38e2e0d5c4826b",
+        "beforeSamples": 107966,
+        "afterSamples": 107966
+      }
+    ],
+    "pitchEstimate": {
+      "first12Hz": 136.8,
+      "last12Hz": 82.4,
+      "voicedFrames": 186
+    },
+    "predictedMarks": 63,
+    "longestInnerQuietMs": 144.7,
+    "durationMs": 4673.6,
+    "firstSignalMs": 50.7,
+    "trailingQuietMs": 110.9,
+    "rateHz": 24000,
+    "peakDbfs": -4.93,
+    "rmsDbfs": -25.21,
+    "samplesAtLimit": 0,
+    "sha256": "242e39ad4bcb87dfd7a9e1054787c57423d7aa660fde5b28591a68497fed9055"
+  },
+  {
+    "file": "fm_theo-question-v6.wav",
+    "voice": "fm_theo",
+    "style": "warm",
+    "text": "Tu veux que je te montre les deux versions ?",
+    "slug": "question",
+    "version": "v6",
+    "sourceSha256": [
+      "63bd30640adb6c8aeff0076b82dd815967f64ad911854d2fbfc6864c7adc54d2"
+    ],
+    "pitchProcessing": null,
+    "pitchEstimate": {
+      "first12Hz": 124.5,
+      "last12Hz": 113.4,
+      "voicedFrames": 97
+    },
+    "predictedMarks": 0,
+    "longestInnerQuietMs": 10.5,
+    "durationMs": 2164.0,
+    "firstSignalMs": 56.9,
+    "trailingQuietMs": 165.0,
+    "rateHz": 24000,
+    "peakDbfs": -7.66,
+    "rmsDbfs": -25.22,
+    "samplesAtLimit": 0,
+    "sha256": "d9114e56f8b4ff5234e12d7d716503debb55b5678b80dacfc99879c832511475"
+  },
+  {
+    "file": "fm_theo-question-v7.wav",
+    "voice": "fm_theo",
+    "style": "warm",
+    "text": "Tu veux que je te montre les deux versions ?",
+    "slug": "question",
+    "version": "v7",
+    "sourceSha256": [
+      "63bd30640adb6c8aeff0076b82dd815967f64ad911854d2fbfc6864c7adc54d2"
+    ],
+    "pitchProcessing": [
+      {
+        "sha256": "63bd30640adb6c8aeff0076b82dd815967f64ad911854d2fbfc6864c7adc54d2",
+        "beforeSamples": 51297,
+        "afterSamples": 51297
+      }
+    ],
+    "pitchEstimate": {
+      "first12Hz": 124.7,
+      "last12Hz": 110.9,
+      "voicedFrames": 99
+    },
+    "predictedMarks": 33,
+    "longestInnerQuietMs": 10.5,
+    "durationMs": 2182.8,
+    "firstSignalMs": 56.9,
+    "trailingQuietMs": 157.7,
+    "rateHz": 24000,
+    "peakDbfs": -7.89,
+    "rmsDbfs": -25.44,
+    "samplesAtLimit": 0,
+    "sha256": "168266299c33a5abc69927e92540a1c0c85f02ffb377c316a7ecd7ef1a64b193"
+  },
+  {
+    "file": "fm_theo-pause-v6.wav",
+    "voice": "fm_theo",
+    "style": "calm",
+    "text": "Je comprends… On fait une petite pause.",
+    "slug": "pause",
+    "version": "v6",
+    "sourceSha256": [
+      "9773588dcd81794533421d68c796cc11454f97c6c37f16081ff1c6043a409efd",
+      "0238b16b13ab72f0727aea797d4a31cb2a69a282374c2148df432490099b35e1"
+    ],
+    "pitchProcessing": null,
+    "pitchEstimate": {
+      "first12Hz": 120.7,
+      "last12Hz": 108.5,
+      "voicedFrames": 77
+    },
+    "predictedMarks": 0,
+    "longestInnerQuietMs": 384.4,
+    "durationMs": 2969.3,
+    "firstSignalMs": 62.5,
+    "trailingQuietMs": 190.0,
+    "rateHz": 24000,
+    "peakDbfs": -7.9,
+    "rmsDbfs": -27.79,
+    "samplesAtLimit": 0,
+    "sha256": "023961b41f103892767ffee6b370912613ce5d306b993e412437749f830655d7"
+  },
+  {
+    "file": "fm_theo-pause-v7.wav",
+    "voice": "fm_theo",
+    "style": "calm",
+    "text": "Je comprends… On fait une petite pause.",
+    "slug": "pause",
+    "version": "v7",
+    "sourceSha256": [
+      "9773588dcd81794533421d68c796cc11454f97c6c37f16081ff1c6043a409efd",
+      "0238b16b13ab72f0727aea797d4a31cb2a69a282374c2148df432490099b35e1"
+    ],
+    "pitchProcessing": [
+      {
+        "sha256": "9773588dcd81794533421d68c796cc11454f97c6c37f16081ff1c6043a409efd",
+        "beforeSamples": 23753,
+        "afterSamples": 23753
+      },
+      {
+        "sha256": "0238b16b13ab72f0727aea797d4a31cb2a69a282374c2148df432490099b35e1",
+        "beforeSamples": 39735,
+        "afterSamples": 39735
+      }
+    ],
+    "pitchEstimate": {
+      "first12Hz": 122.4,
+      "last12Hz": 124.2,
+      "voicedFrames": 65
+    },
+    "predictedMarks": 30,
+    "longestInnerQuietMs": 384.4,
+    "durationMs": 2943.2,
+    "firstSignalMs": 62.5,
+    "trailingQuietMs": 190.0,
+    "rateHz": 24000,
+    "peakDbfs": -7.63,
+    "rmsDbfs": -27.89,
+    "samplesAtLimit": 0,
+    "sha256": "33495641c5b5d2c07d0f522fdc6a3c9bf9b6b432c8e0271c1f2ae27c83a912bc"
+  }
+]

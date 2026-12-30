@@ -1,0 +1,28 @@
+{
+  "chromium": "158.0.8127.0",
+  "hardware": false,
+  "transport": "HTTP WS loopback",
+  "syntheticText": true,
+  "tenants": [
+    {
+      "voice": "flite-slt",
+      "rendered": 9,
+      "played": 9,
+      "drained": true,
+      "microphone": false,
+      "nextTicket": 429,
+      "sessions": 1,
+      "characters": 19
+    },
+    {
+      "voice": "flite-rms",
+      "rendered": 10,
+      "played": 10,
+      "drained": true,
+      "microphone": false,
+      "nextTicket": 429,
+      "sessions": 1,
+      "characters": 26
+    }
+  ]
+}

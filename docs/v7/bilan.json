@@ -1,0 +1,56 @@
+{
+  "reference": {
+    "all": {
+      "attempts": 16,
+      "confirmed": 16,
+      "below800": 0,
+      "p50Ms": 1715.0,
+      "p90Ms": 2180,
+      "maxMs": 3160
+    },
+    "individual": {
+      "attempts": 12,
+      "confirmed": 12,
+      "below800": 0,
+      "p50Ms": 1621.0,
+      "p90Ms": 2180,
+      "maxMs": 3160
+    },
+    "continuous": {
+      "attempts": 4,
+      "confirmed": 4,
+      "below800": 0,
+      "p50Ms": 1885.0,
+      "p90Ms": 2069,
+      "maxMs": 2069
+    }
+  },
+  "candidate": {
+    "all": {
+      "attempts": 16,
+      "confirmed": 16,
+      "below800": 3,
+      "p50Ms": 1295.0,
+      "p90Ms": 2010,
+      "maxMs": 2810
+    },
+    "individual": {
+      "attempts": 12,
+      "confirmed": 12,
+      "below800": 2,
+      "p50Ms": 1280.0,
+      "p90Ms": 1950,
+      "maxMs": 2810
+    },
+    "continuous": {
+      "attempts": 4,
+      "confirmed": 4,
+      "below800": 1,
+      "p50Ms": 1300.0,
+      "p90Ms": 2010,
+      "maxMs": 2010
+    }
+  },
+  "physical": false,
+  "semanticsVerified": false
+}

@@ -125,6 +125,8 @@ code, corps = appel("GET", "/usage", entetes=AUTRE)
 assert code == 200 and corps["usage"]["dictee_minutes"] == 0
 
 serveur.shutdown()
+serveur.server_close()
 faux.shutdown()
+faux.server_close()
 print("Tous les tests serveur Ollobu passent "
       "(auth client, consentements, quotas, audio Whisper simulé).")

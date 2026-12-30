@@ -1,0 +1,693 @@
+{
+  "protocol": "local HTTP WAV → FFmpeg 16 kHz → Whisper small Q5_1 forced language, one synthetic sentence per language",
+  "hardwareTest": false,
+  "phrases": {
+    "es": "Buenos días, el pedido está listo para la entrega.",
+    "it": "Buongiorno, il tuo ordine è pronto per la consegna.",
+    "pt": "Bom dia, o seu pedido está pronto para entrega.",
+    "hi": "नमस्ते, आपका सामान तैयार है।",
+    "fr": "Bonjour, votre commande est prête pour la livraison.",
+    "en": "Good morning, your order is ready for delivery.",
+    "zh": "你好，你的订单已经准备好了。"
+  },
+  "count": {
+    "es": 3,
+    "it": 2,
+    "pt": 3,
+    "hi": 4,
+    "fr": 17,
+    "en": 29,
+    "zh": 8
+  },
+  "exact": {
+    "es": 3,
+    "it": 2,
+    "pt": 1,
+    "hi": 0,
+    "fr": 16,
+    "en": 28,
+    "zh": 3
+  },
+  "results": [
+    {
+      "voice": "ef_dora",
+      "lang": "es",
+      "kind": "native",
+      "sha256": "2ceff01170ed94e505ba625adefb76770f23961960150507a9baae7a305869ba",
+      "durationMs": 2795,
+      "fullWavMs": 2972.4,
+      "heard": "Buenos días, el pedido está listo para la entrega.",
+      "exact": true
+    },
+    {
+      "voice": "em_alex",
+      "lang": "es",
+      "kind": "native",
+      "sha256": "1b24fedd3475d04fbbec8c44102b8370735a5310167310b924abeb288033b536",
+      "durationMs": 2795,
+      "fullWavMs": 1519.8,
+      "heard": "Buenos días, el pedido está listo para la entrega.",
+      "exact": true
+    },
+    {
+      "voice": "em_santa",
+      "lang": "es",
+      "kind": "native",
+      "sha256": "cb5171078b4da8dbdcd2556e51d201dc584ff846368051b09c432308a8ec8cd8",
+      "durationMs": 2880,
+      "fullWavMs": 1719.6,
+      "heard": "Buenos días, el pedido está listo para la entrega.",
+      "exact": true
+    },
+    {
+      "voice": "if_sara",
+      "lang": "it",
+      "kind": "native",
+      "sha256": "346780c29e82842d1709610cc56dc596fa1c8368931982498f2ed8fcafda9f4b",
+      "durationMs": 3051,
+      "fullWavMs": 1805.9,
+      "heard": "Buongiorno, il tuo ordine è pronto per la consegna.",
+      "exact": true
+    },
+    {
+      "voice": "im_nicola",
+      "lang": "it",
+      "kind": "native",
+      "sha256": "500151d793c2fcd120fa43b8acafe54e740a039f3346f9a54edad570332264c6",
+      "durationMs": 3456,
+      "fullWavMs": 1836.4,
+      "heard": "Buongiorno, il tuo ordine è pronto per la consegna.",
+      "exact": true
+    },
+    {
+      "voice": "pf_dora",
+      "lang": "pt",
+      "kind": "native",
+      "sha256": "f6b521260ef9f33b01609fb511e89b9794ec6fe856f298f71745cc08e828ad63",
+      "durationMs": 2880,
+      "fullWavMs": 1607.6,
+      "heard": "Bom dia, o seu pedido está pronto para a entrega.",
+      "exact": false
+    },
+    {
+      "voice": "pm_alex",
+      "lang": "pt",
+      "kind": "native",
+      "sha256": "d1eb496582135249fc2d1717f0c4620e343e31d8ab090e66aea03d4bf48e5699",
+      "durationMs": 2859,
+      "fullWavMs": 1562.4,
+      "heard": "Bom dia, o seu pedido está pronto para entrega.",
+      "exact": true
+    },
+    {
+      "voice": "pm_santa",
+      "lang": "pt",
+      "kind": "native",
+      "sha256": "cc8b16b2a8279a0287d1701488f6733b219b6af2f456e7f769a25d977eac45d0",
+      "durationMs": 2965,
+      "fullWavMs": 1623.7,
+      "heard": "Bom dia, o seu pedido está pronto para a entrega.",
+      "exact": false
+    },
+    {
+      "voice": "hf_alpha",
+      "lang": "hi",
+      "kind": "native",
+      "sha256": "535ee295d449a45c7786de1663634febb58ae78b9ae75cc15963379f891004b7",
+      "durationMs": 2624,
+      "fullWavMs": 1808.9,
+      "heard": "नमस्ती आपका सामान तेयार है",
+      "exact": false
+    },
+    {
+      "voice": "hf_beta",
+      "lang": "hi",
+      "kind": "native",
+      "sha256": "590f7e0e6db03db5d0a6b88054be5f5f157d49e956d66632587536a3a1ca0ae2",
+      "durationMs": 2197,
+      "fullWavMs": 1655.0,
+      "heard": "नमस्ती आपका सामान तेयार है",
+      "exact": false
+    },
+    {
+      "voice": "hm_omega",
+      "lang": "hi",
+      "kind": "native",
+      "sha256": "94bb944bd2e4579bc66a83846417402d55a6695fbad64e8471d085a404f26f19",
+      "durationMs": 2645,
+      "fullWavMs": 1659.2,
+      "heard": "नमस्ति आपका सामान तेयार है",
+      "exact": false
+    },
+    {
+      "voice": "hm_psi",
+      "lang": "hi",
+      "kind": "native",
+      "sha256": "c350a137ea9d0a7d4ffd8a0ac8a77cf3cfb9078cc17a080255a17a145dea300c",
+      "durationMs": 2368,
+      "fullWavMs": 1642.1,
+      "heard": "नमस्ति आपका सामान तेयार है",
+      "exact": false
+    },
+    {
+      "voice": "ff_siwis",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "9579e9369391bb1bd47702d0d842b298e5bfc38738785ece39e021221a24a86d",
+      "durationMs": 2880,
+      "fullWavMs": 1720.0,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "ff_nacre",
+      "lang": "fr",
+      "kind": "mix",
+      "sha256": "7ef6011b6cb59249c929ff19d99d75135b0081bc782bae0aadad857f1da97f32",
+      "durationMs": 2837,
+      "fullWavMs": 1786.2,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "ff_amelie",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "9dcf252781bde1cd93e527f4176e90351534810fbae510266b5fdd3d92af71ee",
+      "durationMs": 2860,
+      "fullWavMs": 705.9,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "ff_lea",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "a0fdb1ddc4c66dd637ce1dd9c9bc4068503e57885e4092c3b083c823c245a019",
+      "durationMs": 2853,
+      "fullWavMs": 339.4,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "fm_theo",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "5781067ab8eb6203f0af14ee371a9e7704074fcd645df78c26d6a31f1fedbb1d",
+      "durationMs": 2877,
+      "fullWavMs": 275.2,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "fm_baptiste",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "69e0519c48a79bd0c62826fa46e3c5f5b0e9aaf4dc257d548ecd3ea9854ef080",
+      "durationMs": 2440,
+      "fullWavMs": 218.3,
+      "heard": "Bonjour, votre commande est prête pour la livaison.",
+      "exact": false
+    },
+    {
+      "voice": "ff_juliette",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "f3f93e6588b9d3710bc9512f45e273f206075758a189fce4488d82fb84c15082",
+      "durationMs": 2729,
+      "fullWavMs": 1494.8,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "fm_gabriel",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "863f2ca5b197485f0a88c48849449f53baf1e71778642b93dfc200077951e004",
+      "durationMs": 2785,
+      "fullWavMs": 811.2,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "fm_nicolas",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "0f9373cd5265b26ff8812dbe915c6a6b81e680b4fa0b2edd1289f8486e198eed",
+      "durationMs": 2672,
+      "fullWavMs": 507.6,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "ff_camille",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "e6755224be51c392ec478282408d321e18c3b641ddf289a3057391ece8942ace",
+      "durationMs": 2857,
+      "fullWavMs": 3834.1,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "ff_chloe",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "936666bdef974013a8b505c3f1538216d3ec191fedaa507244c6765de788da30",
+      "durationMs": 2692,
+      "fullWavMs": 2451.8,
+      "heard": "Bonjour votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "ff_manon",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "b1fc3ef596a44a0a8e708791f0584c419c043b22d1a295e52461e1888a15702a",
+      "durationMs": 2750,
+      "fullWavMs": 2439.1,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "fm_louis",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "4b75849f338951da20ad9feac6d1e958ec9264ba30b2163070505a00d3db10ee",
+      "durationMs": 2866,
+      "fullWavMs": 2320.0,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "fm_antoine",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "6543a083794a9ee2eba67fcd97a9cce520c9bc1cf9bd94e8158af349956f2588",
+      "durationMs": 2847,
+      "fullWavMs": 2268.7,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "fm_julien",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "aadfb53aba80c0ffff5259783a64c3b60e4ca25af3d5eebd17f77cad99151821",
+      "durationMs": 2565,
+      "fullWavMs": 2204.6,
+      "heard": "Bonjour votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "fm_mathis",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "2e13f6a1d34f3a4b00a449441bf0dc6090eb929160be9fcb49524664166c5def",
+      "durationMs": 2283,
+      "fullWavMs": 2324.2,
+      "heard": "Bonjour votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "fm_etienne",
+      "lang": "fr",
+      "kind": "native",
+      "sha256": "eb9e43c63465a3e8aea15b8cc229a0c66fb478079048d8e91c37af2daab1ae33",
+      "durationMs": 2385,
+      "fullWavMs": 2247.0,
+      "heard": "Bonjour, votre commande est prête pour la livraison.",
+      "exact": true
+    },
+    {
+      "voice": "af_heart",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "5359abdfd2720eaa92f4b1311f16e97757f14a5a1762e1b4ad776f0fd0520f97",
+      "durationMs": 2624,
+      "fullWavMs": 1671.2,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "am_michael",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "9a645fe3c4acf185963371a11c022b7c05dc3bf017df73963e2996d98a226615",
+      "durationMs": 2987,
+      "fullWavMs": 1645.8,
+      "heard": "Good morning. Your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "af_alloy",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "8e02baa48766fe70ef890a24fc5b6871d1011f3600173d871a92a67b940abe3b",
+      "durationMs": 3179,
+      "fullWavMs": 1481.2,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "af_aoede",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "307704677cf6cd592418a66d93993fde3cf4b775ce3146c2a97720cf60484648",
+      "durationMs": 2517,
+      "fullWavMs": 1680.8,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "af_bella",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "cbd173e3dd7ad07f5cfd0a33eb554055287c30cacf7c060398858f92feed19d4",
+      "durationMs": 2795,
+      "fullWavMs": 1726.4,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "af_jessica",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "e8312b0d4a90b05165b74820b436afb607406d9789a88472741ebe482cd3fe21",
+      "durationMs": 2731,
+      "fullWavMs": 1779.2,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "af_kore",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "0ff68a1e8b22b3b744d151df578f262f995404733eed11a040ebec7c9bf2fc91",
+      "durationMs": 2859,
+      "fullWavMs": 1856.4,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "af_nicole",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "78cb4cad47316d0ea733d11847a9d96095aedf041a6fab2353b66ff5a099027d",
+      "durationMs": 3605,
+      "fullWavMs": 2214.7,
+      "heard": "Good morning. Your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "af_nova",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "52336ffe2492e6ae090b12284afaefc98629629250bdfba19b4c025bd5522c29",
+      "durationMs": 3115,
+      "fullWavMs": 1366.7,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "af_river",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "43e5456434bc39c5b80e8d02285f845e438ba0cb2932087bbf7f05be43a1e0bd",
+      "durationMs": 2773,
+      "fullWavMs": 1535.9,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "af_sarah",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "55f8ce22cbe46dc87f7220f0fb100336c265ee8baaa735c2f9fa3ea7470419ae",
+      "durationMs": 2560,
+      "fullWavMs": 1701.6,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "af_sky",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "aa789360f78a5e074c1cb55a604fcabe8983356fa6cb2421719bc5b880d33242",
+      "durationMs": 2731,
+      "fullWavMs": 1675.6,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "am_adam",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "6dd2b9b6081df3d6b2d69946ce7c6ddc7acde277aa17c82f65b97a9ced6e2032",
+      "durationMs": 2560,
+      "fullWavMs": 1576.5,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "am_echo",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "56f7cb9657394f2a7b3a11f4c6edf9034b82ea0eeac26fb11e3b74d3034f5145",
+      "durationMs": 2965,
+      "fullWavMs": 1553.7,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "am_eric",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "07589acc0cecfd850b6485149c5a1a77ab5d7b181387582bd694c956e9b6aadf",
+      "durationMs": 2453,
+      "fullWavMs": 1201.5,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "am_fenrir",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "8d6ff020d75e3c33e07d334974b0103e134a1e309212ae206bad6e57bc0e5da4",
+      "durationMs": 2645,
+      "fullWavMs": 1205.2,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "am_liam",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "ec07e76509e04f0da5451d5aa498fb715dd01e56727f36b87f594d9d114f1ed2",
+      "durationMs": 2603,
+      "fullWavMs": 1399.6,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "am_onyx",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "124ed53e60eaa74227683a29c050b5cea42dcc54d81950401263a6da257f48f1",
+      "durationMs": 3115,
+      "fullWavMs": 1639.6,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "am_puck",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "46bbd135ab4c5fa5090fe5eb4f41cdb3a10a1f601e8763a0dc467c07ad6ae10e",
+      "durationMs": 2688,
+      "fullWavMs": 1283.4,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "am_santa",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "3fc813c72b259eac20dc8560a7c4f08d0019d73d0ee6452c5b654383ce7bf97c",
+      "durationMs": 2859,
+      "fullWavMs": 1303.9,
+      "heard": "Good morning. Your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "bf_alice",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "3d8283c61c672fbf6dc92f5c8c79990dde4079b36e865e373be1be8917e4545f",
+      "durationMs": 2816,
+      "fullWavMs": 1661.9,
+      "heard": "Good morning, your order is ready for deliveries.",
+      "exact": false
+    },
+    {
+      "voice": "bf_emma",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "2684cc58df81506a92b63e2647d5fc5eb5d86aa1fe742873330e9f20bd2e5269",
+      "durationMs": 2475,
+      "fullWavMs": 1650.4,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "bf_isabella",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "742c27f7ecdce902ffcdde8829520e2da211e624878976cca5a1c2d8db565607",
+      "durationMs": 2645,
+      "fullWavMs": 1800.1,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "bf_lily",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "1ac18b1b9726f06916fe07ba48a622676e7d87ace4d04737b1febb368e437f38",
+      "durationMs": 2816,
+      "fullWavMs": 1556.4,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "bm_daniel",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "28b450d8b5ab09fcb49affeb76c0d82c8f7e5e6cacc102b4989040033de069f9",
+      "durationMs": 2731,
+      "fullWavMs": 1479.6,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "bm_fable",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "f57f9bc130aae4f7481d10767a91113b900843f95a785beef166f90b01a6eb9d",
+      "durationMs": 3264,
+      "fullWavMs": 1456.9,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "bm_george",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "bb6d43f749cf3dd9012d028ec20647895844e351982694953de1b251c0ecd219",
+      "durationMs": 3115,
+      "fullWavMs": 1938.1,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "bm_lewis",
+      "lang": "en",
+      "kind": "native",
+      "sha256": "423f8ad03726ccaefdea976d6233a420fbe807e8b27c065d766df9f142cba7d1",
+      "durationMs": 2923,
+      "fullWavMs": 1791.3,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "af_amber",
+      "lang": "en",
+      "kind": "mix",
+      "sha256": "4e9971d5c5acb0f96c2921951dc6960d54374cfe92d4968c1a83a88877a74420",
+      "durationMs": 2709,
+      "fullWavMs": 1314.8,
+      "heard": "Good morning, your order is ready for delivery.",
+      "exact": true
+    },
+    {
+      "voice": "zf_xiaobei",
+      "lang": "zh",
+      "kind": "native",
+      "sha256": "5cf8778a1c4059c20380c1c95ae424e35b3add34c44bf6937644e7eeb08b6c80",
+      "durationMs": 2731,
+      "fullWavMs": 2524.2,
+      "heard": "你好 你的訂單已經準備好了",
+      "exact": false
+    },
+    {
+      "voice": "zf_xiaoni",
+      "lang": "zh",
+      "kind": "native",
+      "sha256": "3e68cf6c903a671ab83cc499f5e250974baa88015fc6cd44081da45ebbb7a11e",
+      "durationMs": 2347,
+      "fullWavMs": 1642.5,
+      "heard": "尼浩尼的丁胆疫情准备耗料",
+      "exact": false
+    },
+    {
+      "voice": "zf_xiaoxiao",
+      "lang": "zh",
+      "kind": "native",
+      "sha256": "da746feb5306706da4b8e6e3ed57a17eb316d5b4fe2738a1748ea777ef1a54a2",
+      "durationMs": 2283,
+      "fullWavMs": 2123.8,
+      "heard": "你好 你的訂單已經準備好了。",
+      "exact": false
+    },
+    {
+      "voice": "zf_xiaoyi",
+      "lang": "zh",
+      "kind": "native",
+      "sha256": "4f2455e4bf4770f47653d4ac67af33751f08fcd145d24c0ccdacada01e686e31",
+      "durationMs": 2283,
+      "fullWavMs": 1586.2,
+      "heard": "你好,你的订单已经准备好了。",
+      "exact": true
+    },
+    {
+      "voice": "zm_yunxi",
+      "lang": "zh",
+      "kind": "native",
+      "sha256": "e038553ffde1c8eb266c7a8ebdea57a65e2300a0cb8f1980d97d3dd7b43a9577",
+      "durationMs": 2261,
+      "fullWavMs": 1425.9,
+      "heard": "你好你的订单已经准备好了。",
+      "exact": true
+    },
+    {
+      "voice": "zm_yunjian",
+      "lang": "zh",
+      "kind": "native",
+      "sha256": "324bcdf814fb8e2124b5c966d2342ba5680e817123cd21b20e64ebfb9dbcdace",
+      "durationMs": 2304,
+      "fullWavMs": 1443.2,
+      "heard": "你好 你的訂單已經準備好了",
+      "exact": false
+    },
+    {
+      "voice": "zm_yunxia",
+      "lang": "zh",
+      "kind": "native",
+      "sha256": "6106fc63c2191e3e3771de1e58baf4f28c79cc9a62cb43f454f0bc95ccb05eb8",
+      "durationMs": 2283,
+      "fullWavMs": 1441.6,
+      "heard": "你好 你的订单已经准备好了",
+      "exact": true
+    },
+    {
+      "voice": "zm_yunyang",
+      "lang": "zh",
+      "kind": "native",
+      "sha256": "9ceb87fbb3f19993d6d92d974a24737db5e2ed04219469fb98c9fbbae453a7e9",
+      "durationMs": 2283,
+      "fullWavMs": 1207.1,
+      "heard": "你好你的訂單已經準備好了",
+      "exact": false
+    }
+  ]
+}
