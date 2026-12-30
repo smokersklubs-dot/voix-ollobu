@@ -366,7 +366,14 @@ def routes(app, models):
             finally:
                 tokens.close()
 
-        await models.run("llm", warm_one)
+        # V24 reads the verified GGUF into RAM and builds public-prefix
+        # snapshots before the worker can report healthy. A cold start is
+        # distinct from a live request; keep live limits and fail readiness
+        # if this bounded startup budget is exceeded.
+        if os.getenv("VOICE_V24_CPU_FAST") == "1":
+            await models.run("llm", warm_one, timeout=90)
+        else:
+            await models.run("llm", warm_one)
 
     if os.getenv("MODEL_WARMUP") == "1":
         app.on_startup.append(warm)
