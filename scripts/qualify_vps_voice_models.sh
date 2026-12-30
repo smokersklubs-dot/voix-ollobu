@@ -3,7 +3,7 @@
 # production configuration, an existing runner or a paid service.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-usage() { echo "Usage: bash scripts/qualify_vps_voice_models.sh check|prepare|run|confirm|prepare-fast|pair|confirm-fast ABSOLUTE_WORK_DIR [STT,LLM,TTS] [FINALIST]"; exit 2; }
+usage() { echo "Usage: bash scripts/qualify_vps_voice_models.sh check|prepare|run|confirm|prepare-fast|upgrade-fast|pair|confirm-fast ABSOLUTE_WORK_DIR [STT,LLM,TTS] [FINALIST]"; exit 2; }
 [[ $# -ge 2 && $# -le 4 && "$2" == /* ]] || usage
 mode="$1"; work="$2"; threads="${3:-3,3,2}"
 [[ "$threads" =~ ^[1-9][0-9]?,[1-9][0-9]?,[1-9][0-9]?$ ]] || usage
@@ -57,6 +57,32 @@ case "$mode" in
     python -m playwright install --only-shell chromium
     printf '%s\n' "$root" > "$work/checkout.txt"
     ;;
+  upgrade-fast)
+    preflight
+    [[ -x "$work/venv/bin/python" && -f "$work/checkout.txt" && "$(cat "$work/checkout.txt")" == "$root" ]] || usage
+    source "$work/venv/bin/activate"
+    # Runtime package only, pinned official PyPI source, no global update.
+    pkg="$work/runtime038/llama_cpp_python-0.3.38.tar.gz"
+    mkdir -p "$work/runtime038"
+    if [[ ! -f "$pkg" ]]; then
+        python - "$pkg" <<'PYCODE'
+import sys
+import urllib.request
+from pathlib import Path
+p = Path(sys.argv[1])
+url = "https://files.pythonhosted.org/packages/6c/50/e3eba8a25c3927659da15d80bdc3f5ce8692f4f7cda16eeabde5185e1164/llama_cpp_python-0.3.38.tar.gz"
+with urllib.request.urlopen(url, timeout=180) as src, p.with_suffix(".part").open("xb") as out:
+    while chunk := src.read(1048576):
+        out.write(chunk)
+p.with_suffix(".part").rename(p)
+PYCODE
+    fi
+    printf '%s  %s\n' 0570c9736b5e2a239b651da18687238eeba7fc2369dcdfd8cbb009dc1321e23f "$pkg" | sha256sum -c -
+    nice -n 10 env CMAKE_ARGS="-DGGML_CUDA=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=ON" \
+        python -m pip install --no-cache-dir --no-deps "$pkg"
+    python -m pip check
+    python -c 'from importlib.metadata import version; assert version("llama-cpp-python") == "0.3.38"'
+    ;;
   prepare-fast)
     preflight
     [[ -x "$work/venv/bin/python" && -f "$work/checkout.txt" && "$(cat "$work/checkout.txt")" == "$root" ]] || usage
@@ -76,6 +102,7 @@ case "$mode" in
     if [[ "$mode" == pair || "$mode" == confirm-fast ]]; then
         model_args=(--fast-cpu)
         args=(--fast-cpu)
+        python -c 'from importlib.metadata import version; assert version("llama-cpp-python") == "0.3.38" and version("pywhispercpp") == "1.4.0"'
     fi
     if [[ "$mode" == confirm || "$mode" == confirm-fast ]]; then
         [[ $# == 4 ]] || usage

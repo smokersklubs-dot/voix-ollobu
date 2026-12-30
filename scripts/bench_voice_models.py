@@ -182,9 +182,11 @@ def collect(root):
                 raise ValueError("Whisper CUDA non confirmé")
         elif metadata.get("fastCpu"):
             speech = doc.get("speechRecognition", {})
-            if ("VOICE_WHISPER_DEVICE" in opt or speech.get("fast", {}).get("backend") != "cpu"
+            if (opt.get("VOICE_WHISPER_DEVICE") != "cpu" or speech.get("fast", {}).get("backend") != "cpu"
                     or any(v.get("requested") != "cpu" or v.get("backend") != "cpu" for v in speech.values())):
                 raise ValueError("Whisper quantifié CPU non confirmé")
+            if doc.get("runtime") != {"llama-cpp-python": "0.3.38", "pywhispercpp": "1.4.0"}:
+                raise ValueError("Runtime V24 épinglé non confirmé")
         elif "speechRecognition" in doc or "VOICE_WHISPER_DEVICE" in opt:
             raise ValueError("Le banc CPU ne peut pas contenir un profil STT GPU")
         fixed = {k: v for k, v in doc.items() if k not in ("backend", "model", "runs")}

@@ -5,6 +5,7 @@ from unittest.mock import patch
 from engine.inference import cpu_audio_context, fast_cpu_enabled
 from engine.qwen import prompt_for
 from engine.qwen_profiles import PROFILES
+from engine.whisper_device import cpu_evidence
 from scripts import bench_voice_models as b, models
 
 class V24(unittest.TestCase):
@@ -41,3 +42,10 @@ class V24(unittest.TestCase):
         self.assertEqual(cpu_audio_context(16000), 128)
         self.assertEqual(cpu_audio_context(64000), 224)
         self.assertGreaterEqual(cpu_audio_context(76800)*320, 76800)
+
+    def test_native_cpu_evidence(self):
+        log = "whisper_model_load:        CPU total size =     59.12 MB\nwhisper_backend_init_gpu: no GPU found\n"
+        self.assertEqual(cpu_evidence(log), {"requested": "cpu", "backend": "cpu", "device": "CPU"})
+        self.assertIsNone(cpu_evidence(log.replace("no GPU found", "using CUDA0 backend")))
+        self.assertIsNone(cpu_evidence(log.replace("59.12", "0.00")))
+        self.assertIsNone(cpu_evidence(log + "whisper_backend_init_gpu: using CUDA0 backend\n"))

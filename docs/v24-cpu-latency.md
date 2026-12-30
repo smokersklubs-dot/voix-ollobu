@@ -38,6 +38,7 @@ Dans le compte non privilégié d'un conteneur dédié, réutiliser seulement le
 venv/poids de la recette V23 vérifiés. Utiliser un dossier neuf par campagne.
 
 ```bash
+bash scripts/qualify_vps_voice_models.sh upgrade-fast /home/bench/lab
 bash scripts/qualify_vps_voice_models.sh prepare-fast /home/bench/lab
 bash scripts/qualify_vps_voice_models.sh pair /home/bench/lab 4,4,2
 # Après revue indépendante de chaque verdict dans avis.json:
@@ -52,3 +53,17 @@ Toute omission, réponse erronée, clarification injustifiée ou audio tardif
 reste un échec; toute campagne incomplète est non qualifiante. Le premier
 son seul, un premier token ou les acquiescements vides ne sont pas un succès.
 Le banc ne valide ni téléphone, Bluetooth ni RTX 4060 physiques.
+
+
+## Diagnostic natif du 30 décembre 2026
+
+Le runtime 0.3.19 a refusé MiniCPM5 avec `unknown pre-tokenizer type: minicpm5`
+et LFM2.5 avec `TemplateSyntaxError: Encountered unknown tag 'generation'`.
+La mise à niveau CPU isolée vise llama-cpp-python 0.3.38, paquet PyPI vérifié
+par SHA-256 `0570c9736b5e2a239b651da18687238eeba7fc2369dcdfd8cbb009dc1321e23f`.
+Nouveau runtime à qualifier; aucune modification des fichiers de poids ni du
+venv de production. Le scorer V24 exige cette version et pywhispercpp 1.4.0.
+Whisper Q5_1 a chargé sur le VPS: allocation CPU 59,12 Mo et journal
+`whisper_backend_init_gpu: no GPU found`. Le nouveau scorer exige ces preuves
+CPU pour chaque modèle de transcription. Ce chargement ne prouve pas une
+latence vocale utile.
