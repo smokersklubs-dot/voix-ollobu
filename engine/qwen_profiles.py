@@ -15,9 +15,14 @@ class Profile:
     size: int
     digest: str
     instruct: bool = False
+    source: str = ""
+    assistant_history_think: bool = False
+    lfm: bool = False
 
     @property
     def url(self):
+        if self.source:
+            return self.source + self.filename
         if self.filename == "Qwen3-0.6B-Q8_0.gguf":
             return "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/" + self.filename
         # The digest is that of the GGUF layer, not that of the Ollama manifest.
@@ -53,7 +58,43 @@ PROFILES = {
         "85e4a5b7b8ef0e48af0e8658f5aaab9c2324c76c1641493f4d1e25fce54b18b9",
         instruct=True,
     ),
+    "minicpm5:2b-q4": Profile(
+        "MiniCPM5 2B Q4_K_M",
+        "MiniCPM5-2B-Q4_K_M.gguf",
+        1561318368,
+        "ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd",
+        source="https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/main/",
+        assistant_history_think=True,
+    ),
+    "minicpm5:2b-q8": Profile(
+        "MiniCPM5 2B Q8_0",
+        "MiniCPM5-2B-Q8_0.gguf",
+        2679710688,
+        "c5415f8989bf88a8288f1b55a3cc371af53c07b0faa220a63bd7a990cfaba078",
+        source="https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/main/",
+        assistant_history_think=True,
+    ),
+    "lfm2.5:350m-q4": Profile(
+        "LFM2.5 350M Q4_K_M",
+        "LFM2.5-350M-Q4_K_M.gguf",
+        229312224,
+        "7e6f72643caafc9a68256686638c4d7916f2cec76d1df478d4c3ddcd95a6aed4",
+        instruct=True,
+        source="https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/resolve/main/",
+        lfm=True,
+    ),
+    "lfm2.5:2.6b-q4": Profile(
+        "LFM2.5 2.6B Q4_K_M",
+        "LFM2.5-2.6B-Q4_K_M.gguf",
+        1674455040,
+        "02a8b7e17487d326e46d68ce0ba24211e1b80a14c4cd0597fa73c1cd697f52ed",
+        source="https://huggingface.co/LiquidAI/LFM2.5-2.6B-GGUF/resolve/main/",
+        lfm=True,
+    ),
 }
+
+# The French low-latency prompt is an explicit opt-in for each experimental model.
+CALL_PROFILES = frozenset(("qwen3:1.7b", "minicpm5:2b-q4", "minicpm5:2b-q8", "lfm2.5:2.6b-q4", "lfm2.5:350m-q4"))
 
 
 def selected():

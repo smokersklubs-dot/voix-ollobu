@@ -1,4 +1,4 @@
-"""Optional local Qwen3 adapter. The lab has no tool calls or write access."""
+"""Optional local text model adapter (Qwen3 or MiniCPM5). The lab has no tool calls or write access."""
 
 import asyncio
 import json
@@ -8,14 +8,14 @@ from pathlib import Path
 from aiohttp import web
 
 from .device import load_llm, policy
-from .qwen_profiles import PROFILES, selected
+from .qwen_profiles import CALL_PROFILES, PROFILES, selected
 from .dialogue import CALL_FR, DIRECT_FR, EXPLAIN_FR, VOICE_BRIEF, instruction, spoken_prefix
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("VOICE_LLM_THREADS", os.getenv("MODEL_THREADS", "3")))
 
 
-def prompt_for(messages, *, instruct=False):
+def prompt_for(messages, *, instruct=False, assistant_history_think=False, lfm=False):
     if not isinstance(messages, list) or not 1 <= len(messages) <= 8:
         raise ValueError("history")
     prompt = ""
@@ -29,8 +29,20 @@ def prompt_for(messages, *, instruct=False):
         ):
             raise ValueError("message")
         text = text.replace("<|", "").replace("|>", "")
+        if assistant_history_think or lfm:
+            # Closed text-only ChatML variant: do not accept embedded control
+            # or tool markers from user content or earlier model output.
+            for marker in ("<think>", "</think>", "<tool_response>", "</tool_response>",
+                           "<tool_def_sep>", "<function", "</function>", "<param", "</param>"):
+                text = text.replace(marker, "")
+            if role == "assistant" and assistant_history_think:
+                text = "<think>\n\n</think>\n\n" + text.lstrip("\n")
         prompt += f"<|im_start|>{role}\n{text}<|im_end|>\n"
     prompt += "<|im_start|>assistant\n"
+    if lfm and not instruct:
+        # Experimental text-only direct completion; the official template
+        # opens a thinking block. Close it before allowing audible content.
+        return prompt + "<think></think>"
     return prompt if instruct else prompt + "<think>\n\n</think>\n\n"
 
 
@@ -128,6 +140,10 @@ def prompt_limits():
     ):
         # llama-cpp-python allocates a float32 score matrix with n_batch
         # vocabulary rows. Split longer prompts internally; never truncate.
+        if (os.getenv("VOICE_V26_CPU_FAST") == "1"
+                and os.getenv("VOICE_V24_CPU_FAST") == "1"
+                and selected() in ("minicpm5:2b-q4", "lfm2.5:2.6b-q4", "lfm2.5:350m-q4")):
+            return 256, 128, 1024
         return 64, 64, 1024
     return 256, 128, 4096
 
@@ -171,13 +187,13 @@ def routes(app, models):
     key = selected()
     profile = PROFILES[key]
     lane = asyncio.Lock()
-    reuse_prefix = warm_prefix_mode()
+    reuse_prefix = "0" if profile.lfm else warm_prefix_mode()
     direct = (
         key == "qwen3:1.7b" and os.getenv("VOICE_V20_DIRECT") == "1"
         and os.getenv("VOICE_LOW_LATENCY") == "1"
     )
     conversation = (
-        key == "qwen3:1.7b" and os.getenv("VOICE_V21_CALL") == "1"
+        key in CALL_PROFILES and os.getenv("VOICE_V21_CALL") == "1"
         and os.getenv("VOICE_LOW_LATENCY") == "1"
     )
     prefixes = None
@@ -276,7 +292,8 @@ def routes(app, models):
         messages = body["messages"]
         if body.get("model", key) != key:
             raise web.HTTPBadRequest(text="Profil différent du modèle chargé")
-        prompt = prompt_for(messages, instruct=profile.instruct)
+        prompt = prompt_for(messages, instruct=profile.instruct,
+                            assistant_history_think=profile.assistant_history_think, lfm=profile.lfm)
         prefix = ""
         if (
             r.path == "/internal/draft"
@@ -345,6 +362,7 @@ def routes(app, models):
                         {"role": "user", "content": "Bonjour."},
                     ],
                     instruct=profile.instruct,
+                    assistant_history_think=profile.assistant_history_think, lfm=profile.lfm,
                 )
             )
             try:
@@ -352,7 +370,14 @@ def routes(app, models):
             finally:
                 tokens.close()
 
-        await models.run("llm", warm_one)
+        # V24 reads the verified GGUF into RAM and builds public-prefix
+        # snapshots before the worker can report healthy. A cold start is
+        # distinct from a live request; keep live limits and fail readiness
+        # if this bounded startup budget is exceeded.
+        if os.getenv("VOICE_V24_CPU_FAST") == "1":
+            await models.run("llm", warm_one, timeout=90)
+        else:
+            await models.run("llm", warm_one)
 
     if os.getenv("MODEL_WARMUP") == "1":
         app.on_startup.append(warm)

@@ -24,6 +24,10 @@ FILES = {
         147951465,
         "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
     ),
+    "ggml-base-q5_1.bin": (
+        WHISPER, 59707625,
+        "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+    ),
     "ggml-tiny.bin": (
         WHISPER,
         77691713,
@@ -81,6 +85,7 @@ def verify(file, size, digest):
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("--check", action="store_true")
+    args.add_argument("--fast-cpu", action="store_true", help="Include quantized Whisper Base Q5_1")
     args.add_argument("--benchmark", action="store_true", help="Include Whisper tiny")
     args.add_argument(
         "--base-only", action="store_true", help="Omit the French small decoder"
@@ -93,6 +98,8 @@ if __name__ == "__main__":
     opts.dir.mkdir(exist_ok=True, parents=True)
     for name in FILES:
         if name.endswith("small-q5_1.bin") and opts.base_only:
+            continue
+        if name == "ggml-base-q5_1.bin" and not opts.fast_cpu:
             continue
         if name.endswith("tiny.bin") and not opts.benchmark:
             continue

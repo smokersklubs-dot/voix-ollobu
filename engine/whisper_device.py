@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 def requested():
     value = os.getenv("VOICE_WHISPER_DEVICE", "legacy")
-    if value not in ("legacy", "cuda"):
+    if value not in ("legacy", "cuda", "cpu"):
         raise ValueError("VOICE_WHISPER_DEVICE invalide")
     return value
 
@@ -39,6 +39,22 @@ def cuda_evidence(log):
     return {"requested": "cuda", "backend": "cuda", "device": next(iter(devices))}
 
 
+def cpu_evidence(log):
+    # Observed in the pinned CPU-only pywhispercpp startup on the VPS.
+    # A host allocation by itself also occurs on GPU; require the explicit
+    # native no-GPU record and no positive GPU initialization.
+    lines = log.splitlines()
+    if "whisper_backend_init_gpu: no GPU found" not in lines:
+        return None
+    if any(line.startswith("whisper_backend_init_gpu: using ") for line in lines):
+        return None
+    for line in lines:
+        match = re.fullmatch(r"whisper_model_load: +CPU total size = +([0-9]+\.[0-9]+) MB", line)
+        if match and float(match[1]) > 0:
+            return {"requested": "cpu", "backend": "cpu", "device": "CPU"}
+    return None
+
+
 def load_whisper(factory, path, **options):
     if requested() == "legacy":
         return factory(path, redirect_whispercpp_logs_to=None, **options), {
@@ -51,8 +67,9 @@ def load_whisper(factory, path, **options):
         model = factory(path, redirect_whispercpp_logs_to=str(log), **options)
         with log.open("rb") as stream:
             raw = stream.read(131073)
-        proof = cuda_evidence(raw.decode("utf-8", errors="replace")) if len(raw) <= 131072 else None
+        verifier = cuda_evidence if requested() == "cuda" else cpu_evidence
+        proof = verifier(raw.decode("utf-8", errors="replace")) if len(raw) <= 131072 else None
         if proof is None:
             del model
-            raise RuntimeError("Chargement CUDA Whisper non confirmé")
+            raise RuntimeError("Chargement Whisper demandé non confirmé")
     return model, proof

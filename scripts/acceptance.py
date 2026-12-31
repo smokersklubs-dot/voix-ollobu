@@ -30,7 +30,7 @@ def request(url, body=None):
 def launch(stack, module, env, url):
     p = stack.enter_context(subprocess.Popen([sys.executable, "-m", module], env=env))
     stack.callback(p.terminate)
-    for _ in range(300):
+    for _ in range(600 if env.get("VOICE_V26_CPU_FAST") == "1" else 300):
         if p.poll() is not None:
             raise RuntimeError(module + " failed")
         try:

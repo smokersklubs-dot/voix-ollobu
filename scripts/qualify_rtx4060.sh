@@ -2,7 +2,7 @@
 # Dedicated Linux / WSL2 checkout, never registers a public self-hosted runner.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-usage() { echo "Usage: bash scripts/qualify_rtx4060.sh check|prepare|run ABSOLUTE_WORK_DIR"; exit 2; }
+usage() { echo "Usage: bash scripts/qualify_rtx4060.sh check|prepare|run|run-ahead ABSOLUTE_WORK_DIR"; exit 2; }
 [[ $# == 2 && "$2" == /* ]] || usage
 mode="$1"
 work="$2"
@@ -66,7 +66,8 @@ elif [[ "$mode" == prepare ]]; then
     python -m playwright install --only-shell chromium
     printf "%s:%s\n" "$target" "$arch" > "$work/profile.txt"
     echo "Préparation terminée. Relancer avec run et le même dossier."
-elif [[ "$mode" == run ]]; then
+elif [[ "$mode" == run || "$mode" == run-ahead ]]; then
+    if [[ "$mode" == run-ahead && "$target" != rtx4060 ]]; then usage; fi
     [[ -x "$work/venv/bin/python" && -f "$work/profile.txt" && "$(cat "$work/profile.txt")" == "$target:$arch" ]] || { echo "Environnement non préparé pour cette architecture. Utiliser un dossier neuf."; exit 2; }
     source "$work/venv/bin/activate"
     # Fail on missing local model or dependency; no silent download/fallback.
@@ -80,10 +81,15 @@ elif [[ "$mode" == run ]]; then
     # Same 25 questions per profile. Three matched configurations, 150 trials.
     # A failure is retained, not replaced by a faster retry.
     status=0
-    python -m scripts.bench_v21 "$run/base" --device cuda-llm --cuda-stt --threads 3,3,2 || status=2
-    python -m scripts.bench_v21 "$run/small" --device cuda-llm --cuda-stt --threads 3,3,2 --small-first || status=2
-    # Compare Flash Attention against Base/Small, changing only one flag.
-    python -m scripts.bench_v21 "$run/flash" --device cuda-llm --cuda-stt --threads 3,3,2 --cuda-fast || status=2
+    if [[ "$mode" == run-ahead ]]; then
+        # Same Base/Small configuration; compare to the separately archived base group.
+        python -m scripts.bench_v21 "$run/ahead" --device cuda-llm --cuda-stt --threads 3,3,2 --audio-ahead || status=2
+    else
+        python -m scripts.bench_v21 "$run/base" --device cuda-llm --cuda-stt --threads 3,3,2 || status=2
+        python -m scripts.bench_v21 "$run/small" --device cuda-llm --cuda-stt --threads 3,3,2 --small-first || status=2
+        # Compare Flash Attention against Base/Small, changing only one flag.
+        python -m scripts.bench_v21 "$run/flash" --device cuda-llm --cuda-stt --threads 3,3,2 --cuda-fast || status=2
+    fi
     # Package only synthetic measurements (no model, audio, secrets or UUID).
     python - "$run" <<'PY'
 from pathlib import Path

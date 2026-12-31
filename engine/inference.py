@@ -1,6 +1,7 @@
 """Private on-host worker with Ollobu's existing whisper.cpp and Kokoro HTTP APIs."""
 
 import asyncio
+import hashlib
 import os
 import re
 import threading
@@ -31,6 +32,32 @@ from .whisper_device import load_whisper, requested as whisper_requested
 
 BASE = Path(os.getenv("MODEL_DIR", "models"))
 THREADS = int(os.getenv("MODEL_THREADS", "3"))
+
+
+def fast_cpu_enabled():
+    return os.getenv("VOICE_V24_CPU_FAST") == "1" and policy()["stt"] == "cpu"
+
+
+TINY_SHA256 = "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21"
+
+
+def v26_cpu_enabled():
+    return fast_cpu_enabled() and os.getenv("VOICE_V26_CPU_FAST") == "1"
+
+
+def tiny_confident(text, probs):
+    # Tiny is less accurate than Base. Only allow a high-confidence draft;
+    # all other turns retain the existing higher-capacity refinement path.
+    return (bool(text.strip()) and len(probs) >= 3
+            and min(probs) >= 0.25 and sum(probs) / len(probs) >= 0.88
+            and not any(c.isdigit() for c in text)
+            and "[" not in text and "♪" not in text)
+
+
+def cpu_audio_context(samples):
+    # Whisper encoder frames represent 20 ms. Keep at least 2.56 s,
+    # round up to a 32-frame boundary with padding for a trailing word.
+    return max(128, min(512, ((max(samples, 32000) + 319) // 320 + 16 + 31) // 32 * 32))
 
 
 def whisper_text(recognizer, x, lang, ctx, hint):
@@ -121,7 +148,7 @@ class Models:
             k: ThreadPoolExecutor(1, thread_name_prefix=k, initializer=offline)
             for k in ("stt", "tts", "llm", "direct")
         }
-        self.fr_asr = self.asr = self.synth = self.chat = None
+        self.fast_asr = self.fr_asr = self.asr = self.synth = self.chat = None
         self.stt_status = {}
         self.limit = asyncio.Semaphore(6)
         self.recognitions = 0
@@ -222,17 +249,24 @@ class Models:
             and 51200 <= len(raw) <= 256000
             and os.getenv("WHISPER_FR_SMALL") == "1"
         )
-        recognizer = self.fr_asr if french_final else self.asr
+        fast = conversational and fast_cpu_enabled() and not small_first and not refine
+        tiny = fast and v26_cpu_enabled()
+        recognizer = self.fast_asr if fast else self.fr_asr if french_final else self.asr
         if recognizer is None:
             from pywhispercpp.model import Model
 
             model = BASE / (
-                "ggml-small-q5_1.bin"
+                "ggml-tiny.bin" if tiny else "ggml-base-q5_1.bin" if fast else "ggml-small-q5_1.bin"
                 if french_final
                 else os.getenv("WHISPER_FILE", "ggml-base.bin")
             )
             if not model.is_file():
                 raise RuntimeError("model missing")
+            if tiny:
+                with model.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                if digest != TINY_SHA256:
+                    raise RuntimeError("Whisper Tiny SHA256 incorrect")
             recognizer, proof = load_whisper(
                 Model, str(model.resolve()),
                 n_threads=int(os.getenv("WHISPER_THREADS", str(THREADS))),
@@ -241,8 +275,12 @@ class Models:
                 print_timestamps=False,
                 no_context=True,
             )
-            self.stt_status["small" if french_final else "base"] = proof
-            if french_final:
+            if tiny:
+                proof = dict(proof, model=model.name, sha256=digest)
+            self.stt_status["fast" if fast else "small" if french_final else "base"] = proof
+            if fast:
+                self.fast_asr = recognizer
+            elif french_final:
                 self.fr_asr = recognizer
             else:
                 self.asr = recognizer
@@ -262,6 +300,8 @@ class Models:
             ctx = 160
         if conversational:
             ctx = 160 if len(x) <= 40960 else 224 if len(x) <= 57600 else 288
+        if fast:
+            ctx = cpu_audio_context(len(x))
         if french_final:
             ctx = 192 if len(x) <= 54400 else 256 if len(x) <= 71200 else 512
         compact_window = french_final and not hint and len(x) <= 40960
@@ -287,7 +327,8 @@ class Models:
             # word can change the whole subject despite a decent mean.
             sparse = direct and len(text.rstrip(" .!?").split()) <= 3
             if (
-                not text
+                (tiny and not tiny_confident(text, probs))
+                or not text
                 or not probs
                 or not (
                     sum(probs) / len(probs) >= (0.80 if sparse else 0.74)
@@ -629,6 +670,8 @@ def create(*, models=None):
         await m.run("stt", m.decode, bytes(64000), "en")
         if os.getenv("WHISPER_FR_SMALL") == "1":
             await m.run("stt", m.decode, bytes(64000), "fr")
+        if fast_cpu_enabled():
+            await m.run("stt", lambda: m.decode(bytes(64000), "fr", True, conversational=True))
         if not kitten_packs() or os.getenv("VOICE_LAZY_KOKORO") != "1":
             await m.run("tts", m.speak, "Bonjour.", "ff_siwis", 1.0, timeout=90)
         for pack in kitten_packs():
