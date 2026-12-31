@@ -28,8 +28,8 @@ Lancement :
     python3 latence.py --simulation --composants cerveau,voix
 
 Budget cible par défaut : première réponse (oreilles + cerveau + voix,
-en p50) sous 1,5 seconde. Le p95 est affiché à côté : c'est lui que
-le client ressent quand ça rame. Le serveur /etat est mesuré à part,
+somme des p95 séparés) sous 1,5 seconde. Ce n'est pas un p95 de bout
+en bout ; celui-ci doit être mesuré séparément. Le serveur /etat est mesuré à part,
 il ne compte pas dans le budget de la première réponse.
 """
 import argparse
@@ -265,11 +265,11 @@ def _verdict(resultats, budget_s):
                            "(oreilles, cerveau, voix) ou il a échoué"}
     p50 = round(sum(resultats[c]["p50_s"] for c in maillons), 3)
     p95 = round(sum(resultats[c]["p95_s"] for c in maillons), 3)
-    respecte = p50 <= budget_s
-    verdict = (f"budget respecté : première réponse p50 {p50} s "
-               f"sous {budget_s} s (p95 {p95} s)" if respecte else
-               f"budget dépassé : première réponse p50 {p50} s "
-               f"au-dessus de {budget_s} s (p95 {p95} s), "
+    respecte = p95 <= budget_s
+    verdict = (f"budget respecté : somme des p95 séparés {p95} s "
+               f"sous {budget_s} s (somme des p50 {p50} s)" if respecte else
+               f"budget dépassé : somme des p95 séparés {p95} s "
+               f"au-dessus de {budget_s} s (somme des p50 {p50} s), "
                "regarder le maillon le plus lent")
     return {"premiere_reponse_p50_s": p50,
             "premiere_reponse_p95_s": p95,

@@ -62,7 +62,7 @@ class AppelVocal:
 
     def tour(self, texte_entendu):
         """Un tour complet : entendu -> réfléchi -> plan de parole."""
-        debut = time.time()
+        debut = time.perf_counter()
         self.etat = "reflechit"
         reponse = self.cerveau(texte_entendu)
         phrases = decouper_phrases(reponse)
@@ -71,7 +71,7 @@ class AppelVocal:
             "entendu": texte_entendu,
             "reponse": reponse,
             "phrases": phrases,
-            "latence_secondes": round(time.time() - debut, 3),
+            "latence_secondes": round(time.perf_counter() - debut, 3),
             "date": datetime.now().isoformat(timespec="seconds"),
         }
         self.historique.append(tour)

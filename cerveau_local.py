@@ -59,7 +59,10 @@ def reflechir(texte, historique=None, langue="fr"):
     try:
         with urllib.request.urlopen(requete, timeout=120) as reponse:
             donnees = json.loads(reponse.read().decode())
-        return donnees["choices"][0]["message"]["content"].strip(), "ok"
+        texte_reponse = donnees["choices"][0]["message"]["content"]
+        if donnees.get("error") or not isinstance(texte_reponse, str) or not texte_reponse.strip():
+            return None, "Réponse du modèle vide ou invalide."
+        return texte_reponse.strip(), "ok"
     except Exception as erreur:
         return None, (f"Cerveau local injoignable à {adresse_modele()} : "
                       f"{erreur}. Lance le modèle local sur le serveur.")

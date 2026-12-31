@@ -15,7 +15,7 @@ Avec ton outil complet, on branche son agent, puis le vrai modèle IA.
 from appel_vocal import AppelVocal, cerveau_demo
 from dictee import nettoyer_transcription
 from apprentissage import Apprentissage
-from cerveau_local import reflechir
+from cerveau_local import reflechir, nom_modele
 
 
 def cerveau_compagnon(texte, historique=None, langue="fr"):
@@ -25,10 +25,14 @@ def cerveau_compagnon(texte, historique=None, langue="fr"):
     le serveur répond. S'il est injoignable, repli propre sur le
     cerveau de démonstration, jamais de silence.
     """
+    return _reponse_avec_source(texte, historique, langue)[0]
+
+
+def _reponse_avec_source(texte, historique=None, langue="fr"):
     reponse, etat = reflechir(texte, historique=historique, langue=langue)
-    if reponse:
-        return reponse
-    return cerveau_demo(texte)
+    if etat == "ok" and isinstance(reponse, str) and reponse.strip():
+        return reponse, "api_modele_configure"
+    return cerveau_demo(texte), "repli_demo"
 
 
 class AppelCompagnon:
@@ -37,13 +41,21 @@ class AppelCompagnon:
     def __init__(self, cerveau=None, profil="bernard", client="bernard",
                  langue="fr", apprentissage=None):
         self.langue_cerveau = langue
+        self.source_reponse = "cerveau_injecte" if cerveau is not None else "non_execute"
+        self.modele_demande = None
         self.appel = AppelVocal(
             profil=profil,
-            cerveau=cerveau or (lambda texte: cerveau_compagnon(
-                texte, langue=self.langue_cerveau)))
+            cerveau=cerveau if cerveau is not None else self._repondre_local)
         self.client = client
         self.langue = langue
         self.apprentissage = apprentissage or Apprentissage()
+
+    def _repondre_local(self, texte):
+        self.modele_demande = nom_modele()
+        self.source_reponse = "non_execute"
+        reponse, self.source_reponse = _reponse_avec_source(
+            texte, historique=self.appel.historique, langue=self.langue_cerveau)
+        return reponse
 
     def demarrer(self):
         return self.appel.demarrer()
@@ -67,6 +79,11 @@ class AppelCompagnon:
             "reponse": tour["reponse"],
             "phrases_a_dire": tour["phrases"],
             "latence_secondes": tour["latence_secondes"],
+            "source_reponse": self.source_reponse,
+            "modele_demande": self.modele_demande,
+            "audio_rendu": False,
+            "qualification_conversation": False,
+            "nature_latence": "texte_vers_plan_de_parole",
         }
 
     def interrompre(self):

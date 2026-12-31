@@ -31,6 +31,7 @@ sur 127.0.0.1 : mettre derrière le reverse proxy HTTPS (voir
 GUIDE_DEPLOIEMENT_CPU_HTTPS.md), ne jamais exposer ce port.
 """
 import base64
+import hashlib
 import json
 import os
 import secrets
@@ -232,7 +233,16 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 return self._repondre(429, {"erreur": refus})
             if self.path == "/appel":
                 from compagnon import AppelCompagnon
-                appel = AppelCompagnon()
+                from apprentissage import Apprentissage
+                # Never load the historical shared correction file for an authenticated caller.
+                # Preserve it untouched for a separate, explicitly authorized migration.
+                espace = "client:" + client if client else "administrateur"
+                cle = hashlib.sha256(espace.encode("utf-8")).hexdigest()
+                dossier = os.path.join(DONNEES, "apprentissages")
+                os.makedirs(dossier, mode=0o700, exist_ok=True)
+                apprentissage = Apprentissage(os.path.join(dossier, cle + ".json"))
+                appel = AppelCompagnon(client=client or "administrateur",
+                                       apprentissage=apprentissage)
                 appel.demarrer()
                 return self._repondre(200, appel.dire(texte))
             from dictee import dictee_en_note, nettoyer_transcription
