@@ -216,8 +216,12 @@ def mesurer(composants=None, repetitions=REPETITIONS_DEFAUT,
     if inconnus:
         raise ValueError(f"Composants inconnus : {', '.join(inconnus)} "
                          f"(connus : {', '.join(COMPOSANTS)})")
-    if repetitions < 1:
-        raise ValueError("Il faut au moins une répétition.")
+    if type(repetitions) is not int or repetitions < 1:
+        raise ValueError("Il faut au moins une répétition entière.")
+    if type(budget_s) not in (int, float) or not math.isfinite(budget_s) or budget_s <= 0:
+        raise ValueError("Le budget doit être un nombre positif fini.")
+    if len(set(composants)) != len(composants):
+        raise ValueError("Composants dupliqués.")
     config = config or configuration()
     resultats = {}
     for composant in composants:
@@ -240,6 +244,8 @@ def mesurer(composants=None, repetitions=REPETITIONS_DEFAUT,
         "budget_s": budget_s,
         "adresses": {c: _url_sans_secret(config[c]) for c in composants},
         "composants": resultats,
+        "qualification_conversation": False,
+        "nature_mesure": "estimation_maillons_separes",
         **_verdict(resultats, budget_s),
     }
 
@@ -249,7 +255,8 @@ def _verdict(resultats, budget_s):
     Le serveur /etat est un coût à part, hors budget."""
     maillons = [c for c in ("oreilles", "cerveau", "voix") if c in resultats]
     complet = len(maillons) == 3 and all(
-        resultats[c]["p50_s"] is not None for c in maillons)
+        resultats[c]["p50_s"] is not None and resultats[c]["echecs"] == 0
+        for c in maillons)
     if not complet:
         return {"premiere_reponse_p50_s": None,
                 "premiere_reponse_p95_s": None,
@@ -292,6 +299,7 @@ def rapport_latence(resultat):
         for erreur in r["erreurs"]:
             lignes.append(f"    échec : {erreur}")
     lignes.append(f"Verdict : {resultat['verdict']}.")
+    lignes.append("Estimation par maillons séparés : ne qualifie pas une réponse audible utile de bout en bout.")
     if resultat["mode"] == "simulation":
         lignes.append("Simulation : chiffres inventés et déterministes, "
                       "la latence réelle se mesure avec --reel sur le serveur.")
