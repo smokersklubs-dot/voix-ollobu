@@ -1,8 +1,11 @@
 # Voix Ollobu · V21 en qualification
 
+> **Périmètre de livraison — 31 décembre 2026.** La RTX 4060 personnelle et le trajet d’inférence via le PC ne sont plus des prérequis. La recette de référence utilise le CPU et, pour les essais séparés autorisés, des ressources GPU gratuites disponibles. Les anciens diagnostics et outils GPU sont conservés comme historique et compatibilité facultative, sans relance automatique ni validation artificielle. Les mesures de latence, les appareils physiques, la qualité des réponses et les protections restent exigés. La cible de 95 % de réponses utiles sous 800 ms n’est pas déclarée atteinte. Aucune campagne sur Contabo, dépense, fusion ou mise en production sans autorisation distincte.
+
+
 [Comparer les 25 tours](docs/v21/qualification.md) · [Écouter les voix dans l’Atelier](docs/v21/qualification.md#vérifier-et-écouter) · [Émotions](docs/v21/emotions.md) · [Résultats V21](docs/v21/mesures/bilan.json) · [Diagnostic Windows](docs/v20/windows.md)
 
-**Objectif de 95 % sous 800 ms non atteint.** Sur 25 tours français avec voix d’entrée synthétique, la V21 donne 21 réponses justes, dont 4 sous 800 ms. Le témoin en donne respectivement 17 et 4. La médiane V21 atteint 1 061 ms et le P95 2 062 ms. Les options de dialogue et d’intonation restent désactivées par défaut. Les téléphones physiques, la RTX et le trajet jusqu’au VPS restent à qualifier.
+**Objectif de 95 % sous 800 ms non atteint.** Sur 25 tours français avec voix d’entrée synthétique, la V21 donne 21 réponses justes, dont 4 sous 800 ms. Le témoin en donne respectivement 17 et 4. La médiane V21 atteint 1 061 ms et le P95 2 062 ms. Les options de dialogue et d’intonation restent désactivées par défaut. Les téléphones physiques et le trajet vers le serveur autorisé restent à qualifier ; le GPU personnel est hors périmètre.
 
 ## V20 en qualification
 
