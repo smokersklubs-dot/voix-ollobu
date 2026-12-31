@@ -53,21 +53,43 @@ PROFILS_DEFAUT = {
 }
 
 
+def phrases_en_flux(fragments, interrompu=lambda: False):
+    """Découpage incrémental. Une frontière occidentale attend son espace
+    pour ne pas couper un nombre décimal entre deux fragments.
+    """
+    tampon = ""
+    for fragment in fragments:
+        if interrompu():
+            return
+        if not isinstance(fragment, str):
+            raise TypeError("fragment vocal invalide")
+        for caractere in fragment:
+            if interrompu():
+                return
+            if caractere.isspace() and tampon.endswith((".", "!", "?", "…")):
+                if tampon.strip():
+                    yield tampon.strip()
+                tampon = ""
+            if not tampon and caractere.isspace():
+                continue
+            tampon += caractere
+            if caractere in "。！？":
+                yield tampon.strip()
+                tampon = ""
+            elif len(tampon) > 180:
+                limite = tampon.rfind(",", 60, 180) + 1
+                if not limite:
+                    limite = tampon.rfind(" ", 0, 180) + 1
+                # Mots très longs, URL et langues sans espaces.
+                limite = limite or 180
+                yield tampon[:limite].strip()
+                tampon = tampon[limite:].lstrip()
+    if tampon.strip() and not interrompu():
+        yield tampon.strip()
+
+
 def decouper_phrases(texte):
-    """Découper en phrases courtes : la voix commence dès la première."""
-    morceaux = re.split(r"(?<=[.!?…])\s+", texte.strip())
-    phrases = []
-    for morceau in morceaux:
-        morceau = morceau.strip()
-        while len(morceau) > 180:
-            coupe = morceau.rfind(",", 0, 180)
-            if coupe < 60:
-                coupe = morceau.rfind(" ", 0, 180)
-            phrases.append(morceau[:coupe + 1].strip())
-            morceau = morceau[coupe + 1:].strip()
-        if morceau:
-            phrases.append(morceau)
-    return phrases
+    return list(phrases_en_flux([texte]))
 
 
 def charger_profils():
@@ -126,20 +148,35 @@ class MoteurVocal:
             "date": datetime.now().isoformat(timespec="seconds"),
         })
 
+    def _etape(self, phrase):
+        cache = chemin_cache(phrase, self.profil)
+        return {"phrase": phrase, "cache": cache, "deja_generee": os.path.exists(cache)}
+
     def preparer_reponse_vocale(self, texte):
-        """Transformer une réponse en plan de parole, phrase par phrase."""
         debut = time.time()
-        phrases = decouper_phrases(texte)
-        plan = []
-        for phrase in phrases:
-            cache = chemin_cache(phrase, self.profil)
-            plan.append({
-                "phrase": phrase,
-                "cache": cache,
-                "deja_generee": os.path.exists(cache),
-            })
+        plan = [self._etape(p) for p in decouper_phrases(texte)]
         self._mesurer("preparation", debut)
         return plan
+
+    def reponse_en_flux(self, texte, historique=None):
+        """Émet les segments prêts à synthétiser, sans enregistrer le contenu."""
+        from cerveau_local import reflechir_flux
+        self.interrompu = False
+        debut = time.monotonic()
+        flux = reflechir_flux(texte, historique)
+        try:
+            for i, phrase in enumerate(phrases_en_flux(flux, lambda: self.interrompu)):
+                if self.interrompu:
+                    return
+                if i == 0:
+                    self.journal.append({"etape": "premier_segment_texte",
+                                         "secondes": round(time.monotonic()-debut, 4),
+                                         "date": datetime.now().isoformat(timespec="seconds")})
+                yield self._etape(phrase)
+                if self.interrompu:
+                    return
+        finally:
+            flux.close()
 
     def decrire_plan(self, texte):
         plan = self.preparer_reponse_vocale(texte)

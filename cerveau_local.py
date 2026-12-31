@@ -44,14 +44,18 @@ def etat_cerveau():
             "- Multilingue français et chinois à tester en phrases réelles")
 
 
-def reflechir(texte, historique=None, langue="fr"):
+def _messages(texte, historique):
     """Texte entendu -> réponse du compagnon, par le modèle local."""
     messages = [{"role": "system", "content": FICHE_POSTE}]
     for tour in (historique or [])[-10:]:
         messages.append({"role": "user", "content": tour.get("entendu", "")})
         messages.append({"role": "assistant", "content": tour.get("reponse", "")})
     messages.append({"role": "user", "content": texte})
-    corps = json.dumps({"model": nom_modele(), "messages": messages,
+    return messages
+
+
+def reflechir(texte, historique=None, langue="fr"):
+    corps = json.dumps({"model": nom_modele(), "messages": _messages(texte, historique),
                         "stream": False}).encode()
     requete = urllib.request.Request(
         adresse_modele() + "/v1/chat/completions", data=corps,
@@ -66,3 +70,54 @@ def reflechir(texte, historique=None, langue="fr"):
     except Exception as erreur:
         return None, (f"Cerveau local injoignable à {adresse_modele()} : "
                       f"{erreur}. Lance le modèle local sur le serveur.")
+
+
+def reflechir_flux(texte, historique=None):
+    """Flux OpenAI local, opt-in. Une erreur ne déclenche aucun deuxième appel."""
+    modele = nom_modele()
+    corps = json.dumps({"model": modele, "messages": _messages(texte, historique),
+                        "stream": True, "chat_template_kwargs": {"enable_thinking": False}}).encode()
+    req = urllib.request.Request(adresse_modele() + "/v1/chat/completions", data=corps,
+                                 headers={"Content-Type": "application/json", "Accept": "text/event-stream"})
+    termine = contenu = False
+    taille = 0
+    with urllib.request.urlopen(req, timeout=30) as reponse:
+        while True:
+            ligne = reponse.readline(65537)
+            taille += len(ligne)
+            if not ligne or len(ligne) > 65536 or taille > 2**20:
+                raise ValueError("flux vocal incomplet ou trop long")
+            ligne = ligne.decode("utf-8").strip()
+            if not ligne or ligne.startswith(":"):
+                continue
+            if not ligne.startswith("data:"):
+                raise ValueError("événement SSE invalide")
+            valeur = ligne[5:].strip()
+            if valeur == "[DONE]":
+                if not termine or not contenu:
+                    raise ValueError("réponse vocale incomplète")
+                return
+            objet = json.loads(valeur)
+            if (not isinstance(objet, dict) or objet.get("error")
+                    or objet.get("model", modele) != modele):
+                raise ValueError("réponse du modèle invalide")
+            choix = objet.get("choices")
+            if choix == [] and isinstance(objet.get("usage"), dict):
+                continue
+            if termine or not isinstance(choix, list) or len(choix) != 1 or not isinstance(choix[0], dict):
+                raise ValueError("choix vocal ambigu")
+            delta = choix[0].get("delta")
+            fin = choix[0].get("finish_reason")
+            if (not isinstance(delta, dict) or delta.get("tool_calls") or delta.get("function_call")
+                    or choix[0].get("index", 0) != 0 or fin not in (None, "stop")):
+                raise ValueError("réponse vocale non textuelle ou tronquée")
+            termine = fin == "stop"
+            morceau = delta.get("content")
+            if morceau is None:
+                continue
+            # Refuser une balise de raisonnement même découpée entre deux événements.
+            if not isinstance(morceau, str) or "<" in morceau:
+                raise ValueError("contenu vocal non pris en charge")
+            contenu = contenu or bool(morceau.strip())
+            if morceau:
+                yield morceau
